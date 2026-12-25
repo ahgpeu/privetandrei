@@ -6,7 +6,7 @@ VPN-туннель до собственного сервера: WireGuard по�
 |---|---|---|
 | Сервер для Debian и Ubuntu, управление из терминала и Telegram | работает | [server/](server/README.md) |
 | Приложение для Android 7+ | работает | [android/](android/README.md) |
-| Приложение для iPhone | в работе, ещё не собиралось | [ios/](ios/README.md) |
+| Приложение для iPhone | собирается, на iPhone ещё проверяется | [ios/](ios/README.md) |
 
 ## Быстрый старт
 

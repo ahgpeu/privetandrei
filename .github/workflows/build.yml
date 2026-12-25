@@ -1,5 +1,5 @@
-# Every push: tests, the server's .deb, the Android APK (as artifacts of the run).
-# A tag vX.Y: the same, attached to a release.
+# Every push: tests, the server's .deb, the Android APK (as artifacts of the run),
+# and a trial build of the iPhone app. A tag vX.Y: the .deb and APK, attached to a release.
 #
 # Secret ANDROID_KEYSTORE_B64: base64 of the keystore the APKs are signed with
 # (the debug keystore of the first builds: another key would not install over
@@ -99,6 +99,27 @@ jobs:
             grep 2625caf6033c02cda055d217e007d78895686bfceab197489641e16132613e75
       - uses: actions/upload-artifact@v4
         with: { name: android, path: android/privetandrei.apk, if-no-files-found: error }
+
+  # Unsigned: shows that the iPhone app builds. The archive for TestFlight is made on a Mac.
+  ios:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: WireGuardBridge/go.mod
+          cache-dependency-path: WireGuardBridge/go.sum
+      - name: core for iOS
+        run: make -C WireGuardBridge
+      - name: app
+        run: |
+          brew install --quiet xcodegen
+          cd ios && xcodegen generate
+          xcodebuild -version
+          xcodebuild -quiet -project PrivetAndrei.xcodeproj -scheme PrivetAndrei -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          app=build/Build/Products/Release-iphoneos/PrivetAndrei.app
+          for f in NOTICE LICENSE PrivacyInfo.xcprivacy PlugIns/PacketTunnel.appex/PrivacyInfo.xcprivacy; do test -s "$app/$f"; done
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')

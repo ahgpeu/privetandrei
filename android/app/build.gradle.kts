@@ -10,10 +10,14 @@ android {
         applicationId = "app.privetandrei"
         minSdk = 24
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 3
+        versionName = "0.3"
+        // GPL: the app says where its source is. Set by the GitHub build; a local one has no such page.
+        val repo = System.getenv("GITHUB_REPOSITORY")
+        buildConfigField("String", "SOURCE_URL", if (repo == null) "\"\"" else "\"https://github.com/$repo/tree/${System.getenv("GITHUB_SHA")}\"")
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") } // phones; x86_64 is only for the emulator
     }
+    buildFeatures { buildConfig = true }
     androidResources { localeFilters += listOf("ru", "en") }
     buildTypes {
         release { // what is given to people: shrunk, not debuggable

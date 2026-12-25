@@ -1,0 +1,21 @@
+[Unit]
+Description=privet@ndrei: DTLS-SRTP listener in front of WireGuard
+After=network-online.target wg-quick@privet0.service
+Wants=network-online.target wg-quick@privet0.service
+ConditionPathExists=/etc/privetandrei/server.env
+
+[Service]
+EnvironmentFile=/etc/privetandrei/server.env
+ExecStart=/usr/lib/privetandrei/server -srtp -listen 0.0.0.0:${LISTEN_PORT} -connect 127.0.0.1:${WG_PORT}
+Restart=always
+RestartSec=3
+DynamicUser=yes
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectKernelTunables=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_NETLINK
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

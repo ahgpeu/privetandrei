@@ -20,9 +20,10 @@ import sys
 
 CODE = (".go", ".swift", ".kt", ".kts", ".py", ".sh", ".h", ".m", ".c", ".yml", ".yaml", ".xml", ".gradle", ".plist")
 DOCS = (".md",)
-SKIP_DIRS = {".git", "build", ".gradle", ".build", "node_modules", "DerivedData", "libs"}
+SKIP_DIRS = {".git", "build", ".gradle", ".build", "node_modules", "DerivedData", "libs",
+             "core"}  # server/core: another upstream, kept as it is
 KEEP_FILES = ("pkg/proxy/truncate_test.go",  # byte-length test data on purpose
-              "wg-bot/wgbot.py", "wg-bot/test_wgbot.py", "wg-bot/README.md")  # status icons are the bot's UI
+              "server/privet.py", "server/test_privet.py", "server/README.md")  # status icons are the bot's UI
 
 _E = "[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\u2300-\u23FF]\uFE0F?\u20E3?"
 EMOJI_END = re.compile(" ?" + _E + "(?=[\"'`\n)])")  # "done ✓" -> "done": the space before goes with it

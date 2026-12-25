@@ -2,6 +2,7 @@ package app.privetandrei
 
 import android.content.ClipboardManager
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -82,8 +83,16 @@ class SettingsActivity : AppCompatActivity() {
             val clip = getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
             if (clip.isNullOrBlank()) Toast.makeText(this, "В буфере обмена ничего нет", Toast.LENGTH_SHORT).show() else store.applyLink(clip, ::render)
         })
+        body.addView(header("О приложении"))
+        body.addView(note("privet@ndrei ${BuildConfig.VERSION_NAME}. Свободная программа, GPL-3.0, на основе vk-turn-proxy."))
+        body.addView(button("Авторы и лицензия") { alert("Авторы и лицензия", asset("NOTICE") + "\n\n" + asset("LICENSE")) })
+        if (BuildConfig.SOURCE_URL.isNotEmpty()) body.addView(button("Исходный код") {
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.SOURCE_URL))) } // a phone without a browser
+        })
         if (running) body.addView(note("Туннель подключён: изменения начнут действовать после переподключения."))
     }
+
+    private fun asset(name: String) = assets.open(name).bufferedReader().use { it.readText() }
 
     private fun button(label: String, tonal: Boolean = false, click: () -> Unit) =
         MaterialButton(this, null, if (tonal) M.attr.materialButtonTonalStyle else M.attr.materialButtonOutlinedStyle).apply {

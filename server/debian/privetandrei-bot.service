@@ -1,0 +1,20 @@
+[Unit]
+Description=privet@ndrei: Telegram bot, the server's clients
+After=network-online.target wg-quick@privet0.service
+Wants=network-online.target
+ConditionPathExists=/etc/privetandrei/bot.env
+
+[Service]
+ExecStart=/usr/bin/privet bot-run
+Restart=always
+RestartSec=10
+# root only for wg(8) and /etc/wireguard; everything else is shut
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/etc/wireguard
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,17 @@
+privet@ndrei
+Лицензия: GNU General Public License v3.0, текст в файле LICENSE.
+
+Проект основан на чужих программах, изменённых и дополненных:
+
+- vk-turn-proxy-ios, https://github.com/anton48/vk-turn-proxy-ios
+  Go-ядро клиента и туннель iOS (pkg/, WireGuardBridge/, VKTurnProxy/, tools/), сборка 522. GPL-3.0.
+- vk-turn-proxy, https://github.com/anton48/vk-turn-proxy
+  Сервер (server/core/), тег srtp-build478. GPL-3.0.
+- vk-turn-proxy, https://github.com/cacggghp/vk-turn-proxy
+  Исходный проект, на котором основаны оба. GPL-3.0.
+
+Файлы с заголовком SPDX-License-Identifier доступны также по указанной в нём лицензии.
+Что и когда изменено: CHANGES.md и история коммитов.
+
+WireGuard — зарегистрированный товарный знак Jason A. Donenfeld. Проект не связан
+ни с ним, ни с VK, ни с авторами перечисленных программ.

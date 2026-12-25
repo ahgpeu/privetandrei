@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+# An upgrade keeps everything running until postinst restarts it.
+if [ "$1" = remove ] && [ -d /run/systemd/system ]; then
+	systemctl disable --now privetandrei-bot privetandrei-server wg-quick@privet0 2>/dev/null || true
+fi

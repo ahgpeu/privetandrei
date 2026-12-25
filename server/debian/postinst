@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ] && [ -d /run/systemd/system ]; then
+	systemctl daemon-reload
+	systemctl try-restart privetandrei-bot || true
+	# Clients need up to three minutes to notice a restarted listener: only for a new one
+	sha256sum -c --status /run/privetandrei.sha256 2>/dev/null || systemctl try-restart privetandrei-server || true
+fi
+[ -e /etc/privetandrei/server.env ] || echo "Осталось настроить сервер:  sudo privet setup"

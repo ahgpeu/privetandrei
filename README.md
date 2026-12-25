@@ -1,39 +1,51 @@
-# VK TURN Proxy — iOS
+# privet@ndrei
 
-Приложение для iOS, разработанное в исследовательских и образовательных целях, которое реализует туннель (VPN) между клиентским устройством и сервером. 
+VPN-туннель до собственного сервера: WireGuard поверх DTLS-SRTP через TURN-релеи. Сервер ставится одним пакетом на Debian, доступ выдаётся ссылкой, на телефоне её достаточно вставить.
 
-Для построения туннеля могут быть использованы несколько разновидностей протоколов, общей частью которых является работа через [TURN relay](https://www.rfc-editor.org/info/rfc8656/). По умолчанию используются relay [ВКонтакте](https://vk.com), но можно задать другой TURN relay (или несколько) в настройках. Использование TURN relay как промежуточного звена позволяет приложению работать в том числе в условиях фильтрации трафика в корпоративной сети или у сотового провайдера.
+| Часть | Состояние | Где |
+|---|---|---|
+| Сервер для Debian и Ubuntu, управление из терминала и Telegram | работает | [server/](server/README.md) |
+| Приложение для Android 7+ | работает | [android/](android/README.md) |
+| Приложение для iPhone | в работе, ещё не собиралось | [ios/](ios/README.md) |
 
-## Установка
+## Быстрый старт
 
-Загрузите приложение TestFlight из AppStore на устройство, затем откройте на нем [ссылку](https://testflight.apple.com/join/ANm6cmDv). 
+1. На странице [Releases](../../releases/latest) скачайте на сервер `privetandrei-server_amd64.deb` (для ARM — `_arm64`) и установите:
 
-Так же, возможна самостоятельная загрузка IPA файла из раздела [Releases](https://github.com/anton48/vk-turn-proxy-ios/releases) на устройство. Но сначала потребуется подписать IPA сертификатом **платного** эккаунта разработчика ([это требование Apple для работы с VPN](https://developer.apple.com/help/account/reference/supported-capabilities-ios)). При загрузке такого IPA файла на устройство само подключение будет рабочим, но не будет работать статистика, сохранение TURN credentials и профайла, а логи будут очень ограниченными. При подписке сертификатом от бесплатного эккаунта приложение работать не будет.
+   ```bash
+   sudo apt install ./privetandrei-server_amd64.deb
+   ```
+   ```bash
+   sudo privet setup
+   ```
+2. Заведите клиента, в ответ придёт ссылка `privetandrei://…`:
 
-## Документация
+   ```bash
+   sudo privet add vasya
+   ```
+3. На телефон поставьте `privetandrei.apk` оттуда же, в приложении откройте «Настройки» → «Вставить ссылку» и нажмите большую кнопку. Инструкция, которую можно переслать: [android/FRIENDS.md](android/FRIENDS.md).
 
-[Как это работает](https://github.com/anton48/vk-turn-proxy-ios/blob/main/docs/setup.md#как-это-работает)
+## Сборка и выпуск
 
-[Что необходимо для работы](https://github.com/anton48/vk-turn-proxy-ios/blob/main/docs/setup.md#что-необходимо-для-работы)
+GitHub собирает пакеты и APK на каждый push ([build.yml](.github/workflows/build.yml)). Тег `vX.Y` выпускает релиз. Перед тегом увеличьте `versionCode` и `versionName` в [android/app/build.gradle.kts](android/app/build.gradle.kts).
 
-[Режимы работы](https://github.com/anton48/vk-turn-proxy-ios/blob/main/docs/setup.md#режимы-работы)
+APK подписывается ключом из секрета `ANDROID_KEYSTORE_B64`. Ключ должен оставаться одним и тем же, иначе обновления не встанут поверх установленных приложений.
 
-[Настройки приложения](https://github.com/anton48/vk-turn-proxy-ios/blob/main/docs/setup.md#настройки-клиентского-приложения)
+## Обновление из оригиналов
 
-[Автоматические ссылки](https://github.com/anton48/vk-turn-proxy-ios/blob/main/docs/setup.md#автоматические-ссылки)
+Ядро клиента, оставленное на своих местах, берётся из [anton48/vk-turn-proxy-ios](https://github.com/anton48/vk-turn-proxy-ios), сервер — из [anton48/vk-turn-proxy](https://github.com/anton48/vk-turn-proxy). Из текста ядра убраны эмодзи (`tools/declutter.py`), поэтому после слияния скрипт запускают снова:
 
-[Backup/Restore](https://github.com/anton48/vk-turn-proxy-ios/blob/main/docs/setup.md#backuprestore)
+```bash
+git fetch https://github.com/anton48/vk-turn-proxy-ios main && git merge --no-commit -X theirs FETCH_HEAD; python3 tools/declutter.py .
+```
+```bash
+git subtree pull --prefix=server/core --squash https://github.com/anton48/vk-turn-proxy ТЕГ
+```
 
-[Капча](https://github.com/anton48/vk-turn-proxy-ios/blob/main/docs/setup.md#капча)
+`-X theirs` в спорных местах берёт версию оригинала. Перед коммитом сверьте наши правки в пяти файлах: `VKTurnProxy/PacketTunnel/PacketTunnelProvider.swift`, `VKTurnProxy/VKTurnProxy/SharedLogger.swift`, `WireGuardBridge/go.mod`, `go.sum` и `include/wireguard_turn.h`.
 
-[Ответы на частые вопросы, решение проблем](https://github.com/anton48/vk-turn-proxy-ios/blob/main/docs/setup.md#ответы-на-частые-вопросы-решение-проблем)
+## Авторы и лицензия
 
-## Credits
+[GPL-3.0](LICENSE). Основано на [vk-turn-proxy-ios](https://github.com/anton48/vk-turn-proxy-ios) и [vk-turn-proxy](https://github.com/anton48/vk-turn-proxy) (anton48) и на исходном [vk-turn-proxy](https://github.com/cacggghp/vk-turn-proxy) (cacggghp). Подробно: [NOTICE](NOTICE), изменения: [CHANGES.md](CHANGES.md).
 
-Based on [vk-turn-proxy](https://github.com/cacggghp/vk-turn-proxy) by [cacggghp](https://github.com/cacggghp).
-
-## License
-
-[GNU General Public License v3.0](LICENSE) (GPL-3.0) — as a derivative of [vk-turn-proxy](https://github.com/cacggghp/vk-turn-proxy) (GPL-3.0).
-
-Files that carry an `SPDX-License-Identifier` header are additionally available under the license named there (e.g. MIT); the project as a whole is GPL-3.0.
+Раздаёте приложение или пакет другим — дайте им и исходный код той же версии: этого требует GPL.

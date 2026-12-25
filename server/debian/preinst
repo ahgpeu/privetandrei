@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+# For postinst: which listener was running before the upgrade
+[ "$1" != upgrade ] || sha256sum /usr/lib/privetandrei/server > /run/privetandrei.sha256 2>/dev/null || true

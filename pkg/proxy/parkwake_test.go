@@ -2493,10 +2493,10 @@ func TestASilentRelayDoesNotDeafenTheBootstrapsWait(t *testing.T) {
 // timed out on one relay was followed by the next relay only at the backoff's
 // end, ten seconds on — with that relay one hand-out away. The wait behind a
 // scheduled attempt asks what the failure WAS exactly as the wait behind an
-// early one does: the relay did not answer → another address is dialled at
-// once (an extra attempt, beside the seven); the relay answered (a 486) → the
+// early one does: the relay did not answer -> another address is dialled at
+// once (an extra attempt, beside the seven); the relay answered (a 486) -> the
 // seat another slot has is taken at once; a failure behind a made allocation
-// → the plain backoff, deaf, as ever.
+// -> the plain backoff, deaf, as ever.
 func TestBehindAScheduledAttemptTheBootstrapHearsThePool(t *testing.T) {
 	cred := func(tag string, relays ...string) *TURNCreds {
 		return &TURNCreds{Username: futureUser(tag), Password: "p", Address: relays[0], Addresses: relays}

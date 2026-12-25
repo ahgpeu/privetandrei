@@ -12,7 +12,7 @@
 // 2026-09-16). So the control is unavailable until a login is on record, and
 // the caption says why and how.
 //
-// 🚨 The cookie-auth TOGGLE is not the condition. It decides what the TUNNEL
+// The cookie-auth TOGGLE is not the condition. It decides what the TUNNEL
 // authenticates with; the call needs the LOGIN, which the toggle's section
 // harvests and keeps whether the toggle is on or off. The rule takes the saved
 // login's expiry and nothing else, so the harness can drive it.

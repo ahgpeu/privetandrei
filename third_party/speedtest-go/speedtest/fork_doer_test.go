@@ -14,7 +14,7 @@ import (
 //	S1  restore `doer: http.DefaultClient`     -> all three fail
 //	S2  delete `s.doer.Transport = s`          -> only OwnTransportSurvives fails
 //
-// 🚨 ProcessDefaultUntouched is decided at PACKAGE INIT, before any test body
+// ProcessDefaultUntouched is decided at PACKAGE INIT, before any test body
 // runs, by `var defaultClient = New()`. Do not "simplify" it by deleting the
 // New() calls in the other subtests — and do not reorder it expecting the calls
 // below to be what sets it.

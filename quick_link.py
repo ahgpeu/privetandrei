@@ -5,7 +5,7 @@ The output is a single `vkturnproxy://import?data=<base64>` string ready
 to AirDrop / message / paste onto an iPhone running VK Turn Proxy. Tapping
 the link launches the app, shows a confirm alert with the deployment
 fingerprint, and applies the settings on confirm. The same payload also
-works pasted bare on the iPhone clipboard (Settings → Backup & Restore →
+works pasted bare on the iPhone clipboard (Settings -> Backup & Restore ->
 "Import from Connection Link").
 
 Three ways to feed it:
@@ -282,10 +282,10 @@ def load_config(argv):
     """Resolve the settings dict a link is built from.
 
     Accepts three input shapes:
-      * no file argument                  → the CONFIG dict above;
-      * CONFIG-shaped JSON                → used as-is (also unwraps
+      * no file argument                  -> the CONFIG dict above;
+      * CONFIG-shaped JSON                -> used as-is (also unwraps
                                             {"settings": {...}});
-      * Full Backup from app build 179+   → settings.servers[] holds the named
+      * Full Backup from app build 179+   -> settings.servers[] holds the named
                                             servers; pick the active one (or
                                             --server <name>) and merge in the
                                             GLOBAL vkLink, which no longer lives
@@ -420,7 +420,7 @@ def build_link(settings):
     return f"vkturnproxy://import?data={b64}"
 
 
-# ─── the calls-only link (the -calls mode) ──────────────────────────────────
+# the calls-only link (the -calls mode)
 # The same envelope with another "type": the app replaces its global call list
 # and adds no server (anton48/vk-turn-proxy-ios#119). The rules below are the
 # app's own (CallListLink.swift) — a line it would skip, or a list it would
@@ -500,7 +500,7 @@ def calls_mode(args):
     return build_calls_link(links, vk_auth)
 
 
-# ─── WireGuard keypair generation (for the -gen-peer-key mode) ──────────────
+# WireGuard keypair generation (for the -gen-peer-key mode)
 # Pure-Python X25519 (RFC 7748) so the script stays dependency-free. Produces
 # the same base64 keys as `wg genkey` / `wg pubkey`.
 

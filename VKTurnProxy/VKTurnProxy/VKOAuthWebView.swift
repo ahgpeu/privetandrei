@@ -87,8 +87,8 @@ enum VKOAuth {
 /// their creator leaving; calls created by hand in a browser no longer do
 /// (GitHub issue #69).
 ///
-/// The flow is `oauth.vk.ru/authorize` → `id.vk.ru/auth` → tap "Continue as
-/// <user>" → `oauth.vk.ru/blank.html#access_token=…`. We plant the stored
+/// The flow is `oauth.vk.ru/authorize` -> `id.vk.ru/auth` -> tap "Continue as
+/// <user>" -> `oauth.vk.ru/blank.html#access_token=…`. We plant the stored
 /// login cookies first so the middle screen can recognise the account; the tap
 /// itself stays with the user, which is also the only moment they are shown
 /// WHOSE account is about to own the call.
@@ -213,7 +213,7 @@ private struct VKOAuthWKWebView: UIViewRepresentable {
 
             let cookies = VKOAuth.cookies(fromHeader: stored.cookieHeader, expiry: stored.expiry)
             // Names only. The values are login credentials.
-            let names = cookies.map { "\($0.name)→\($0.domain)" }.joined(separator: ", ")
+            let names = cookies.map { "\($0.name)->\($0.domain)" }.joined(separator: ", ")
             SharedLogger.shared.log("[vk-oauth] planting \(cookies.count) cookie(s): \(names)")
 
             let store = webView.configuration.websiteDataStore.httpCookieStore

@@ -32,12 +32,12 @@ import (
 // (notePeerHandshake), WRAP-A behind its GETCONF and the direct session at the
 // peer's first datagram (relayCarriedPeer), csqtt from its lease (NotePeerUp).
 //
-// 🚫 NARROW: an error response to CreatePermission with NO error code (pion's
+// NARROW: an error response to CreatePermission with NO error code (pion's
 // server answers so when its permission handler refuses the peer) or with 403
 // Forbidden (RFC 5766: the server's policy). Never 400 or 437 — on a VK relay
 // those mean "no allocation for this 5-tuple", a changed mapping, the path's
 // event (outofreach.go) — and never 401 / 438, the credential's.
-// 🚫 A 403 on the PERMISSION is not an auth error: the credential made the
+// A 403 on the PERMISSION is not an auth error: the credential made the
 // allocation a moment earlier (isAuthError asks here first — invalidating the
 // slot would mint a new credential for the same refusal, every attempt).
 
@@ -104,7 +104,7 @@ func (p *CredPool) HandStamp(connIdx int) uint64 { return p.cp.handStampOf(connI
 // hand-out stamp, its dial begun at began. It is the success native's sessions
 // report from their handshake (notePeerHandshakeResult, the one body): a relay
 // that carries the peer loses its peer mark — the recovery check passed — and
-// is handed out again. 🚫 An accepted allocation is not that word: the relay
+// is handed out again. An accepted allocation is not that word: the relay
 // that refused the permission had accepted the allocation too.
 func (p *CredPool) NotePeerUp(connIdx int, stamp uint64, addr string, began time.Time) {
 	if stamp == 0 {
@@ -121,10 +121,10 @@ func (p *CredPool) NotePeerUp(connIdx int, stamp uint64, addr string, began time
 // the relay. It is the success the DTLS and SRTP sessions report from their
 // handshake, through the same way in (notePeerHandshake: a set-up without a
 // lease says nothing): a relay that carries the peer loses its peer mark.
-// 🚫 Every transport that can SET the mark — these two meet the relay's refusal
+// Every transport that can SET the mark — these two meet the relay's refusal
 // inside the first write to the peer — has to be able to clear it, or a relay
 // whose list was mended stays out of use but for the rare recovery checks,
-// each of which comes up and changes nothing. 🚫 An accepted allocation is not
+// each of which comes up and changes nothing. An accepted allocation is not
 // that word, nor a granted permission: the peer has to have answered.
 func (p *Proxy) relayCarriedPeer(ctx context.Context, connIdx int, generation uint64, turnAddr string, attempt time.Time) {
 	p.notePeerHandshake(ctx, connIdx, generation, turnAddr,

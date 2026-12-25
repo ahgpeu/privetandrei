@@ -11,7 +11,7 @@
 // for three hours, the screen still read "28 ms" (the user's screenshot,
 // 2026-09-19): the last good answer, shown as the current one.
 //
-// 🚨 A measurement that did not complete is NOT "no news". It is the news: the
+// A measurement that did not complete is NOT "no news". It is the news: the
 // box goes to 0, which the screen renders as "—", until a connect succeeds
 // again. Never the previous value. The rule is Foundation-only so the harness
 // can drive it; TunnelManager publishes every outcome through it.

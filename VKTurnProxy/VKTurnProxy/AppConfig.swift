@@ -76,7 +76,7 @@ struct AppSettings: Codable {
     /// configuration instead (imported as "Server1"). Not dual-written: a build
     /// 179+ backup is NOT readable by build 178 and earlier.
     var servers: [ServerSettings]? = nil
-    /// `serverName` of the active server inside `servers`; nil → first entry.
+    /// `serverName` of the active server inside `servers`; nil -> first entry.
     var activeServer: String? = nil
 
     // MARK: Legacy single-server fields (backups from build 178 and earlier)
@@ -204,10 +204,10 @@ struct AppSettings: Codable {
 //
 // Deliberately a SEPARATE struct from AppConfig/AppSettings — does NOT
 // reuse them — so that:
-//   • Connection links don't accidentally leak the TURN credential cache
+//   - Connection links don't accidentally leak the TURN credential cache
 //     or the captured browser profile (those belong to the device, not
 //     the deployment).
-//   • Field requirements differ from full backups: dnsServers and
+//   - Field requirements differ from full backups: dnsServers and
 //     numConnections are optional in a link (the receiving device keeps
 //     its current value if absent), whereas in a full backup they're
 //     always present. credPoolCooldownSeconds is excluded entirely from
@@ -234,7 +234,7 @@ struct ConnectionSettings: Codable {
     /// privateKey / peerPublicKey / tunnelAddress / allowedIPs made Optional
     /// 2026-06-03 so a WRAP-A link can omit them entirely — amurcanov's server
     /// provisions WireGuard via GETCONF, so a WRAP-A deployment has no client-
-    /// chosen WG keys. Nil-preserves-default on import (absent → keep the
+    /// chosen WG keys. Nil-preserves-default on import (absent -> keep the
     /// device's current value, so switching modes later doesn't lose keys).
     /// Non-WRAP-A links still include them; quick_link.py requires them unless
     /// useWrapA is set.
@@ -244,7 +244,7 @@ struct ConnectionSettings: Codable {
     /// optional in the protocol (RFC 4193 §5.2: "If a PSK is not
     /// configured, then it is assumed to be all zeros"), so deployments
     /// that don't use one shouldn't be forced to provide a value in the
-    /// link payload. Nil-preserves-default on import: absent → keep
+    /// link payload. Nil-preserves-default on import: absent -> keep
     /// whatever the receiving device already had. Older quick_link.py-
     /// generated links that still carry the field continue to apply it
     /// through unchanged. AppSettings.presharedKey (full-backup path)
@@ -318,7 +318,7 @@ struct ConnectionSettings: Codable {
     /// The csqtt server BINDS a password to one device id, and an admin may
     /// have set that id on the panel — then a link recipient's minted id is
     /// DENIED:device_mismatch. `csqtt://connect?…&device=<id>` (our extension
-    /// of his link) carries the admin's id; absent → minted on import.
+    /// of his link) carries the admin's id; absent -> minted on import.
     var csqttDeviceID: String? = nil
     /// Which csqtt protocol the link's server speaks (`CsqttGeneration`). A
     /// plain csqtt:// link names none and is 2.1.9 — set on import, not here.
@@ -326,7 +326,7 @@ struct ConnectionSettings: Codable {
     /// Name for the server this link creates (build 179+). Importing a link now
     /// ADDS a named server instead of overwriting the current configuration.
     /// Absent (older vkturnproxy:// links, and wdtt:// which has no name field)
-    /// → ServerStore assigns the next free "ServerN". Since build 382 a wdtt://
+    /// -> ServerStore assigns the next free "ServerN". Since build 382 a wdtt://
     /// or csqtt:// link's `#fragment` fills it (GitHub #81).
     var serverName: String? = nil
     /// AmneziaWG parameters that a freeturn:// link's embedded WireGuard conf

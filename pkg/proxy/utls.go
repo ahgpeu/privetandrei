@@ -14,7 +14,7 @@ import (
 	"golang.org/x/net/http2"
 )
 
-// vkHostIPs is a host→IP map populated by the main app right before
+// vkHostIPs is a host->IP map populated by the main app right before
 // startVPNTunnel. It lets the extension dial VK API endpoints by IP
 // without doing DNS resolution, saving the ~30-50ms round-trip per host
 // (latency optimization). Originally it was thought to be a structural
@@ -30,7 +30,7 @@ import (
 //     /etc/resolv.conf, so pure-Go falls back to [::1]:53 where nothing
 //     is listening. Don't rely on this path.
 //
-//   - **System resolver** (cgo getaddrinfo via libsystem_info →
+//   - **System resolver** (cgo getaddrinfo via libsystem_info ->
 //     mDNSResponder XPC): WORKS in both windows. Pre-bootstrap returned
 //     9 IPs for api.vk.ru in 37ms before setTunnelNetworkSettings was
 //     called. Post-bootstrap resolves arbitrary hosts (including
@@ -62,7 +62,7 @@ import (
 // extension dials by IP for these specific hosts while keeping the
 // original hostname in TLS SNI / Host headers.
 //
-// 🚨 WHO READS IT. For months only dialBrowserTLS below did — the captcha's
+// WHO READS IT. For months only dialBrowserTLS below did — the captcha's
 // PoW client — while every request for credentials went through the session
 // clients, which handed the name to the system resolver. They read it too now
 // (sessiondial.go). "Not structurally required" above is a measurement of
@@ -71,10 +71,10 @@ import (
 // second credential depends on.
 var (
 	vkHostIPsMu sync.RWMutex
-	vkHostIPs   = make(map[string][]string) // host (no port) → list of IPs (all A-records)
+	vkHostIPs   = make(map[string][]string) // host (no port) -> list of IPs (all A-records)
 )
 
-// SetVKHostIPs replaces the host→[]IP map — with an empty one too. Called by
+// SetVKHostIPs replaces the host->[]IP map — with an empty one too. Called by
 // every start (bridge.go's wgStartVKBootstrap, csqtt_bridge.go's) and every
 // probe (wgProbeVKCreds), unconditionally: the map is the start's own, and a
 // process that outlives a start must not keep the last one's.

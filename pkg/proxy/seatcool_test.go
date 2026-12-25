@@ -403,7 +403,7 @@ type laggingRelay struct {
 	seen    func() int                // deallocates that reached the tap, authenticated or not
 
 	mu    sync.Mutex
-	freed map[string]time.Time // client socket → when its authenticated deallocate passed
+	freed map[string]time.Time // client socket -> when its authenticated deallocate passed
 }
 
 func newLaggingRelay(t *testing.T, quota int, lag time.Duration, known func(string) bool, overUDP bool) *laggingRelay {
@@ -511,7 +511,7 @@ type tcpDeallocTap struct {
 	seen      atomic.Int32
 
 	mu    sync.Mutex
-	pairs map[net.Conn]net.Conn // client side → relay side, while both are open
+	pairs map[net.Conn]net.Conn // client side -> relay side, while both are open
 }
 
 func newTCPDeallocTap(t *testing.T, relay string, onDealloc func(string, bool)) *tcpDeallocTap {
@@ -549,7 +549,7 @@ func (tap *tcpDeallocTap) serve() {
 			_ = c.Close()
 			_ = up.Close()
 		}
-		go func() { // client → relay, frame by frame
+		go func() { // client -> relay, frame by frame
 			defer end()
 			frames, buf, from := turn.NewSTUNConn(c), make([]byte, 64<<10), c.RemoteAddr().String()
 			for {
@@ -567,7 +567,7 @@ func (tap *tcpDeallocTap) serve() {
 				}
 			}
 		}()
-		go func() { // relay → client, as it comes
+		go func() { // relay -> client, as it comes
 			defer end()
 			buf := make([]byte, 64<<10)
 			for {
@@ -647,7 +647,7 @@ func srtpPeer(t *testing.T) *net.UDPAddr {
 	return srv.Addr().(*net.UDPAddr)
 }
 
-// tenOnOneIdentity runs ten PRODUCTION connections — runConnection →
+// tenOnOneIdentity runs ten PRODUCTION connections — runConnection ->
 // runSRTPSession, over UDP — on ONE identity whose quota of ten the lagging relay
 // enforces; the pool can mint nothing else. kill ends one connection's session
 // the way a wake probe's verdict does: the session's own context, not the

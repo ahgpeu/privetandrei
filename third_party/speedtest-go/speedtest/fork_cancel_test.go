@@ -9,7 +9,7 @@ import (
 
 // Divergence 5 (../FORK.md): a cancelled context must END the phase.
 //
-// 🚨 THIS TEST GOES THROUGH THE PHASE ENTRY POINTS ON PURPOSE, not through
+// THIS TEST GOES THROUGH THE PHASE ENTRY POINTS ON PURPOSE, not through
 // TestDirection.Start directly. A direct-Start test is GREEN while the defect is
 // live at the call sites: it was measured staying green after
 // `request.go:123` was changed back to `.Start(context.Background(), cancel, 0)`,

@@ -10,7 +10,7 @@ package main
 // The app sends VK exactly two cookies, "remixsid=…; p=…" (VKAuthWebView.swift):
 // remixsid of .vk.com or .vk.ru, p of .login.vk.com or .login.vk.ru. The file
 // may hold a browser's whole jar; only those two are taken, the freshest of
-// each. 🚫 Nothing of a cookie's value is ever printed — not in an error, not
+// each. Nothing of a cookie's value is ever printed — not in an error, not
 // for a malformed line.
 
 import (

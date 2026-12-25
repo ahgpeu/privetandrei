@@ -13,7 +13,7 @@ package main
 // second: cellular takes over at once. A laptop has nothing to fall to: its
 // switch is "no network" for seconds and then the new one, and a poller
 // cannot report the two closer than its interval. Told as two path changes,
-// every switch read as a cascade (the field, 2026-09-30: a Wi-Fi → hotspot
+// every switch read as a cascade (the field, 2026-09-30: a Wi-Fi -> hotspot
 // switch cost 33 s where about 4.5 s were due).
 //
 // So ONE handover is ONE path change:

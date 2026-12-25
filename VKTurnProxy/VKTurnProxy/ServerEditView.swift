@@ -84,7 +84,7 @@ struct ServerEditView: View {
     }
     private var connectionsLabel: String {
         if vkAuthEnabled && draft.numConnections > cookieConnCap {
-            return "Connections: \(draft.numConnections) → \(cookieConnCap) (add call links)"
+            return "Connections: \(draft.numConnections) -> \(cookieConnCap) (add call links)"
         }
         if vkAuthEnabled { return "Connections: \(draft.numConnections) (max \(cookieConnCap))" }
         return "Connections: \(draft.numConnections)"

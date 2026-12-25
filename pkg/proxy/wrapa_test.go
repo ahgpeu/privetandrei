@@ -18,7 +18,7 @@ var wrapATestAddr = &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 1}
 // unwraps byte-identically on a second one sharing the same password-derived
 // key — the core interop invariant (the wire format is symmetric; no
 // direction bit, unlike wrap.go). Covers a range of payload sizes through the
-// full WriteTo → AsyncPacketPipe → ReadFrom path including RTP padding.
+// full WriteTo -> AsyncPacketPipe -> ReadFrom path including RTP padding.
 func TestWrapARoundTrip(t *testing.T) {
 	key, err := deriveWrapAKey("correct horse battery staple")
 	if err != nil {

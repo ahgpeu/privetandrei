@@ -153,7 +153,7 @@ func (cp *credPool) candidatesLocked(slot int) []string {
 }
 
 // usableLocked: the slot's credential is fresh AND has a relay to dial — a
-// candidate not yet unanswered, or a marked one due for a re-try. 🚫 A
+// candidate not yet unanswered, or a marked one due for a re-try. A
 // credential whose every relay is marked unreachable, or went unanswered with
 // no evidence either way, is NOT READY, not dropped: the pool mints (a mint
 // that answers is the evidence), a network outage marks everything, and the
@@ -213,7 +213,7 @@ func (cp *credPool) pickAddrLocked(slot, connIdx int) (string, bool) {
 // A single connection cannot corroborate its own failure. It can use the
 // initial alternate probe, subject to that probe's backoff on reconnects.
 //
-// 🚫 Not for a bootstrap's connection while the slot has another relay it
+// Not for a bootstrap's connection while the slot has another relay it
 // can SEAT a connection on (cp.bootstraps, beginBootstrap): that connection
 // is ALONE — every other one waits for it — so a check of a relay that is
 // still broken costs the whole tunnel the handshake's deadline and the
@@ -313,7 +313,7 @@ func (b *bootstrapBracket) end() {
 
 // relayPace: the pace the override list gives the relay at addr, in KiB/s
 // (0 = no pacer), ok false = the direction's default; the session asks it at
-// its hand-out (resolveTURNAddr → uplinkpace.go), the hello carries it to
+// its hand-out (resolveTURNAddr -> uplinkpace.go), the hello carries it to
 // the server. Under the pool's lock: setOverride replaces the list.
 func (cp *credPool) relayPace(addr string) (int, bool) {
 	cp.mu.Lock()
@@ -393,7 +393,7 @@ func (cp *credPool) noteRelayUnanswered(connIdx, slot int, creds *TURNCreds, add
 // to A. A caller that names no hand-out moves the cursor as it always did (the
 // csqtt bridge) and leaves no relayMiss. What it says about the RELAY — the
 // health's evidence — is about the address, whoever dialled it.
-// 🚫 Never stamped with whatever the table holds when the failure arrives: a
+// Never stamped with whatever the table holds when the failure arrives: a
 // dial outlives its session's context, and after a Resume the old conn 0's
 // timeout came back while the new conn 0 held an allocation — the new
 // session's failure behind that allocation was then read as this relay's
@@ -510,7 +510,7 @@ func (cp *credPool) noteAllocatedAt(slot int, creds *TURNCreds, addr string, sta
 
 // stampLocked: the hand-out counter as it stands now, under the lock — the
 // notice of a mark carries it (relaymarkend.go). The counter is the POOL's
-// and moves where an address is handed out, under this same lock (get →
+// and moves where an address is handed out, under this same lock (get ->
 // stampHandOutLocked): a hand-out and a mark are thereby ordered — a stamp
 // at or below the mark's was made before it (the user's review of 6e86895:
 // a counter moved after get returned let a mark in between read a stamp
@@ -672,7 +672,7 @@ func (cp *credPool) healthParkLocked() error {
 // pause's end, a clock's end), keeping the earliest moment asked for. A moment
 // already past is armed a millisecond ahead.
 //
-// 🚫 The record (healthTimer, healthWakeAt) is of a wake that has NOT BEEN
+// The record (healthTimer, healthWakeAt) is of a wake that has NOT BEEN
 // GIVEN yet, and only the timer's own callback takes it down — under the
 // lock, before it broadcasts. Two earlier shapes lost a wake:
 //
@@ -732,16 +732,16 @@ func (cp *credPool) healthWakeFired() {
 // connection that asked before the second was out was told "no slot", drew
 // its third short failure and slept a 55-s dormancy through.
 //
-// 🚫 One place, not a call in each park: there are ten of them, in two files,
+// One place, not a call in each park: there are ten of them, in two files,
 // and a connection can sit in any while a clock runs (the breaker's pause with
 // a slot a second from usable; the relay-health park; a fresh credential that
 // is itself pending for minutes while another slot's clock ends first).
-// 🚫 And `asked` is taken before the hand-out asks anything: with the moment
+// And `asked` is taken before the hand-out asks anything: with the moment
 // read here instead, a clock that ran out between the readiness check and the
 // park was "already out" — no wake, and a usable slot beside a parked
 // connection.
 //
-// 🚫 "Seated nobody", not "parked": the hand-out that ends in its mint's own
+// "Seated nobody", not "parked": the hand-out that ends in its mint's own
 // failure returns that error, no park — and its connection waits all the same,
 // 2–7 s or a dormancy, on the pool's channel.
 func (cp *credPool) wakeUnseatedAtNextEnd(connIdx int, asked time.Time, err error) {
@@ -771,7 +771,7 @@ func (cp *credPool) armNextEndsLocked(connIdx int, asked time.Time) {
 //   - seat: the pool holds a credential that would seat THIS connection — the
 //     hand-out's own pick (pickAcquireSlotLocked: on the relay the connection's
 //     cursor names, by that relay's clock, bench and room), and none while the
-//     path-change pause runs. 🚫 Not snapshotSize's count, which judges a slot
+//     path-change pause runs. Not snapshotSize's count, which judges a slot
 //     on the relay the SLOT dials first: one credential on two relays, the
 //     first benched, the connection's cursor on the second — "nothing
 //     available" with a seat in hand.
@@ -782,7 +782,7 @@ func (cp *credPool) armNextEndsLocked(connIdx int, asked time.Time) {
 //     what is in flight, and a waiter told "open" loses at most the attempt
 //     that finds the cap.
 //
-// 🚫 The arming is not a courtesy: the pool keeps ONE wake timer and only a
+// The arming is not a courtesy: the pool keeps ONE wake timer and only a
 // hand-out re-armed it. A waiter that passes a wake over without a hand-out
 // left the next end — another slot's clock, another pause — unannounced.
 func (cp *credPool) lookForWaiter(connIdx int) (seat, mint bool) {
@@ -844,15 +844,15 @@ func (cp *credPool) lookOfWaiter(connIdx int) waiterLook {
 // slot it could mint into was paused came back on its own timer, 2–7 s or a
 // 30–60-s dormancy behind it.
 //
-// 🚫 Armed HERE, where the pause begins, and not only behind a hand-out: the
+// Armed HERE, where the pause begins, and not only behind a hand-out: the
 // grower's failed fill begins a pause while the connections are already
 // parked (on the cap, for that very fetch) — they asked before there was a
 // pause to arm for.
-// 🚫 The failed mint itself is NOT announced: it is no news that lets anyone
+// The failed mint itself is NOT announced: it is no news that lets anyone
 // succeed, and a broadcast there would send the herd into the next slot at
 // once — one failure turned into a pool's worth of mints in a row.
 //
-// 🚫 A mint that was HELD OFF has not failed (mintHeldOffError): nobody asked VK for
+// A mint that was HELD OFF has not failed (mintHeldOffError): nobody asked VK for
 // this slot, and its pause ends when VK may be asked. It returns how long the pause is.
 func (cp *credPool) beginMintPauseLocked(slot int, why error) time.Duration {
 	now := time.Now()
@@ -955,7 +955,7 @@ func (cp *credPool) reresolveOverride(reason string, limited bool) {
 	raw := append([]string(nil), o.raw...)
 	cp.mu.Unlock()
 
-	// 🚫 Not the app's pre-resolved map (resolvedVKHostIPs): it is the
+	// Not the app's pre-resolved map (resolvedVKHostIPs): it is the
 	// start's snapshot of these very names — read first, it answered every
 	// re-resolution with the start's IPs and no lookup was ever made (the
 	// user's review of 454). DNS, bounded (ResolveTURNServers).
@@ -990,7 +990,7 @@ func (cp *credPool) reresolveOverride(reason string, limited bool) {
 		cp.applyRelayQuarantineLocked(i)
 	}
 	cp.mu.Unlock()
-	log.Printf("credpool: TURN relay override resolved again (%s): %s → %s", reason, before, strings.Join(servers, ", "))
+	log.Printf("credpool: TURN relay override resolved again (%s): %s -> %s", reason, before, strings.Join(servers, ", "))
 	cp.broadcastSlotAvailable()
 }
 
@@ -1019,7 +1019,7 @@ func (cp *credPool) growForListLocked() {
 		cp.pool = append(cp.pool, credPoolEntry{})
 	}
 	if want > cp.size {
-		log.Printf("credpool: cookie mode — the pool grows %d → %d slots for the list's %d fixed entr(ies)", cp.size, want, want-2*len(cookieLinks()))
+		log.Printf("credpool: cookie mode — the pool grows %d -> %d slots for the list's %d fixed entr(ies)", cp.size, want, want-2*len(cookieLinks()))
 		cp.size = want
 	}
 }

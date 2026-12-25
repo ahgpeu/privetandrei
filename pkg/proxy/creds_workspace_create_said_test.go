@@ -543,7 +543,7 @@ func TestWorkspacePackedBodyThatEndsTooSoonIsNotSentAgain(t *testing.T) {
 			set  func(*fakeWorkspace)
 		}{
 			{"every declared byte sent, the stream short", func(f *fakeWorkspace) { f.trim[wsKeyCreate] = 4 }},
-			// 🚨 The price of not knowing where the end came from, and it is
+			// The price of not knowing where the end came from, and it is
 			// paid here: a connection really cut in the middle of a packed
 			// body is not sent again either.
 			{"cut on its way", func(f *fakeWorkspace) { f.cut[wsKeyCreate] = 2 }},
@@ -633,7 +633,7 @@ func TestWorkspaceBody(t *testing.T) {
 		{"an answer in a coding the library does not decode, cut", &fhttp.Response{StatusCode: 200, ProtoMajor: 2, Uncompressed: true,
 			Header: fhttp.Header{"Content-Encoding": {"identity"}}, Body: failing(plain[:5], io.ErrUnexpectedEOF)}, "transport"},
 		{"HTTP/1, a packed body whose stream is short", h1(true, fhttp.DecompressBodyByType(io.NopCloser(bytes.NewReader(packed[:len(packed)-4])), "gzip")), "short"},
-		// 🚨 The price over HTTP/1, wider than over HTTP/2: an answer that was
+		// The price over HTTP/1, wider than over HTTP/2: an answer that was
 		// NOT packed and was cut is not told from one that was — and is not
 		// sent again either.
 		{"HTTP/1, a body that was not packed, cut — the request had offered gzip", h1(true, failing(plain[:5], io.ErrUnexpectedEOF)), "short"},

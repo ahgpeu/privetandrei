@@ -35,7 +35,7 @@ import (
 	"golang.zx2c4.com/wireguard/tun"
 )
 
-// ─── fakes ────────────────────────────────────────────────────────────────
+// fakes
 
 // fakeClient stands in for csqtt.Client: packets written by the bridge land
 // in `up`, packets the test puts in `down` come out of ReadPacket.
@@ -278,10 +278,10 @@ func startCsqtt(t *testing.T, extra string) int32 {
 	return h
 }
 
-// ─── the checks ───────────────────────────────────────────────────────────
+// the checks
 
 // The profile's switch for the bounded relay write reaches csqtt.Config as
-// the write's bound: on → DefaultWriteStall, off or absent (an older config) →
+// the write's bound: on -> DefaultWriteStall, off or absent (an older config) ->
 // 0, the unbounded write. Sabotage seen red: the bridge passing 0 always.
 func TestCsqttBoundedWritesReachTheClient(t *testing.T) {
 	for _, tc := range []struct {
@@ -379,9 +379,9 @@ func TestCsqttDialFinishingAfterTheStopClosesItsClient(t *testing.T) {
 	waitFor(t, "the late client to be closed", func() bool { return fc.closed.Load() })
 }
 
-// The whole life of a tunnel on the host: start → ready → provision → attach
-// on a DUPLICATE of the caller's fd → packets both ways with the darwin
-// address-family header → stop joins the pumps, closes the device, leaves the
+// The whole life of a tunnel on the host: start -> ready -> provision -> attach
+// on a DUPLICATE of the caller's fd -> packets both ways with the darwin
+// address-family header -> stop joins the pumps, closes the device, leaves the
 // caller's fd open and the pool refusing. Sabotages seen red, one at a time:
 // the caller's fd handed to the device instead of a dup (fd closed after
 // stop); the device not closed in TurnOff (pumps never join — stop takes the
@@ -407,7 +407,7 @@ func TestCsqttLifecycleOwnsItsDescriptorAndCleansUp(t *testing.T) {
 		MTU     int    `json:"mtu"`
 	}
 	if err := json.Unmarshal([]byte(prov), &pv); err != nil || pv.Address != "10.66.67.3/24" || pv.DNS != "77.88.8.8,77.88.8.1" || pv.MTU != 1300 {
-		t.Fatalf("provision %q → %+v (%v): want the TUNCONF address as /24, its DNS, MTU 1300", prov, pv, err)
+		t.Fatalf("provision %q -> %+v (%v): want the TUNCONF address as /24, its DNS, MTU 1300", prov, pv, err)
 	}
 	if ip := csqttGetRelayIPImpl(h); ip != "203.0.113.100" {
 		t.Fatalf("relay IP %q, want the minted relay's host", ip)
@@ -426,7 +426,7 @@ func TestCsqttLifecycleOwnsItsDescriptorAndCleansUp(t *testing.T) {
 		t.Fatal("the device was given the caller's own descriptor — it must be a duplicate")
 	}
 
-	// TUN → relays: the kernel would prefix the AF header; here the test does.
+	// TUN -> relays: the kernel would prefix the AF header; here the test does.
 	pkt := ipv4Packet("up")
 	if _, err := unix.Write(theirs, append([]byte{0, 0, 0, unix.AF_INET}, pkt...)); err != nil {
 		t.Fatal(err)
@@ -439,7 +439,7 @@ func TestCsqttLifecycleOwnsItsDescriptorAndCleansUp(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("the TUN packet never reached the client")
 	}
-	// relays → TUN: the device must stamp the AF header.
+	// relays -> TUN: the device must stamp the AF header.
 	down := ipv4Packet("down")
 	fc.down <- down
 	rbuf := make([]byte, 4096)
@@ -519,7 +519,7 @@ func TestCsqttCredentialAdapterMapsWorkersAndLeasesSlots(t *testing.T) {
 	got := append([]int(nil), slots...)
 	mu.Unlock()
 	if len(got) != 1 || got[0] != 0 {
-		t.Fatalf("fetches into slots %v — ten workers must share ONE credential in slot 0 (worker k → connection k−1)", got)
+		t.Fatalf("fetches into slots %v — ten workers must share ONE credential in slot 0 (worker k -> connection k−1)", got)
 	}
 	// The eleventh parks: slot 0 is at its ten, and the pool's cold-start cap
 	// keeps it from minting a second credential for one more worker.
@@ -875,7 +875,7 @@ func TestCsqttPathChangeAndWakeReachTheClient(t *testing.T) {
 // own callbacks while the start goroutine is still dialling; the assignment
 // of the client the dial returns must be synchronised with every one of
 // those readers (the race detector flagged WakeHealthCheck against the
-// assignment, 2026-09-06). The race detector IS the check. 🚨 ONE GOROUTINE
+// assignment, 2026-09-06). The race detector IS the check. ONE GOROUTINE
 // PER READER: a goroutine that makes a LOCKED read (clientNow) after the
 // publication is ordered after it, and a bare read later in the same
 // goroutine is invisible to -race — a single loop over all readers caught a
@@ -997,8 +997,8 @@ func packageSources(t *testing.T) []string {
 // spelling, because a hook can only freeze the goroutine where the hook is:
 // a check hoisted out of the lock with the hook left inside still passes
 // the interleaving tests (the re-check of 2026-09-06). publishClient:
-// Lock → ctx.Err → the assignment; csqttAttachImpl: devMu.Lock → e.ctx.Err
-// → dupFD. Sabotage seen red: either check hoisted above its Lock.
+// Lock -> ctx.Err -> the assignment; csqttAttachImpl: devMu.Lock -> e.ctx.Err
+// -> dupFD. Sabotage seen red: either check hoisted above its Lock.
 func TestCsqttStopChecksSitUnderTheLocks(t *testing.T) {
 	src, err := os.ReadFile("csqtt_bridge.go")
 	if err != nil {

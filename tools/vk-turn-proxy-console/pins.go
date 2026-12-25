@@ -11,7 +11,7 @@ package main
 // pinned at DIAL time because a static list cannot know VK's next address
 // (its DNS rotates; the mint and the captcha touch more hosts than any list).
 //
-// 🚫 Never pinned: loopback and link-local; the tunnel's own subnet; a host on
+// Never pinned: loopback and link-local; the tunnel's own subnet; a host on
 // the physical interface's own subnets (the connected route already carries
 // it); and the TUNNEL's DNS servers — a pin would send every program's DNS
 // around the tunnel. A route that exists before the console asked is left as
@@ -151,7 +151,7 @@ func (p *pinner) ensure(ip string) error {
 // that is not there is no re-point (hostRouteQuery says why). A failure here
 // — the query's or the re-point's — leaves the pin ours via the old gateway
 // AND unsure: the route may have gone with that gateway's interface, and
-// should the old gateway come back (A → B → A, no loss seen in between) the
+// should the old gateway come back (A -> B -> A, no loss seen in between) the
 // pin would otherwise read as confirmed, via the gateway it was made for,
 // with nothing in the table — the dial into the console's own tunnel.
 func (p *pinner) repinLocked(ip string) error {

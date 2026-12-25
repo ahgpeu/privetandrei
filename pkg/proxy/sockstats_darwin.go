@@ -17,7 +17,7 @@ const tcpConnectionInfoOpt = 0x106
 // not touch the socket's state or its deadlines, so it is safe on a socket the
 // netpoller is actively writing to.
 //
-// ⚠️ Field semantics are the SDK's, not ours, and one of them is a trap:
+// Field semantics are the SDK's, not ours, and one of them is a trap:
 // `Snd_sbbytes` is documented as "bytes in send socket buffer, including
 // in-flight data". Treat it as an upper bound on what is WAITING.
 func sampleTCPInfo(c *net.TCPConn) (tcpInfo, bool) {

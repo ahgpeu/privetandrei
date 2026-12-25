@@ -4,7 +4,7 @@ package proxy
 //
 // After an interface switch every session is dead — its socket is bound to
 // the interface that went away — but the SERVER cannot see that: the VK
-// allocation lives on for up to 600 s and the relay↔server leg is the
+// allocation lives on for up to 600 s and the relay<->server leg is the
 // relay's own, so the dead members stay in this client's downlink group and
 // keep stealing packets onto dead allocations until the server's idle reaper
 // removes them (groupIdleTimeout, 150 s). Measured: the in-app speed test
@@ -99,7 +99,7 @@ func (r *pathRestart) pathUp() int64 {
 // announces the new group; the restart of the old sessions is debounced.
 func (p *Proxy) OnPathUp() {
 	p.rotateGroupHello()
-	// 🚨 Before the first session ever came up there is nothing to move to a
+	// Before the first session ever came up there is nothing to move to a
 	// new group — and the tunnel's OWN start report can land here: NWPath-
 	// Monitor's initial "satisfied" reaches Go in a minority of starts (a
 	// race with Swift's backend assignment), 1.5 s before conn 0 on the seeded
@@ -113,7 +113,7 @@ func (p *Proxy) OnPathUp() {
 	// bounded failure — the 5 s relay dial and pion's ~8 s Allocate ladder are
 	// not ctx-bound anyway, only the 10 s SRTP handshake was ever cut by the
 	// settle timer — and that failure then leaves runConnection through the
-	// bootstrap rule (`!signaled && readyCh != nil` → return err), so attempt 2
+	// bootstrap rule (`!signaled && readyCh != nil` -> return err), so attempt 2
 	// waits the bootstrap ladder's 10 s backoff: the new interface is dialled
 	// at ~+8–20 s where the settle restart would have re-dialled at ~+1–2 s.
 	// Pre-build-360 behaviour, on a sub-second window of a rare path; a switch

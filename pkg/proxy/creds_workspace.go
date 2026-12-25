@@ -12,12 +12,12 @@ package proxy
 // of VK calls off (2026-12-02), so the pool runs its ANONYMOUS model on this
 // front unchanged.
 //
-//	1. rapi/auth/guest          {name, scopes: ["calls/<code>"]}  → guest token, sn, ts
-//	2. wim/aim/startSession     the guest token as `a`            → aimsid
-//	3. rapi/okcalls/getAuthToken {aimsid}                         → call token, apiServer
-//	4. okcdn auth.anonymLogin   session_data{auth_token, …}       → session_key
-//	5. okcdn vchat.joinConversationByLink                         → turn_server
-//	6. okcdn vchat.hangupConversation  (the join's conversation)  → out of the call
+//	1. rapi/auth/guest          {name, scopes: ["calls/<code>"]}  -> guest token, sn, ts
+//	2. wim/aim/startSession     the guest token as `a`            -> aimsid
+//	3. rapi/okcalls/getAuthToken {aimsid}                         -> call token, apiServer
+//	4. okcdn auth.anonymLogin   session_data{auth_token, …}       -> session_key
+//	5. okcdn vchat.joinConversationByLink                         -> turn_server
+//	6. okcdn vchat.hangupConversation  (the join's conversation)  -> out of the call
 //
 // The join makes a NAMED GUEST of every mint in the call, and nothing takes
 // it out by itself — one stood there for hours. Step 6 does; the relay accepts
@@ -27,11 +27,11 @@ package proxy
 // WorkSpace client's application_key, session_data version 3 WITH the call
 // token, protocolVersion 6 and a capabilities word.
 //
-// 🚫 No VK-side request is made for such a link, and there is no fallback
+// No VK-side request is made for such a link, and there is no fallback
 // from this front to a VK path or back: the link is one kind or the other,
 // and the kind is read from its HOST by parseCallLink — the one reader.
 //
-// 🚫 A captcha answer is NOT solved here (none was met while this was
+// A captcha answer is NOT solved here (none was met while this was
 // written): the mint fails in words and the answer's field NAMES are logged,
 // so that the first one met says what it is.
 
@@ -367,9 +367,9 @@ func workspaceHangup(callID, sessionKey, ua string) {
 		// an error, and an HTTP error is one whatever JSON rides in its body.
 		err = &workspaceRefusal{step: step, service: "HTTP", code: status, theirs: fmt.Sprintf(" (the answer's fields: %v)", workspaceFields(resp))}
 	}
-	// 🚫 Said by its step and kind, never by its text: this request carries
+	// Said by its step and kind, never by its text: this request carries
 	// the session key, and a refusal's message has quoted it back.
-	// 🚫 And not as "the guest stays in the call": a hang-up whose ANSWER was
+	// And not as "the guest stays in the call": a hang-up whose ANSWER was
 	// lost may have been taken — what is known is that nothing confirmed it.
 	if err != nil {
 		log.Printf("workspace: the hang-up failed — the guest's departure was not confirmed: %s", workspaceFailureForLog(workspaceStep(step, err)))
@@ -424,7 +424,7 @@ func (e *workspaceStepError) Unwrap() error { return e.err }
 // the call API's, "HTTP" — an HTTP error status where the absence of an error
 // is the success) and its numeric code. Its text carries the service's own
 // short message as it always did — for the caller, and for the screen of the
-// user whose request it was. 🚫 Not for the log: the call API has answered
+// user whose request it was. Not for the log: the call API has answered
 // with the session key quoted in that message.
 type workspaceRefusal struct {
 	step    string
@@ -451,7 +451,7 @@ func (e *workspaceShort) serviceWords() string { return e.theirs }
 // words behind ours — for a SCREEN of the user whose request it was, and for
 // nothing that is kept or sent.
 //
-// 🚨 The split is the front's guarantee: the TEXT of its errors (Error, %v) is
+// The split is the front's guarantee: the TEXT of its errors (Error, %v) is
 // made of OUR words — a step, a service's numeric code, what an answer lacked,
 // the kind of a network failure — and NEVER of what a service said or of the
 // HTTP client's own sentence (which can name a URL the service redirected to):
@@ -518,7 +518,7 @@ func (e *workspaceUndecodable) Unwrap() error { return e.err }
 // workspaceBody reads an answer's body and tells a failure of the TRANSPORT —
 // the answer died on its way — from a body that cannot be decoded.
 //
-// 🚨 One failure cannot be told, and is NOT taken for the network's. Under a
+// One failure cannot be told, and is NOT taken for the network's. Under a
 // decoder, "unexpected EOF" is what a packed stream that ends short gives —
 // whether the CONNECTION ended it, or the service sent every byte it declared
 // of a stream that was short to begin with. It is one value, and where it
@@ -553,7 +553,7 @@ func workspaceBody(resp *fhttp.Response) ([]byte, error) {
 //
 // Over HTTP/2 (the WorkSpace API) it is known: the library decides by the
 // answer's Content-Encoding and leaves the header in place — the four codings
-// DecompressBodyByType knows, spelled as it spells them. 🚫 NOT by
+// DecompressBodyByType knows, spelled as it spells them. NOT by
 // Response.Uncompressed there: the library sets it on EVERY HTTP/2 answer,
 // packed or not.
 //
@@ -617,7 +617,7 @@ func (e *workspaceNotJSON) Error() string {
 
 // workspaceFailureForLog says a failed request of this front for the LOG —
 // the file a user exports and sends: the step, the kind of failure, and a
-// refusal's numeric code. Every word of it is ours. 🚫 Never the error's text.
+// refusal's numeric code. Every word of it is ours. Never the error's text.
 func workspaceFailureForLog(err error) string {
 	step := "an unnamed step"
 	var (
@@ -762,12 +762,12 @@ func workspacePostStatus(url, contentType string, body []byte, ua string) (map[s
 }
 
 // workspaceAcceptEncoding is what this front's requests offer to be answered
-// in. 🚫 NOT "deflate", which the web client offers too: the client library
+// in. NOT "deflate", which the web client offers too: the client library
 // cannot read a deflate answer over HTTP/2 at all. Its transport looks at the
 // first two bytes of such a body to tell zlib from raw deflate — inside the
 // connection's read loop, the one goroutine that would deliver those bytes —
 // and the request hangs until the client's timeout, on a correct body as on
-// any other (fhttp v0.6.8, http2 handleResponse → DecompressBody →
+// any other (fhttp v0.6.8, http2 handleResponse -> DecompressBody ->
 // identifyDeflate; measured). The other codings are wrapped lazily and read.
 // TestTheLibraryStillCannotReadDeflateOverHTTP2 says when that is mended.
 const workspaceAcceptEncoding = "gzip, br, zstd"

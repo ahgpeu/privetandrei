@@ -25,7 +25,7 @@ package main
 //     relay about the deallocate, hears 437, and the lease keeps the seat counted
 //     (csqtt_ghost.go).
 //
-// 🚫 Only the permission refresh's 400: an allocation refresh the relay refuses is
+// Only the permission refresh's 400: an allocation refresh the relay refuses is
 // swallowed by pion without a word, and any other failed refresh — no answer on a
 // path that is still coming back — says nothing about the allocation.
 //

@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-// pathChangedPool is a 12-slot pool the way an LTE→Wi-Fi switch leaves it:
+// pathChangedPool is a 12-slot pool the way an LTE->Wi-Fi switch leaves it:
 // slots 0/4/5 hold fresh creds just MARKED saturated (their sessions gone,
 // active 0), the rest are disk-loaded and pending, and slot 3 is empty or
 // pending as the caller says.

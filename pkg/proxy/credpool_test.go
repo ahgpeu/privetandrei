@@ -122,7 +122,7 @@ func TestCredPoolRelayHostsSurviveAWarmCache(t *testing.T) {
 	if _, _, _, err := a.Acquire(0); err != nil {
 		t.Fatalf("first pool Acquire: %v", err)
 	}
-	// Close is the stop path. ⚠️ Its synchronous save is NOT what this fixture
+	// Close is the stop path. Its synchronous save is NOT what this fixture
 	// proves: the mint inside Acquire already wrote the file, and after Close
 	// cancels the context the background saver writes once more within
 	// microseconds — the sabotage "Close does not save" stays GREEN here (the
@@ -240,7 +240,7 @@ func TestTheTURNOverrideShapesACredentialsCandidates(t *testing.T) {
 // Cookie (VKAuth) mode sizes the pool as NewProxy does: one slot per relay,
 // two per call link, no 4× reserve — extra slots would duplicate an
 // (okcdn_userid, relay) pair and 486. Sabotage seen red: the cookie branch
-// dropped (30 connections → 12 slots again).
+// dropped (30 connections -> 12 slots again).
 func TestCredPoolCookieModeSizesOneSlotPerRelay(t *testing.T) {
 	t.Cleanup(func() { SetVKCookieAuth(false, "", nil) })
 	for _, tc := range []struct {

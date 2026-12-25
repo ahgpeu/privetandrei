@@ -229,7 +229,7 @@ func (s *streamWatch) heard(now time.Time) {
 	}
 }
 
-// ─── a write the relay does not take, a write into a connection that is gone ──
+// a write the relay does not take, a write into a connection that is gone
 
 // DefaultWriteBound is the bound the app puts on a stream's write. Above
 // every wait a healthy relay makes a write take (a full buffer at the

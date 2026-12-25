@@ -22,7 +22,7 @@ enum DirectOutcome: Equatable {
 
     /// Whether the app actually knows what the tunnel is doing.
     ///
-    /// 🚨 `.noManager` means the profile could not be read, so `status` is still
+    /// `.noManager` means the profile could not be read, so `status` is still
     /// its initial `.disconnected` — and publishing THAT ends a live card, which
     /// from the background cannot be undone (`Activity.request` is
     /// foreground-only). A caller that refreshes the card unconditionally would
@@ -32,7 +32,7 @@ enum DirectOutcome: Equatable {
         self != .noManager
     }
 
-    /// 🚨 The message to fail an automation with, or nil ONLY when the extension
+    /// The message to fail an automation with, or nil ONLY when the extension
     /// confirmed the routes. Every other case leaves `directModeError` either
     /// unset (the early exits) or set to something the user needs, so "no error
     /// was published" must never be read as "it worked".

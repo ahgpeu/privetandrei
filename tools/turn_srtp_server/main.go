@@ -54,7 +54,7 @@ const defaultReplayWindow = 8128
 
 // rejectRec attributes one over-window packet to its path and moment.
 //
-// ⚠️ This is the control for the instrument's own worst artefact: observe()
+// This is the control for the instrument's own worst artefact: observe()
 // serialises on a mutex, so it orders OBSERVATIONS, not arrivals. If one of
 // the 30 reader goroutines is descheduled between its Read and its observe(),
 // its packet looks late by (stall × aggregate rate) even though the network
@@ -155,12 +155,12 @@ func (r *replaySim) report() {
 		}
 		if len(r.rejects) > 0 {
 			span := r.rejects[len(r.rejects)-1].at.Sub(r.rejects[0].at)
-			fmt.Printf("  rejections spanned:   %s (first → last)\n", span.Round(time.Millisecond))
+			fmt.Printf("  rejections spanned:   %s (first -> last)\n", span.Round(time.Millisecond))
 			if len(r.perSrc) == 1 {
-				fmt.Println("  → attribution: ONE source, so this is a genuine stall on one path,")
+				fmt.Println("  -> attribution: ONE source, so this is a genuine stall on one path,")
 				fmt.Println("    not a scheduling artefact in this tool (which would scatter sources).")
 			} else {
-				fmt.Println("  → attribution: SEVERAL sources — suspect a stall of THIS PROCESS")
+				fmt.Println("  -> attribution: SEVERAL sources — suspect a stall of THIS PROCESS")
 				fmt.Println("    (GC / descheduled reader) rather than of any one network path.")
 			}
 		}
@@ -168,15 +168,15 @@ func (r *replaySim) report() {
 
 	switch {
 	case r.rejected == 0 && r.ooo == 0:
-		fmt.Println("  → verdict: nothing arrived late at all. The blind spot is CLOSED for this run.")
+		fmt.Println("  -> verdict: nothing arrived late at all. The blind spot is CLOSED for this run.")
 	case r.rejected == 0:
-		fmt.Printf("  → verdict: the worst packet stayed %.0fx inside the window. CLOSED for this run.\n",
+		fmt.Printf("  -> verdict: the worst packet stayed %.0fx inside the window. CLOSED for this run.\n",
 			float64(r.window)/math.Max(float64(r.maxDisp), 1))
 	case frac < 0.01:
-		fmt.Printf("  → verdict: the blind spot is REAL but negligible (%.4f%%) — orders of magnitude\n", frac)
+		fmt.Printf("  -> verdict: the blind spot is REAL but negligible (%.4f%%) — orders of magnitude\n", frac)
 		fmt.Println("    below the 10-22% congestion loss it was proposed to explain. It explains nothing.")
 	default:
-		fmt.Println("  → verdict: material invisible loss. Relay-crossing packet counts understate it.")
+		fmt.Println("  -> verdict: material invisible loss. Relay-crossing packet counts understate it.")
 	}
 }
 
@@ -210,9 +210,9 @@ func main() {
 		duration = flag.Duration("duration", 0, "auto-exit after this duration (0 = run until SIGINT)")
 		quiet    = flag.Bool("q", false, "don't print per-tick rate (only final summary)")
 		// echo N copies back per received packet. The point is NOT symmetry:
-		// the relay→client leg is the one we have never measured, and with a
+		// the relay->client leg is the one we have never measured, and with a
 		// 1:1 echo you cannot load it past its limit without first pushing the
-		// client→relay leg past ITS limit, which confounds the two. Run the
+		// client->relay leg past ITS limit, which confounds the two. Run the
 		// client comfortably UNDER the upstream cap and set -echo=4 or so:
 		// then only the return leg is saturated, and what the client counts is
 		// that leg's ceiling.
@@ -238,7 +238,7 @@ func main() {
 	defer srv.Close()
 	log.Printf("listening on %s (DTLS-SRTP)", srv.Addr())
 
-	// 🚨 `-listen 0.0.0.0:P` lands on the IPv6 wildcard here, because
+	// `-listen 0.0.0.0:P` lands on the IPv6 wildcard here, because
 	// ResolveUDPAddr+ListenUDP with network "udp" opens a dual-stack socket.
 	// On Linux that is fine (net.ipv6.bindv6only=0); on FreeBSD, where
 	// net.inet6.ip6.v6only defaults to 1, the socket receives NO IPv4 TRAFFIC
@@ -248,8 +248,8 @@ func main() {
 	// The startup line was TRUE and read as reassurance; the tell was `[::]`
 	// where the operator had typed 0.0.0.0.
 	if ua, ok := srv.Addr().(*net.UDPAddr); ok && ua.IP.IsUnspecified() && ua.IP.To4() == nil {
-		log.Printf("🚨 bound to the IPv6 wildcard %s — on FreeBSD (net.inet6.ip6.v6only=1) this socket receives NO IPv4 traffic", srv.Addr())
-		log.Printf("🚨 the server will look healthy and every IPv4 client will time out. Pass -listen <explicit IPv4>:%d instead.", la.Port)
+		log.Printf("bound to the IPv6 wildcard %s — on FreeBSD (net.inet6.ip6.v6only=1) this socket receives NO IPv4 traffic", srv.Addr())
+		log.Printf("the server will look healthy and every IPv4 client will time out. Pass -listen <explicit IPv4>:%d instead.", la.Port)
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -260,7 +260,7 @@ func main() {
 	}
 	defer cancel()
 
-	// SIGINT/SIGTERM → graceful exit
+	// SIGINT/SIGTERM -> graceful exit
 	sigCh := make(chan os.Signal, 2)
 	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
 	go func() {
@@ -412,12 +412,12 @@ func printSummary(mu *sync.Mutex, stats map[string]*sourceStats, elapsed time.Du
 		float64(total)*8/1_000_000/secs,
 		pkts, len(stats), elapsed.Round(100*time.Millisecond))
 
-	// The numbers to actually read: each source's own first-packet→last-packet
+	// The numbers to actually read: each source's own first-packet->last-packet
 	// window. pkt/s is printed beside KB/s because those are the two units the
 	// policer might be metering in; at a single packet size they cannot be told
 	// apart, so sweep -pkt-size and see which of the two columns stays flat.
 	fmt.Println()
-	fmt.Println("Per-source, over each source's ACTIVE window (first packet → last packet):")
+	fmt.Println("Per-source, over each source's ACTIVE window (first packet -> last packet):")
 	for _, s := range stats {
 		w := s.activeWindow()
 		if w <= 0 {

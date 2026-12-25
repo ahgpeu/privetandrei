@@ -67,7 +67,7 @@ func TestSilenceWhileTheProcessRunsIsAskedAndThenAVerdict(t *testing.T) {
 	}
 }
 
-// 🚨 A tick that comes late is a freeze, and a freeze is not silence: the
+// A tick that comes late is a freeze, and a freeze is not silence: the
 // stream is not replaced for the minutes the process did not run — it is
 // asked afresh, at once, and judged on the listening that follows.
 func TestALateTickIsABoundaryNotSilence(t *testing.T) {
@@ -89,7 +89,7 @@ func TestALateTickIsABoundaryNotSilence(t *testing.T) {
 	}
 }
 
-// 🚨 A freeze inside the window starts it over: what was not heard across the
+// A freeze inside the window starts it over: what was not heard across the
 // next sleep proves nothing either.
 func TestAFreezeInsideTheWakeWindowStartsItOver(t *testing.T) {
 	at := time.Unix(1_800_000_000, 0)
@@ -140,7 +140,7 @@ func TestWhatEndsAWakeWindow(t *testing.T) {
 	}
 }
 
-// 🚨 What is read across a freeze the loop has not seen yet changes nothing:
+// What is read across a freeze the loop has not seen yet changes nothing:
 // the datagram waited in the socket, and the late tick that follows makes the
 // boundary.
 func TestAnInboundReadAcrossAFreezeIsNoAnswer(t *testing.T) {
@@ -278,7 +278,7 @@ func TestWhichAnswersAreVerdicts(t *testing.T) {
 	}
 }
 
-// 🚨 A verdict taken back by the wake word (the serve loop found the epoch
+// A verdict taken back by the wake word (the serve loop found the epoch
 // moved before it carried the verdict out): the word is a boundary of its own
 // — a fresh window, however short ago the voided one began — and ONE wake: the
 // tick that follows does not open the window again for the same word.
@@ -315,7 +315,7 @@ func TestAVoidedVerdictOpensTheWordsOwnWindow(t *testing.T) {
 	}
 }
 
-// 🚨 The window a voided verdict opens begins at the reading it was opened at
+// The window a voided verdict opens begins at the reading it was opened at
 // — not at the pass's earlier reading for the rule: what lies between the two
 // is before the boundary and is no part of the new window's listening.
 func TestAVoidedVerdictsWindowBeginsAtItsOwnReading(t *testing.T) {

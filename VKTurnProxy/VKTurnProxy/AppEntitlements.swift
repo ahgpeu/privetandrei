@@ -13,7 +13,7 @@
 // substitutes its own team, App ID and App Groups — our
 // `group.com.vkturnproxy.app` is simply not among them, since an App Group is
 // globally unique and owned by the team that registered it. Everything that
-// crosses the app↔extension boundary through that container then fails
+// crosses the app<->extension boundary through that container then fails
 // silently: no vpn.log, no cred cache, no captured captcha profile. Verified
 // on device 2026-07-25 (GitHub issues #7, #8, #59): the OS logs
 // `container_create_or_lookup_app_group_path_by_app_group_identifier: client
@@ -132,7 +132,7 @@ struct AppEntitlements: Sendable {
     /// anything they can act on — while the cause is sitting in the code
     /// signature we can already read.
     ///
-    /// 🚨 The entitled branch must NOT accuse the signature. If the entitlement
+    /// The entitled branch must NOT accuse the signature. If the entitlement
     /// IS present the refusal came from somewhere else entirely (a leftover VPN
     /// profile owned by a different signing identity, a supervised/MDM device,
     /// or a prompt the user answered with "Don't Allow"), and telling that user
@@ -167,7 +167,7 @@ struct AppEntitlements: Sendable {
             installing". Export a Full Backup from Settings beforehand.
             """
         }
-        // 🚨 NOT lowercased. A team identifier is case-significant and is exactly
+        // NOT lowercased. A team identifier is case-significant and is exactly
         // what a reader compares against a provisioning profile — "cdmq33vfqc"
         // matches nothing and reads as a different team.
         return """

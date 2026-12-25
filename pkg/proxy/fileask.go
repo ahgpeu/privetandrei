@@ -34,10 +34,10 @@ package proxy
 //     (tcpFileStampWindow). Without it a refused ask benched the slot for
 //     eleven minutes, as saturation.
 //
-// 🚫 Only a stamp written AND read over TCP leaves an ask. A file of another
+// Only a stamp written AND read over TCP leaves an ask. A file of another
 // leg, or one that names none, holds the ten minutes of an allocation nobody
 // gave back over UDP: there the relay has nothing to find out by.
-// 🚫 And never against a refusal the file tells of (relay_refused_at): the
+// And never against a refusal the file tells of (relay_refused_at): the
 // account's quota on that relay, which another device may hold — a quota
 // cooldown (noteFileRefusalLocked), and no ask overcomes one (askReadyAtLocked).
 
@@ -93,7 +93,7 @@ func (cp *credPool) fileWindowLocked(at time.Time) time.Time {
 // the user's own (a TURN override) included, and that one is known only when it
 // is dialled. So the state is made HERE, of the clock that bars the seats on
 // that relay: the credential's whole history there, the later of the two.
-// 🚫 Not at the load, of each record by itself: the relays VK named stood in
+// Not at the load, of each record by itself: the relays VK named stood in
 // for the relay not known, the user's relay was never asked for, and a fresh
 // use not known where was asked about by an older record's points (a review of
 // 5f39dcf). In anonymous mode that clock is written by the load, and by a seed
@@ -158,7 +158,7 @@ func (st *pathAsk) points() []time.Duration {
 // holdEnds: the moment from which st's seats are ordinary hand-outs again — the
 // LATER end of the bars that stand on them. A path change behind a start's asks
 // leaves two: its own hold, and the file's clock, which goes on standing
-// whatever the network does. 🚫 Not the path's alone: behind its window an open
+// whatever the network does. Not the path's alone: behind its window an open
 // run of asks broke off with the clock running on (a review of 5f39dcf).
 func (st *pathAsk) holdEnds() time.Time {
 	if !st.stamp.IsZero() {
@@ -200,7 +200,7 @@ func (cp *credPool) voidAsksOutLocked() {
 
 // seatsBarredLocked: something bars slot's seats on relay at `now` — the clock
 // or a bench, whichever set them: the seats there are handed out as asks, or not
-// at all. 🚫 What an acceptance asks before it wakes the parked is THIS, and not
+// at all. What an acceptance asks before it wakes the parked is THIS, and not
 // whether some hold has run out: three things bar such seats — a path change's
 // hold, the file's clock, the step behind a refused ask (tcpNotLetGoStep, which
 // may outlive both) — and with the moment computed of one of them the next ask
@@ -250,7 +250,7 @@ func sayFileAsk(connIdx, slot int, st *pathAsk, now time.Time) {
 //   - any other, with no answer yet: "in use now" to the file, the conservative
 //     word for a process that cannot ask — and nothing once it has ended.
 //
-// 🚫 An ask is told by its LEASE, not by the claim of the ask that is out
+// An ask is told by its LEASE, not by the claim of the ask that is out
 // (pathAsk.outUntil): the claim is the right to keep others from asking, and
 // ends before the lease — at a refusal, with the release a moment behind it; at
 // its twenty seconds; at a path event — or outlives it, over an ordinary lease
@@ -314,7 +314,7 @@ func (cp *credPool) inUseForFileLocked(slot int) int {
 }
 
 // seatWasHeldLocked: the last lease on creds' seats on relay has just ended —
-// was a seat HELD there since the last such end? 🚫 A lease the relay refused,
+// was a seat HELD there since the last such end? A lease the relay refused,
 // or that never reached it, is no use of the seats: an ask of a start was
 // refused, its release stamped "used now", and the next start's clock began
 // anew — each failed start put the ordinary hand-outs off by another 190 s (a
@@ -339,7 +339,7 @@ func (cp *credPool) seatWasHeldLocked(slot int, creds *TURNCreds, relay string) 
 // relay "": the caller does not name it (CredPool.NoteAllocated) — every relay a
 // lease of that credential is out on.
 //
-// 🚫 Asked of the LEASE the answer belongs to — that credential's, on that relay
+// Asked of the LEASE the answer belongs to — that credential's, on that relay
 // — and of nothing else: not whether the slot holds the credential still (it may
 // have been renewed under the lease), nor whether some lease is out there (it may
 // be another's, not answered yet). An acceptance heard when its own lease is over

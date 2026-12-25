@@ -18,8 +18,8 @@ func TestResidencePercentilesAndDenominator(t *testing.T) {
 		}
 	}
 	feed(90, 100*time.Microsecond) // bucket 0
-	feed(9, 5100*time.Microsecond) // bucket 20 → 5ms
-	feed(1, 100*time.Millisecond)  // bucket 400 → 100ms, and the max
+	feed(9, 5100*time.Microsecond) // bucket 20 -> 5ms
+	feed(1, 100*time.Millisecond)  // bucket 400 -> 100ms, and the max
 
 	got := s.summary()
 	want := " sendch-wait=0s/0s/5ms max=100ms over=100"
@@ -28,7 +28,7 @@ func TestResidencePercentilesAndDenominator(t *testing.T) {
 	}
 }
 
-// 🚨 THE CONSISTENCY CHECK THIS PROJECT USES TO CATCH DENOMINATOR BUGS. A
+// THE CONSISTENCY CHECK THIS PROJECT USES TO CATCH DENOMINATOR BUGS. A
 // histogram normalised by a count collected somewhere else walks off its own end
 // and reports the overflow bucket — that is how "p99 512 ms" once printed beside
 // "max 31 ms". p50 ≤ p90 ≤ p99 ≤ max must hold for ANY input.
@@ -145,7 +145,7 @@ func TestSendPacketStampsTheEnqueueInstant(t *testing.T) {
 	}
 }
 
-// 🚨 THE INSTRUMENT MUST ACTUALLY BE FED, AND THERE ARE FOUR PLACES THAT CAN
+// THE INSTRUMENT MUST ACTUALLY BE FED, AND THERE ARE FOUR PLACES THAT CAN
 // FORGET. sendCh is drained by four independent session goroutines (DTLS, direct
 // UDP, WRAP-A, SRTP), each behind a live connection that a unit test cannot
 // stand up — so the guard is on the source: every read of the channel must price
@@ -155,7 +155,7 @@ func TestSendPacketStampsTheEnqueueInstant(t *testing.T) {
 // uninstrumented. Validated by sabotage: delete any one observe call and it goes
 // red, naming the line.
 //
-// ⚠️ UPDATED WHEN THE FOUR SITES STOPPED CALLING observe INLINE: they hand the
+// UPDATED WHEN THE FOUR SITES STOPPED CALLING observe INLINE: they hand the
 // packet to `p.writePacket`, which prices every packet it writes
 // (writepacket.go). The property is unchanged, the indirection is new, so
 // a site now satisfies this guard EITHER way. That widening is only safe because
@@ -170,13 +170,13 @@ func TestEverySendChDequeueFeedsTheInstrument(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read proxy.go: %v", err)
 	}
-	// 🚨 STRIP `//` COMMENTS FIRST. This scan matches a literal that any comment
+	// STRIP `//` COMMENTS FIRST. This scan matches a literal that any comment
 	// ABOUT the dequeue sites also contains — and it went red on exactly that:
 	// the ownership note added with sendPktPool names "`case item := <-p.sendCh`
 	// bodies" while explaining where a Put must NOT go. That is the fourth time
 	// a source scan in this project has reddened on its own documentation, so
 	// the fix is the systematic one rather than rewording the prose.
-	// ⚠️ Naive by design: it also cuts inside a string literal containing `//`.
+	// Naive by design: it also cuts inside a string literal containing `//`.
 	// Nothing this scan looks for lives in one.
 	var code strings.Builder
 	for _, ln := range strings.Split(string(src), "\n") {
@@ -194,7 +194,7 @@ func TestEverySendChDequeueFeedsTheInstrument(t *testing.T) {
 		}
 		sites++
 		fed := false
-		// 🚨 WIDENED FROM 5 TO 8 LINES, DELIBERATELY, AND THE REASON IS ON THE
+		// WIDENED FROM 5 TO 8 LINES, DELIBERATELY, AND THE REASON IS ON THE
 		// RECORD ABOVE: "the fix is to follow the code, never to delete the
 		// guard". The uplink pacer's `paceSettle` now sits between the dequeue
 		// and the write at every site, so the write moved one line further from

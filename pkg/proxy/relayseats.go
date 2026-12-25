@@ -26,11 +26,11 @@ import "time"
 //
 // So in cookie mode the leases are counted by the RELAY they were handed out
 // for, over every credential they were taken on (credPool.seats keeps both).
-// 🚫 What is noted of the seats — a give-back, a clock, a hold, a refusal — is
+// What is noted of the seats — a give-back, a clock, a hold, a refusal — is
 // noted under their owner: the relay here, the credential in anonymous mode.
 // What belongs to a CREDENTIAL stays with it: its expiry, a 401, and which
 // lease an answer belongs to (seats, by slot and credential and relay).
-// 🚫 And what is asked of the seats — are they barred, would one be handed out —
+// And what is asked of the seats — are they barred, would one be handed out —
 // is asked of the slot that serves the relay NOW (servingLocked), a bar on the
 // relay being read where it is asked for (relayBarLocked), not copied to a slot.
 
@@ -166,7 +166,7 @@ func (cp *credPool) refusedSinceFilledLocked(slot int, relay string, now time.Ti
 // ff9e70e: both relays refused, forty seconds later a start on the file asked VK for
 // nothing and was given up at 210 s, with two free relays to be named).
 //
-// 🚫 Not markLocked alone, which tells of the relay's bar whoever came under it: the
+// Not markLocked alone, which tells of the relay's bar whoever came under it: the
 // slot of a fixed TURN override entry gets the SAME relay with every mint, read as
 // benched again, and was minted into until the bootstrap's attempts were spent — the
 // slots VK would have named other relays for never had their turn (a review of

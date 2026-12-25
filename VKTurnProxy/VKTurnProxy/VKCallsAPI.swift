@@ -72,12 +72,12 @@ enum VKCallsAPI {
                 if let err = obj["error"] as? [String: Any] {
                     let code = err["error_code"] as? Int ?? -1
                     let msg = err["error_msg"] as? String ?? "unknown error"
-                    SharedLogger.shared.log("[vk-calls] calls.start on \(host) → VK error \(code)")
+                    SharedLogger.shared.log("[vk-calls] calls.start on \(host) -> VK error \(code)")
                     return .failure(.vk(code: code, message: msg))
                 }
                 guard let resp = obj["response"] as? [String: Any],
                       let link = resp["join_link"] as? String, !link.isEmpty else {
-                    SharedLogger.shared.log("[vk-calls] calls.start on \(host) → no join_link in response")
+                    SharedLogger.shared.log("[vk-calls] calls.start on \(host) -> no join_link in response")
                     return .failure(.malformed)
                 }
                 SharedLogger.shared.log("[vk-calls] call created via \(host)")

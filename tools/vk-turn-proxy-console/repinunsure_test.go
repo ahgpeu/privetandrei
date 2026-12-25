@@ -1,7 +1,7 @@
 package main
 
 // A failure in repinLocked marks the pin unsure (the user's remark of
-// 2026-10-18, on f9c5ed9): the monitor sees A → B → A with no loss in between,
+// 2026-10-18, on f9c5ed9): the monitor sees A -> B -> A with no loss in between,
 // the route went with A's interface, and the `route get` at the move to B
 // fails — the pin stayed via A unmarked, and A's return found the gateway the
 // same and checked nothing: a dial with no route around the tunnel. Sabotage
@@ -36,12 +36,12 @@ func TestAFailedQueryAtARePointIsCheckedWhenTheGatewayReturns(t *testing.T) {
 			f.mu.Lock()
 			f.failQ[host] = 1
 			f.mu.Unlock()
-			p.setGateway(gwB, true, nil) // → B: the query fails
+			p.setGateway(gwB, true, nil) // -> B: the query fails
 			if via, ours := p.pinned[host]; !ours || via != gwA || p.foreign[host] || !j.has(pinKey(host)) {
 				t.Fatalf("after the failed query: ours %v via %v, foreign %v, journaled %v — want ours via A, journaled", ours, via, p.foreign[host], j.has(pinKey(host)))
 			}
 			from := len(f.list())
-			p.setGateway(gwA, true, nil) // → A again, no loss seen in between
+			p.setGateway(gwA, true, nil) // -> A again, no loss seen in between
 			if n := countCmds(f, from, " get ", host); n < 1 {
 				t.Fatal("the gateway returned and the pin was not checked")
 			}

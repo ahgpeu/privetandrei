@@ -160,7 +160,7 @@ func runTunnel(ctx context.Context, o tunnelOptions) int {
 		log.Printf("tun configure: %v", err)
 		return 1
 	}
-	log.Printf("tun: %s %s → %s mtu %d", dev.Name(), conf.TunnelIP, gw, o.mtu)
+	log.Printf("tun: %s %s -> %s mtu %d", dev.Name(), conf.TunnelIP, gw, o.mtu)
 	var added []string
 	defer func() {
 		for _, h := range added {
@@ -236,14 +236,14 @@ func runTunnel(ctx context.Context, o tunnelOptions) int {
 				pin(strings.Fields(sc)[0])
 			}
 			if err := setDefaultGateway(gw); err != nil {
-				log.Printf("default route → %s: %v", gw, err)
+				log.Printf("default route -> %s: %v", gw, err)
 			} else {
-				log.Printf("DEFAULT ROUTE → %s (old %s); pinned to the old gateway: %v", gw, oldGW, keys(pinned))
+				log.Printf("DEFAULT ROUTE -> %s (old %s); pinned to the old gateway: %v", gw, oldGW, keys(pinned))
 				defer func() {
 					if err := setDefaultGateway(oldGW); err != nil {
-						log.Printf("RESTORE default route → %s FAILED: %v", oldGW, err)
+						log.Printf("RESTORE default route -> %s FAILED: %v", oldGW, err)
 					} else {
-						log.Printf("default route restored → %s", oldGW)
+						log.Printf("default route restored -> %s", oldGW)
 					}
 					for h := range pinned {
 						_ = deleteHostRoute(h)
@@ -260,7 +260,7 @@ func runTunnel(ctx context.Context, o tunnelOptions) int {
 		defer cancel()
 	}
 
-	// tun → tunnel
+	// tun -> tunnel
 	var tunRx, tunTx, tunErr int64
 	go func() {
 		for {
@@ -277,7 +277,7 @@ func runTunnel(ctx context.Context, o tunnelOptions) int {
 			}
 		}
 	}()
-	// tunnel → tun
+	// tunnel -> tun
 	go func() {
 		for {
 			p, err := client.ReadPacket(rctx)

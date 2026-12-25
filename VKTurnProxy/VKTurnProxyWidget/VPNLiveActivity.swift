@@ -131,7 +131,7 @@ struct VPNLiveActivity: Widget {
             } compactLeading: {
                 shield(context)
             } compactTrailing: {
-                // 🚨 The `.frame` is load-bearing — never drop it. A live text
+                // The `.frame` is load-bearing — never drop it. A live text
                 // (`style: .timer`, and `Text(timerInterval:)` too) asks for a
                 // width that has NOTHING to do with the string on screen, and the
                 // compact island sizes itself to its content. Unbounded, the pill
@@ -143,7 +143,7 @@ struct VPNLiveActivity: Widget {
                 //   Text(timerInterval:) ..... 92% wide — worse, and no better
                 //                              bounded: a 1 h range showing "0:15"
                 //                              reserves as much as a 99 h one
-                //   frame 44 + scale 0.6 ..... 53% wide, "12:35:18" in full ✅
+                //   frame 44 + scale 0.6 ..... 53% wide, "12:35:18" in full
                 //   no clock at all .......... 40% wide
                 //
                 // 44pt is chosen for the longest string the format really produces
@@ -214,7 +214,7 @@ struct VPNLiveActivity: Widget {
             }
             .buttonStyle(.bordered)
 
-            // 🚨 THE THIRD AND LAST BUTTON. Rule (b) in this file's header: the
+            // THE THIRD AND LAST BUTTON. Rule (b) in this file's header: the
             // island's expanded .bottom region fits THREE and silently CLIPS
             // anything after. A fourth would not fail to build, it would simply
             // not be there.
@@ -321,7 +321,7 @@ struct VPNLiveActivity: Widget {
                 // Never let a long uptime squeeze the name below legibility —
                 // but bound it, do NOT use .fixedSize().
                 //
-                // 🚨 `.fixedSize()` here made the whole card fail to render:
+                // `.fixedSize()` here made the whole card fail to render:
                 // shield, status and server name appeared, the clock and BOTH
                 // buttons did not. Proven by bisection in ~/work/la-widget-harness
                 // on 2026-07-30 — removing this one modifier brought them back.

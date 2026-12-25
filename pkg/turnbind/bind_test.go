@@ -128,7 +128,7 @@ func TestStoppedProxyReadsAsClosedBind(t *testing.T) {
 // (same); Close not closing the channel (same); Close closing without the
 // `closed` guard (the second Close panics on a closed channel).
 //
-// ⚠️ This test parks on an EMPTY queue. A closed bind with packets queued
+// This test parks on an EMPTY queue. A closed bind with packets queued
 // is the other half of the contract — a call after Close must not return
 // one of them — and it is pinned where the select lives, in
 // pkg/proxy/recvuntil_test.go (the user's 386 reproduction: 40 of 100
@@ -206,7 +206,7 @@ func TestPauseDoesNotReadAsAClosedBind(t *testing.T) {
 // resolves the peer and launches the credential and connection goroutines
 // (the network), and returns an error unless conn 0 comes up — a device can
 // only be brought Up over a started proxy in production. Everything else is
-// the bind's own open (🚨 including its `closed` reset: BindUpdate closes the
+// the bind's own open (including its `closed` reset: BindUpdate closes the
 // bind before opening it, and a stub that skipped the reset let the isClosed
 // clause answer for the stopped proxy — the test was green under sabotage
 // until the stub shared open with production) and the real receive.
@@ -219,15 +219,15 @@ func (o openWithoutStart) Open(port uint16) ([]conn.ReceiveFunc, uint16, error) 
 // THE SYMPTOM, on a real wireguard-go Device: after the proxy stops,
 // device.Close must not wait. Before the fix the receive routine, parked in
 // ReceivePacket, got context.Canceled, slept time.Second/3 (device/receive.go,
-// the death-spiral guard) and only then saw the bind closed; device.Close →
-// downLocked → BindClose → closeBindLocked waited that sleep out in
+// the death-spiral guard) and only then saw the bind closed; device.Close ->
+// downLocked -> BindClose -> closeBindLocked waited that sleep out in
 // net.stopping.Wait — "wgTurnOff: device.Close took 326–338 ms" on every
 // native stop from 355 to 367. The order below is wgTurnOff's: proxy first,
 // device second. The bridge's own attach tests substitute conn.NewDefaultBind
 // and so could never see this; this test runs the real bind.
 //
 // Sabotage seen red: the context.Canceled clause dropped from receive —
-// device.Close takes ~335 ms here, exactly the phone's figure. 🚨 Since the
+// device.Close takes ~335 ms here, exactly the phone's figure. Since the
 // bind's Close wakes the receiver too (build 386), that sabotage is red only
 // if the routine has ALREADY taken the raw context error and entered its
 // sleep when Close runs: a Close that lands first puts a second ready case
@@ -258,8 +258,8 @@ func TestDeviceCloseDoesNotWaitOnAStoppedProxy(t *testing.T) {
 }
 
 // THE OTHER SYMPTOM, on a real wireguard-go Device: the bind closed with the
-// proxy STILL RUNNING. device.Down → downLocked → BindClose → closeBindLocked
-// → bind.Close, then net.stopping.Wait for the receive routine — which, until
+// proxy STILL RUNNING. device.Down -> downLocked -> BindClose -> closeBindLocked
+// -> bind.Close, then net.stopping.Wait for the receive routine — which, until
 // build 386, sat in ReceivePacket until the proxy stopped: Down parked under
 // device.state.Lock for as long as the proxy lived (darwin's EventDown, a
 // UAPI listen_port through BindUpdate, the bridge's two-attaches race). Now

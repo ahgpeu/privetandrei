@@ -7,7 +7,7 @@
 // here, where the harness compiles it. What is left in the provider is a shim —
 // apply, and report the outcome back into this type.
 //
-// 🚨 WHY THIS EXISTS: A "CURRENT VALUE" FLAG CANNOT SERIALISE AN ASYNC APPLY.
+// WHY THIS EXISTS: A "CURRENT VALUE" FLAG CANNOT SERIALISE AN ASYNC APPLY.
 // Build 308-309 tracked one `routesAreDirect` Bool, read at the top of the
 // applier and written in its completion. Everything between those two points is
 // a window in which the flag still says the OLD value, and DIRECT has *two*
@@ -24,13 +24,13 @@
 //      flag is unchanged, so the second path's identical request passes the
 //      guard too — two concurrent `setTunnelNetworkSettings` for one tap.
 //
-// ⇒ The state is not "what the routes are" but the TRIPLE (desired, applied,
+// => The state is not "what the routes are" but the TRIPLE (desired, applied,
 // in-flight). A source may only ever move `desired`; only a completion may move
 // `applied`; and at most one apply exists at a time. A request that arrives
 // mid-flight is not dropped and not run — it is left in `desired`, and the
 // completion picks it up. That is what makes the last writer win.
 //
-// 🎯 THE INVARIANT WORTH REMEMBERING: after every completion the machine either
+// THE INVARIANT WORTH REMEMBERING: after every completion the machine either
 // is settled (`desired == applied`) or has another apply running. There is no
 // third state in which an unmet intent sits with nothing driving it.
 
@@ -78,7 +78,7 @@ struct DirectRouteSync {
     /// nothing should start: either the routes already match, or an apply is in
     /// flight and its completion will pick this up.
     ///
-    /// 🚨 Returning nil is NOT "request dropped". The intent is recorded in
+    /// Returning nil is NOT "request dropped". The intent is recorded in
     /// `desired` either way; nil only means "do not call the applier yet".
     mutating func intend(_ value: Bool) -> Bool? {
         desired = value
@@ -107,7 +107,7 @@ struct DirectRouteSync {
     /// Reads `direct=<0|1>` out of the extension's reply, which may carry other
     /// fields (`get_direct` answers `direct=N want=N busy=N`).
     ///
-    /// 🚨 STRICT ON PURPOSE: anything unreadable returns nil, and nil is NOT a
+    /// STRICT ON PURPOSE: anything unreadable returns nil, and nil is NOT a
     /// confirmation. The handler used to answer a bare `"ok"` meaning "I tried",
     /// and the app treated that as "the routes are what I asked for" — so an
     /// unparseable answer and silence must land in the same place, which is

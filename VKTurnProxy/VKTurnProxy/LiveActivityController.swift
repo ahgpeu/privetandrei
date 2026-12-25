@@ -116,7 +116,7 @@ final class LiveActivityController {
             if activity != nil { end() }
             return
         }
-        // ── Mid-switch, NOTHING may end the activity. ────────────────────
+        // Mid-switch, NOTHING may end the activity.
         //
         // Not a nicety: ending it forces a re-`request`, and iOS REFUSES to
         // start a Live Activity while the app is in the background —
@@ -204,7 +204,7 @@ final class LiveActivityController {
 
     /// Re-publish and WAIT for ActivityKit to take it.
     ///
-    /// 🚨 For callers running inside a Live Activity intent: perform() ends the
+    /// For callers running inside a Live Activity intent: perform() ends the
     /// moment the handler returns and the app is suspended, so a publish left in
     /// flight may simply never happen. Awaiting the routing change and not this
     /// leaves the card describing the old state — the operation succeeds and the
@@ -216,7 +216,7 @@ final class LiveActivityController {
 
     /// Keep the card alive across a DELIBERATE reconnect.
     ///
-    /// 🚨 A reconnect passes through `.disconnected`, and the controller ends the
+    /// A reconnect passes through `.disconnected`, and the controller ends the
     /// activity on that — correctly, since a tunnel that went down should not
     /// leave a card claiming otherwise. A switch or a routing repair is the one
     /// case where the disconnect is a step rather than an outcome, and ending
@@ -245,7 +245,7 @@ final class LiveActivityController {
     private func pushNow() {
         let tunnel = TunnelManager.shared
         // The SESSION's server, through the one shared rule — not the selected
-        // profile, which is a different question. → SessionServer.swift.
+        // profile, which is a different question. -> SessionServer.swift.
         sync(status: tunnel.status,
              connectedAt: tunnel.live.connectedAt,
              serverName: tunnel.serverCaption.cardName,
@@ -298,13 +298,13 @@ final class LiveActivityController {
             pushNow()
 
         case .setDirect(let direct):
-            // 🚨 AWAITED, like .disconnect and for the same reason: after
+            // AWAITED, like .disconnect and for the same reason: after
             // perform() returns the app is suspended, and this change is not
             // instant — a profile save, then a round-trip to the extension for
             // the confirmation. Returning early would leave the card showing the
             // old routing until something else happened to push a state.
             //
-            // ⚠️ WHAT CANNOT BE AWAITED TO COMPLETION is the repair an
+            // WHAT CANNOT BE AWAITED TO COMPLETION is the repair an
             // UNCONFIRMED change triggers: an unconfirmed OFF rebuilds the
             // tunnel, which takes about a hundred seconds, and perform() does
             // not live that long. It starts here and continues only if the app
@@ -365,19 +365,19 @@ final class LiveActivityController {
     /// The publishes in flight — updates AND ends, one chain — so a caller that
     /// must not return before the card has actually changed can wait for it.
     ///
-    /// 🚨 THIS IS WHY `await setDirectMode` WAS NOT ENOUGH. The routing change
+    /// THIS IS WHY `await setDirectMode` WAS NOT ENOUGH. The routing change
     /// was awaited and then the card update was handed to a detached Task — so
     /// perform() returned, the app was suspended, and the visible half of the
     /// operation might never happen. Awaiting the work and then detaching the
     /// last step of it is the same defect as not awaiting at all, one level down.
-    /// 🚨 And end() was that defect once more (the user's stand on 404): its
+    /// And end() was that defect once more (the user's stand on 404): its
     /// Task ran outside the chain, so the wait returned with the card still up.
     private var publishChain = PublishChain()
 
     private func update(_ state: VPNActivityAttributes.ContentState) {
         guard let activity else { return }
         lastPushed = (state, Date())
-        // 🚨 CHAINED, NOT REPLACED. Each publish waits for the one before it, so
+        // CHAINED, NOT REPLACED. Each publish waits for the one before it, so
         // ActivityKit receives them in the order they were produced. Overwriting
         // the handle let two publishes race: an OLDER state could land LAST and
         // leave the card describing something that had already been superseded —
@@ -396,7 +396,7 @@ final class LiveActivityController {
         guard let activity else { return }
         self.activity = nil
         lastPushed = nil
-        // 🚨 A LINK OF THE CHAIN, like update(): the wait must cover it. Left in
+        // A LINK OF THE CHAIN, like update(): the wait must cover it. Left in
         // a Task of its own, refreshNowAndWait() returned while ActivityKit had
         // not ended the card, and an intent's process is suspended the moment
         // its handler returns — the card stayed (the user's stand on 404).
@@ -422,7 +422,7 @@ final class LiveActivityController {
     /// An open picker must not stay open forever — the user taps "switch", gets
     /// distracted, and the island sits on a menu instead of reporting the tunnel.
     ///
-    /// ⚠️ This CANNOT be a timer in the app. Measured on the prototype: once the
+    /// This CANNOT be a timer in the app. Measured on the prototype: once the
     /// app is backgrounded its Timers stop, so any app-side deadline never fires
     /// — precisely in the case that needs it. The expiry is therefore handed to
     /// the SYSTEM as the activity's staleDate, and the views render an expired

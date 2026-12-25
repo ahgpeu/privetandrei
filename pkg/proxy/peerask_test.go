@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-// ── A relay that cannot reach the peer, and a start that is alone ────────────
+// A relay that cannot reach the peer, and a start that is alone
 //
 // A field log of 2026-12-18 (cookie mode, one call): one of the call's two
 // relays accepts every Allocate and never carries the handshake to that
@@ -210,7 +210,7 @@ func TestAStartBesideADeadRelayWithNothingBarred(t *testing.T) {
 	}
 }
 
-// ── The same rule in the pool, a step at a time ──────────────────────────────
+// The same rule in the pool, a step at a time
 
 // cookieFileOf writes a cookie-mode cache file over TCP: one slot a relay, in
 // order; a relay of `used` was last used that long ago, any other never.
@@ -471,7 +471,7 @@ func TestAProbesReservationOutlivesTheBootstrapsWait(t *testing.T) {
 	}
 }
 
-// ── A probe's turn that the relay refused for a while ────────────────────────
+// A probe's turn that the relay refused for a while
 //
 // A review of f963df4: the probe's ask of the alternate was refused with a
 // 486 — the relay had not let the old seats go yet, twenty seconds into a
@@ -625,7 +625,7 @@ func TestATurnGivenBackIsTakenAtTheAsksNextPoint(t *testing.T) {
 	})
 }
 
-// ── The alternate's asks while the bootstrap waits ───────────────────────────
+// The alternate's asks while the bootstrap waits
 //
 // Behind a handshake that timed out the bootstrap's wait was deaf, and the
 // alternate was asked at the scheduled attempts alone — 25, 45, 75, 115 s

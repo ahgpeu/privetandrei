@@ -29,10 +29,10 @@ import (
 // list its free entry for a fixed slot, VK's own for a slot behind `$vkurls`,
 // nothing beyond the list.
 //
-// 🚫 A relay a filled slot already dials gets no second slot — loaded from
+// A relay a filled slot already dials gets no second slot — loaded from
 // disk, relocated, minted, a sibling placed a moment ago: two slots on one
 // relay are one quota. The sibling yields to whoever dials its relay.
-// 🚫 A slot with a fetch in flight for it is not taken, nor one whose
+// A slot with a fetch in flight for it is not taken, nor one whose
 // credential can be used — now, or by a lease that is out.
 //
 // A slot whose credential WAITS on its relay's clock gives way — when no

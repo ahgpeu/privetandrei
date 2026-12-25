@@ -60,7 +60,7 @@ func TestCsqttPumpsShowTheirPacketsToTheInnerTrafficLine(t *testing.T) {
 			select {
 			case <-fc.up:
 			case <-time.After(2 * time.Second):
-				t.Fatal("the packet did not cross TUN → client")
+				t.Fatal("the packet did not cross TUN -> client")
 			}
 			fc.down <- ipv4Packet("down")
 			unix.SetNonblock(theirs, false)
@@ -68,7 +68,7 @@ func TestCsqttPumpsShowTheirPacketsToTheInnerTrafficLine(t *testing.T) {
 				t.Fatal(err)
 			}
 			if n, err := unix.Read(theirs, make([]byte, 4096)); err != nil || n < 4 {
-				t.Fatalf("the packet did not cross client → TUN: n=%d err=%v", n, err)
+				t.Fatalf("the packet did not cross client -> TUN: n=%d err=%v", n, err)
 			}
 			want := uint64(0)
 			if tc.on {

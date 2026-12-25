@@ -62,7 +62,7 @@ func sendFlowsUntil(t *testing.T, c *Client, limit time.Duration, done func() bo
 	return errs, slowest
 }
 
-// 🚨 A relay that stops taking bytes costs the caller of Send the bound, ONCE:
+// A relay that stops taking bytes costs the caller of Send the bound, ONCE:
 // the write comes back as a stall, the stream is replaced, and the flows go on
 // over the others. Without a bound that write — and with it every packet of
 // the tunnel — waited until somebody noticed the stream.
@@ -96,7 +96,7 @@ func TestAStalledWriteCostsTheBoundOnceAndItsStreamIsReplaced(t *testing.T) {
 	}
 }
 
-// 🚨 A write that finds the connection gone ends its stream at once — whoever
+// A write that finds the connection gone ends its stream at once — whoever
 // wrote. Before, the caller of Send got the error and the stream stayed
 // ready: every packet handed to it failed until its own keepalive noticed,
 // ten seconds later.
@@ -156,7 +156,7 @@ func TestTheVerdictOnAFailedWrite(t *testing.T) {
 		{"a reset", sys(syscall.ECONNRESET), false, errConnGone},
 		{"an abort", sys(syscall.ECONNABORTED), false, errConnGone},
 		{"not connected", sys(syscall.ENOTCONN), false, errConnGone},
-		// 🚫 The kernel's give-up answers Timeout() as the bound's expiry does: it is the connection gone, not a stall.
+		// The kernel's give-up answers Timeout() as the bound's expiry does: it is the connection gone, not a stall.
 		{"the kernel's own give-up", sys(syscall.ETIMEDOUT), false, errConnGone},
 		{"a closed socket", op(net.ErrClosed), false, errConnGone},
 		{"a closed pipe", op(io.ErrClosedPipe), false, errConnGone},
@@ -246,7 +246,7 @@ func TestOneControlWriteIsInFlightAtATime(t *testing.T) {
 	}
 }
 
-// 🚨 The serve loop never waits in a socket: with one of its own writes — an
+// The serve loop never waits in a socket: with one of its own writes — an
 // ask — parked in the relay, it still hears a notice and ends its session.
 // Written from the loop itself, the ask held the loop, and the stream could
 // be told nothing until the write came back.

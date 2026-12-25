@@ -10,8 +10,8 @@ package proxy
 // getVKCredsViaWorkspace like any other WorkSpace link.
 //
 //	1–4. workspaceGuestSession           a guest whose scope names no call — there is none yet
-//	5.   okcdn vchat.startConversation   → id, join_link
-//	6.   okcdn vchat.hangupConversation  → the creating guest leaves
+//	5.   okcdn vchat.startConversation   -> id, join_link
+//	6.   okcdn vchat.hangupConversation  -> the creating guest leaves
 //
 // The guest is taken out whenever the call MAY exist: after an answer that
 // names it, and after no readable answer at all — the request can have been
@@ -24,11 +24,11 @@ package proxy
 // a quarter of an hour after its creator had left (measured on a stand the day
 // this was written).
 //
-// 🚫 Nothing here mints. The creation's answer carries TURN credentials too,
+// Nothing here mints. The creation's answer carries TURN credentials too,
 // and they are not used: a call made at every mint is the one thing this path
 // is NOT for — one call a press of a button, then joins.
 //
-// 🚫 The link that is returned has been READ BACK by parseCallLink, the one
+// The link that is returned has been READ BACK by parseCallLink, the one
 // reader every mint goes through. A join link that reader would not take as
 // a WorkSpace link with that very code is refused here, in words: a link this
 // function hands out is one the tunnel can use.
@@ -55,7 +55,7 @@ import (
 // Every failed exit is SAID in the log, here and once. A creation that never
 // reached its call used to return its error to the app and leave no line: a
 // press with no network ended the log at the client's rotation, as if it were
-// still under way. 🚫 Said by its step and kind (workspaceFailureForLog), never
+// still under way. Said by its step and kind (workspaceFailureForLog), never
 // by its text — the text of a refusal is the service's and may quote the
 // session key.
 func CreateWorkspaceCall() (string, error) {
@@ -78,9 +78,9 @@ func CreateWorkspaceCall() (string, error) {
 // own, with Kind in them when the failure has a name; Error is the failure's
 // own text, unchanged.
 //
-// 🚫 Decided by the transport's MARK — by where the error was BORN, never by
+// Decided by the transport's MARK — by where the error was BORN, never by
 // its words: a refusal of the service that only QUOTES "no such host" is not
-// one. 🚫 And not by isNetworkClassError: that is the list of failures worth a
+// one. And not by isNetworkClassError: that is the list of failures worth a
 // second sending on a fresh connection, and it is narrower on purpose — a
 // network that is down is the network's failure too, and a repeat would only
 // double the wait.
@@ -94,7 +94,7 @@ func (e *WorkspaceNetworkError) Unwrap() error { return e.Err }
 
 // workspaceNetworkKinds names a transport failure for a PERSON, by its text:
 // what stands in the parentheses of "a network error (…)". First match wins —
-// the longer needles first. 🚫 A NAME only: whether a failure is the network's
+// the longer needles first. A NAME only: whether a failure is the network's
 // at all is never read here (that is the transport's mark), so a text that
 // only quotes one of these words changes nothing.
 var workspaceNetworkKinds = []struct{ needle, words string }{

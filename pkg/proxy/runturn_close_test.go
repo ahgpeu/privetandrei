@@ -51,7 +51,7 @@ func loopbackTURN(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// 🚨 CLOSE THE SERVER ONLY AFTER ITS CONNECTIONS HAVE RELEASED THEIR
+	// CLOSE THE SERVER ONLY AFTER ITS CONNECTIONS HAVE RELEASED THEIR
 	// ALLOCATIONS. The taps' cleanups run first (LIFO) and close every
 	// connection; each server-side loop then hits EOF and runs
 	// DeleteAllocation under the manager's lock — on the SAME goroutine that
@@ -87,7 +87,7 @@ func loopbackTURN(t *testing.T) string {
 // server's cleanup did not finish before the connection was closed; under
 // -race the old one-line cleanup also reports pion's race here.
 //
-// 🚨 The permission is asked for on its OWN goroutine and its answer is read
+// The permission is asked for on its OWN goroutine and its answer is read
 // there. The test goroutine must not learn of the answer: when it did (the
 // first cut waited for the answer in the test body), the detector saw the
 // server's write ordered before the cleanup through that chain and the old
@@ -108,7 +108,7 @@ func TestLoopbackTURNClosesOnlyAfterItsConnectionsReleasedTheirAllocations(t *te
 		}
 		// The client must leave nothing running: pion's relay conn keeps its
 		// refresh timers as goroutines until the allocation is CLOSED, and a
-		// fixture that only closed the socket left three per run — 3 → 30
+		// fixture that only closed the socket left three per run — 3 -> 30
 		// over ten runs, held objects and all (the user's review).
 		deadline := time.Now().Add(2 * time.Second)
 		for periodicTimerGoroutines() > timersBefore && time.Now().Before(deadline) {
@@ -214,8 +214,8 @@ func (tap *stallingTap) serve() {
 		tap.mu.Lock()
 		tap.conns = append(tap.conns, c, up)
 		tap.mu.Unlock()
-		go func() { _, _ = io.Copy(c, up) }() // server → client, always
-		go func() {                           // client → server, until the stall
+		go func() { _, _ = io.Copy(c, up) }() // server -> client, always
+		go func() {                           // client -> server, until the stall
 			buf := make([]byte, 64<<10)
 			for {
 				select {

@@ -262,12 +262,12 @@ func (td *TestDirection) Start(ctx context.Context, cancel context.CancelFunc, m
 	// cancel at 0.70s, phase still returned at 4.00s of a 4s captureTime, and a
 	// download+upload run burned TWO full capture times.
 	//
-	// 🚨 closeFunc is the SINGLE shutdown path: it also drains and closes
+	// closeFunc is the SINGLE shutdown path: it also drains and closes
 	// stopCapture (ending the rateCapture goroutine) and calls cancel(). Never
 	// end a phase by any other route — setting `running` directly or closing
 	// stopCapture here would break the once-wrapped double-send invariant.
 	//
-	// 🚨 AND THIS GOROUTINE MUST BE SPAWNED HERE, BELOW THE closeFunc
+	// AND THIS GOROUTINE MUST BE SPAWNED HERE, BELOW THE closeFunc
 	// ASSIGNMENT. td.closeFunc is written at that assignment while rateCapture,
 	// already running since the line above, reads it — spawning a second reader
 	// any earlier is a real data race (seen under -race), not a theoretical one.

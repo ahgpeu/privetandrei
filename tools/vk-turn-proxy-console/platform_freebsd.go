@@ -14,7 +14,7 @@ var hostCmds netCmds = freebsdCmds{}
 
 const defaultTunName = "vktp0"
 
-// openTUN: 🚨 never the bare clone prefix "tun" — wireguard-go creates tun0
+// openTUN: never the bare clone prefix "tun" — wireguard-go creates tun0
 // and RENAMES it, and renaming to "tun" double-faulted a FreeBSD 15.1 kernel
 // (2026-09-04, the whole host rebooted).
 func openTUN(name string, mtu int) (tun.Device, string, error) {

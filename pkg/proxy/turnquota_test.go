@@ -50,7 +50,7 @@ func TestParseTURNServersAcceptsAQuota(t *testing.T) {
 	} {
 		e, ok := parseTURNEntry(tc.entry)
 		if !ok || e.addr != tc.addr || e.quota != tc.quota || e.hasQuota != tc.has {
-			t.Fatalf("%q → %+v %v, want %q %d %v", tc.entry, e, ok, tc.addr, tc.quota, tc.has)
+			t.Fatalf("%q -> %+v %v, want %q %d %v", tc.entry, e, ok, tc.addr, tc.quota, tc.has)
 		}
 	}
 	// `host:port:1:2` is the four-field form since 2026-11-07 (a quota of one
@@ -129,7 +129,7 @@ func TestAnUnlimitedRelayTakesEveryConnection(t *testing.T) {
 	if cap0 <= 40 {
 		t.Fatalf("slot 0's cap on an unlimited relay: %d", cap0)
 	}
-	// O silent with evidence → marked: the slot's cap is VK's ten on the VK
+	// O silent with evidence -> marked: the slot's cap is VK's ten on the VK
 	// relays left — the next ask is a mint, not a forty-first on A.
 	cp.health.answered("", time.Time{})
 	cp.noteRelayUnanswered(0, 0, held[0], relayO, time.Now())
@@ -525,7 +525,7 @@ func TestTheQuotaCheckedIsTheRelaysTheConnectionDials(t *testing.T) {
 			t.Fatalf("conn %d's first attempt: %q — want A, the list's first", conn, addr)
 		}
 		// A is silent; no evidence that the network works (the mint's answer
-		// is older than the evidence window) → not marked, the cursor moves
+		// is older than the evidence window) -> not marked, the cursor moves
 		// on. The attempt's seat is given back.
 		*clock = clock.Add(2 * relayEvidenceWindow)
 		cp.release(slot, creds, relayA)
@@ -1178,7 +1178,7 @@ func TestASlotWithEveryRelayMarkedIsNotReadyToTheColdStartCap(t *testing.T) {
 // counted bytes, in both directions: the client's uplink bucket on that
 // relay takes it, and the client declares it to the server for the downlink
 // (groupPaceMagic). 0 = no pacer (the user's own relay has no per-allocation
-// policer — §562: the uplink pacer cost 224 → 72 there); absent = the default
+// policer — §562: the uplink pacer cost 224 -> 72 there); absent = the default
 // (the app's uplink toggle; the server's -downlink-pace). The field rides on
 // the quota field: the pace of a relay is a property of the relay, and the
 // relay without a quota is the one that wants it.
@@ -1199,7 +1199,7 @@ func TestParseTURNServersAcceptsAPace(t *testing.T) {
 	} {
 		got, ok := parseTURNEntry(tc.entry)
 		if !ok || got != tc.want {
-			t.Fatalf("%q → %+v %v, want %+v", tc.entry, got, ok, tc.want)
+			t.Fatalf("%q -> %+v %v, want %+v", tc.entry, got, ok, tc.want)
 		}
 		if got.String() != tc.entry {
 			t.Fatalf("%q spelled back as %q", tc.entry, got.String())

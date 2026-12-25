@@ -4,7 +4,7 @@
 // host:port:quota, host:port:quota:pace — for the validator, the parser and the
 // pre-resolution alike, and the same reading Go's parseTURNEntry has.
 //
-// 🚨 WHY ONE PARSER AND NOT THREE PREDICATES (the user's review of 7271aef,
+// WHY ONE PARSER AND NOT THREE PREDICATES (the user's review of 7271aef,
 // 2026-11-07). The validator used to ask isHostPort(s) || quota(s) != nil ||
 // pace(s) != nil, and isHostPort splits on the LAST colon: an entry a stricter
 // reading refused — `relay.example:19302:10:65536`, a pace above the wire's

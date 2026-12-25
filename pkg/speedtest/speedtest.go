@@ -8,7 +8,7 @@
 //   - ONE RUN PER PROCESS. The guard lives here, at package scope, not in a view
 //     model: a guard scoped to one object cannot protect a process-wide resource,
 //     which is exactly how build 271 ended up with two concurrent load runs.
-//     🚨 Servers() takes the SAME guard. Fetching the list is not a lookup — the
+//     Servers() takes the SAME guard. Fetching the list is not a lookup — the
 //     engine pings every server in it concurrently for up to 4 s — so doing it
 //     during a run is a second generator inside the measurement.
 //
@@ -59,7 +59,7 @@ import (
 // something different, phases end at a different time — so "speedtest-go
 // v1.7.11" alone does not identify what produced a number.
 //
-// 🚨 It cannot drift: TestEngineVersionNamesEveryForkDivergence reads FORK.md,
+// It cannot drift: TestEngineVersionNamesEveryForkDivergence reads FORK.md,
 // counts its "## Divergence N:" sections and fails if they disagree. Together
 // with the fork's own TestForkDivergesFromUpstreamExactlyHere — which fails on a
 // divergence nobody documented — the loop closes in both directions:
@@ -68,7 +68,7 @@ const forkRevision = 5
 
 // methodRevision is how THIS package measures — see METHOD.md.
 //
-// 🚨 THE FORK REVISION ALONE WAS NOT ENOUGH, and four builds proved it. Builds
+// THE FORK REVISION ALONE WAS NOT ENOUGH, and four builds proved it. Builds
 // 315-318 all reported the same version because the fork did not move, while the
 // wrapper changed what "8 threads" means, what the connection count counts, and
 // whether a phase was primed at all. Their results cannot go in one series and
@@ -89,7 +89,7 @@ const methodRevision = 9
 // as the transport read the request body, before the server confirmed); 1.7.11
 // splits that into a separate read-volume accumulator. Do not go back.
 //
-// ⚠️ It still does not identify the BINARY — two builds can share all three
+// It still does not identify the BINARY — two builds can share all three
 // numbers. The app puts its own build number beside this on screen, which is the
 // only thing that pins the exact code.
 var EngineVersion = fmt.Sprintf("speedtest-go v%s+fork.%d / vkturn-method.%d",
@@ -159,7 +159,7 @@ type Phase struct {
 	// actually lasted and WindowSec is the window RawMbps covers. Outside
 	// research mode WarmupSec is 0 and WindowSec == ActualSec.
 	//
-	// 🚨 THE UI MUST NOT SUBTRACT. It used to print ActualSec beside a RawMbps
+	// THE UI MUST NOT SUBTRACT. It used to print ActualSec beside a RawMbps
 	// computed over a shorter window, so a research run read "20.0s" next to a
 	// rate measured over 15 — two numbers on one line that could not both be
 	// true. A quantity derived in two places is this project's recurring defect,
@@ -170,7 +170,7 @@ type Phase struct {
 	// WindowBytes is what RawMbps was computed from. Bytes is the WHOLE phase,
 	// warm-up included.
 	//
-	// 🚨 IN RESEARCH MODE THOSE ARE DIFFERENT NUMBERS, and without this field a
+	// IN RESEARCH MODE THOSE ARE DIFFERENT NUMBERS, and without this field a
 	// reader checking `Bytes / WindowSec` against RawMbps gets a mismatch and
 	// concludes the tool is lying — the arithmetic that is supposed to VERIFY a
 	// line instead condemns a correct one. Shipping both is what keeps a result
@@ -182,7 +182,7 @@ type Phase struct {
 	// ConnsUsed is how many distinct TCP connections CARRIED THIS PHASE'S DATA;
 	// Dials is how many were newly opened for it.
 	//
-	// 🚨 Used, not open. Counting open connections reads as healthy on a pool
+	// Used, not open. Counting open connections reads as healthy on a pool
 	// full of sockets the measurement never touched — measured: 7 idle sockets
 	// from server discovery plus 1 multiplexed HTTP/2 socket gave "8 of 8" and
 	// no warning. Under HTTP/2 the used count is 1 however many workers run,
@@ -203,7 +203,7 @@ type Phase struct {
 	ConfirmedRatio float64 `json:"confirmed_ratio"`
 
 	// ConfirmedKnown separates "this phase measured a confirmation ratio" from
-	// "the field does not apply". 🚨 WITHOUT IT, ZERO IS UNREPRESENTABLE: the
+	// "the field does not apply". WITHOUT IT, ZERO IS UNREPRESENTABLE: the
 	// ratio is a fraction, so `> 0` was doing double duty as "present", and the
 	// ONE case this whole field exists for — the Frankfurt 307 endpoint, which
 	// confirms NOTHING — came out as exactly 0.0 and was therefore rendered as
@@ -213,14 +213,14 @@ type Phase struct {
 	// WindowStartedAt and WindowClosedAt bound the interval whose bytes produced
 	// RawMbps, as Unix seconds.
 	//
-	// 🚨 THEY EXIST SO THE APP CAN STOP BLAMING A RUN FOR SOMETHING THAT HAPPENED
+	// THEY EXIST SO THE APP CAN STOP BLAMING A RUN FOR SOMETHING THAT HAPPENED
 	// OUTSIDE IT. The path trace used to cover everything between the Run tap and
 	// the terminal poll being processed — wider than the measurement in both
 	// directions — so flipping the VPN after the window had closed, while the
 	// engine was still unwinding, condemned a result that was already complete.
 	// A route change matters exactly when it lands inside these two instants.
 	//
-	// ⚖️ Wall clock, because the app and this engine share a process and a clock.
+	// Wall clock, because the app and this engine share a process and a clock.
 	// A clock STEP during a run would misalign the comparison; the failure mode
 	// is a mislabelled trace, never a wrong rate.
 	WindowStartedAt float64 `json:"window_started_at"`
@@ -236,17 +236,17 @@ type Phase struct {
 	// CleanupSec is the time between the ENGINE'S OWN DEADLINE and its return —
 	// the tail during which blocked workers unwind.
 	//
-	// 🚨 IT IS NOT THE WHOLE TAIL. It used to be everything after the window
+	// IT IS NOT THE WHOLE TAIL. It used to be everything after the window
 	// closed, which meant it also contained the guard above: a deliberate
 	// constant reported as if it were the engine taking its time.
 	//
-	// 🚨 IT USED TO BE INSIDE THE WINDOW. The wrapper read its end timestamp
+	// IT USED TO BE INSIDE THE WINDOW. The wrapper read its end timestamp
 	// and its byte counter after `run()` returned, so a phase whose workers
 	// took another 3-5 s to let go produced a "fixed 30 s window" of 33.6,
 	// 34.1, 35.0 s. The rate stayed arithmetically honest — bytes over the
 	// window it actually used — but the EXPERIMENT was not the one requested,
 	// and research arms of different lengths are not comparable.
-	// ⇒ the window is now closed by its own timer, and this is what happens
+	// => the window is now closed by its own timer, and this is what happens
 	// after it. Reported rather than hidden, because it is also the only
 	// measurement of how long the engine takes to stop.
 	CleanupSec float64 `json:"cleanup_sec"`
@@ -254,7 +254,7 @@ type Phase struct {
 	// BacklogTailBytes is how much of the backlog a NORMAL end of phase
 	// explains: every worker has one chunk in flight when the window closes.
 	//
-	// 🚨 THOSE BYTES ARE OUTSTANDING, NOT REFUSED AND NOT LOST. Since the
+	// THOSE BYTES ARE OUTSTANDING, NOT REFUSED AND NOT LOST. Since the
 	// counter is now read AT THE CUTOFF rather than after the engine unwinds,
 	// some of them are confirmed during the cleanup that follows — so nothing
 	// here may call them cancelled or never-confirmed. What is true of them is
@@ -283,7 +283,7 @@ type Progress struct {
 	// speedtest-config.php reported another. The library faithfully repeats
 	// what that endpoint says, so the discrepancy is Ookla's, not the library's.
 	//
-	// ⇒ label it "as seen by Ookla" in any UI. That framing is not a hedge: this
+	// => label it "as seen by Ookla" in any UI. That framing is not a hedge: this
 	// value is precisely what drives SERVER SELECTION, so it is the right thing
 	// to show when explaining why the list looks the way it does — and with the
 	// tunnel up it reflects the EXIT rather than the user, which is the honest
@@ -302,7 +302,7 @@ type Progress struct {
 	Direction string `json:"direction"`
 	Mode      string `json:"mode"`
 
-	// 🚨 POINTERS, AND OMITTED WHEN THE DIRECTION DID NOT RUN. As values these
+	// POINTERS, AND OMITTED WHEN THE DIRECTION DID NOT RUN. As values these
 	// were always marshalled, so a download-only run emitted a complete, tidy
 	// upload object of zeros — indistinguishable on the wire from a measured
 	// 0.0 Mbit/s. Any consumer that renders what it is given reproduced the
@@ -316,7 +316,7 @@ type Progress struct {
 
 // activity is what this package is doing, as ONE value.
 //
-// 🚨 IT REPLACED A BOOL, AND THE BOOL WAS NOT A GUARD. `running` was set only by
+// IT REPLACED A BOOL, AND THE BOOL WAS NOT A GUARD. `running` was set only by
 // Start, and Servers merely READ it and let the lock go — so a fetch could begin
 // in the instant before a run claimed the flag, a run could start while a fetch
 // was already in flight, and nothing at all stopped two fetches. Reading a flag
@@ -403,7 +403,7 @@ const serverListTimeout = 20 * time.Second
 // EXIT and with it down servers near the user. The caller must say which,
 // because the same "auto" otherwise measures two different paths silently.
 func Servers(ctx context.Context) ([]ServerInfo, error) {
-	// 🚨 THIS TAKES THE GUARD, it does not consult it. Fetching the list is not
+	// THIS TAKES THE GUARD, it does not consult it. Fetching the list is not
 	// a lookup: the engine pings EVERY server in it concurrently, under its own
 	// detached 4 s deadline, before returning. Doing that during a measurement
 	// puts a second load generator inside it, and the picker is reachable
@@ -432,7 +432,7 @@ func Servers(ctx context.Context) ([]ServerInfo, error) {
 
 // FindServers asks OOKLA rather than filtering the list we already hold.
 //
-// 🚨 THE LOCAL FILTER CANNOT REACH WHAT THE LIST DOES NOT CONTAIN, and that is
+// THE LOCAL FILTER CANNOT REACH WHAT THE LIST DOES NOT CONTAIN, and that is
 // not a corner case. The nearby list is built from the apparent IP, so a user in
 // Funchal whom Ookla places on the mainland never sees the server in their own
 // city — the one with sub-millisecond latency — however they spell it in the
@@ -448,7 +448,7 @@ func FindServers(ctx context.Context, query string) ([]ServerInfo, error) {
 	if query == "" {
 		return nil, fmt.Errorf("nothing to search for")
 	}
-	// 🚨 A keyword search performs the SAME fan-out ping as a plain list fetch,
+	// A keyword search performs the SAME fan-out ping as a plain list fetch,
 	// so it takes the same guard. It is a load generator, not a lookup.
 	if err := claim(loadingServers); err != nil {
 		return nil, err
@@ -483,7 +483,7 @@ func FindServers(ctx context.Context, query string) ([]ServerInfo, error) {
 // idLookupError decides what a lookup's outcome MEANS, and it is a separate
 // function so the rule can be tested without a network.
 //
-// 🚨 "THERE IS NO SERVER WITH ID X" IS A CLAIM ABOUT OOKLA'S DATABASE, and only
+// "THERE IS NO SERVER WITH ID X" IS A CLAIM ABOUT OOKLA'S DATABASE, and only
 // one outcome supports it. Collapsing every failure into it told a user with a
 // perfectly good id that their server does not exist — and the reasonable
 // reaction to that is to stop trying the id, which is the one thing they should
@@ -541,7 +541,7 @@ func describe(list stgo.Servers) []ServerInfo {
 // It exists because the three settings are entangled: research mode needs the
 // closeGuard keeps the wrapper's window-close sample strictly BEFORE the
 // engine's own stop, so the two are not racing for the same instant.
-// 🚨 500 ms, not the 2 s it started at. The guard only has to cover the skew
+// 500 ms, not the 2 s it started at. The guard only has to cover the skew
 // between two timers armed from the same clock — sub-millisecond in practice —
 // and every millisecond of it is traffic OUTSIDE the measurement: it disturbs
 // the link, it lands in the connection counters unless they are sampled at the
@@ -570,7 +570,7 @@ type runPlan struct {
 
 // closeWindow is the window the wrapper ENFORCES, or 0 when none was promised.
 //
-// 🚨 A METHOD, NOT AN INLINE CONDITIONAL AT THE CALL SITE. The first version
+// A METHOD, NOT AN INLINE CONDITIONAL AT THE CALL SITE. The first version
 // computed this in the phase loop, and deleting it there left every test green:
 // they drive applyWindow and runPhase directly, so nothing observed that the
 // plan had stopped ASKING for a boundary. Guarding a function and not its call
@@ -614,7 +614,7 @@ func plan(cfg Config) (runPlan, error) {
 
 	if cfg.Research {
 		p.warmup = researchWarmup
-		// 🚨 THE ENGINE IS GIVEN A LATER DEADLINE THAN THE WINDOW, DELIBERATELY.
+		// THE ENGINE IS GIVEN A LATER DEADLINE THAN THE WINDOW, DELIBERATELY.
 		// Both used to expire at the same instant — the engine's
 		// time.AfterFunc(captureTime) and the wrapper's window-close sample —
 		// so which one ran first was the scheduler's business, and losing the
@@ -622,7 +622,7 @@ func plan(cfg Config) (runPlan, error) {
 		// reverted to the variable one this whole mechanism exists to replace.
 		// A lost sample that falls back QUIETLY is the worst of the three
 		// possible outcomes.
-		// ⚖️ The guard costs the engine a little extra pushing AFTER the window
+		// The guard costs the engine a little extra pushing AFTER the window
 		// has closed; those bytes are outside the measurement and the time is
 		// reported as cleanup.
 		p.capture = p.requested + p.warmup + closeGuard
@@ -699,7 +699,7 @@ type phaseSpec struct {
 	// rate is fed by the engine's own capture goroutine through its callback
 	// and read at the boundary. See liveRate for why it is not read directly.
 	rate *liveRate
-	// 🚨 THERE IS DELIBERATELY NO `speed` CLOSURE HERE. It returned
+	// THERE IS DELIBERATELY NO `speed` CLOSURE HERE. It returned
 	// target.DLSpeed/ULSpeed, which the library only assigns AFTER the phase
 	// returns — so at a boundary inside the phase it is the previous
 	// direction's figure, or zero. The rate travels in the boundary sample
@@ -709,7 +709,7 @@ type phaseSpec struct {
 }
 
 func run(ctx context.Context, cfg Config, pl runPlan) error {
-	// 🚨 TWO ENGINES, AND THE SEPARATION IS A CORRECTNESS REQUIREMENT.
+	// TWO ENGINES, AND THE SEPARATION IS A CORRECTNESS REQUIREMENT.
 	//
 	// Discovery is not a lookup: FetchUserInfo, the server list and the list's
 	// fan-out ping open connections to a dozen hosts and leave them idle in the
@@ -812,7 +812,7 @@ func run(ctx context.Context, cfg Config, pl runPlan) error {
 				used, dials := meas.conns.stats()
 				return warmSample{
 					bytes: target.Context.GetTotalDownload(),
-					// 🚨 THE LIVE EWMA, NOT target.DLSpeed. The library assigns
+					// THE LIVE EWMA, NOT target.DLSpeed. The library assigns
 					// that field AFTER the phase function returns
 					// (request.go: `s.DLSpeed = ByteRate(...)` below `.Start`),
 					// so read at a boundary INSIDE the phase it is whatever it
@@ -854,7 +854,7 @@ func run(ctx context.Context, cfg Config, pl runPlan) error {
 		spec := specs[name]
 		setSnap(func(p *Progress) { p.Stage = spec.stage })
 
-		// 🚨 PRIME BEFORE RESETTING, EVERY PHASE. The download phase used to be
+		// PRIME BEFORE RESETTING, EVERY PHASE. The download phase used to be
 		// primed only incidentally, by the ping above; the upload phase started
 		// from a pool the download had torn down, and an unprimed phase cannot
 		// detect HTTP/2 at all — see engine.prime. Seen on the first device run:
@@ -863,7 +863,7 @@ func run(ctx context.Context, cfg Config, pl runPlan) error {
 		// is what h2 would have printed too.
 		warm := meas.prime(ctx, target.URL)
 
-		// 🚨 NOTHING MAY DIAL BETWEEN reset() AND stats(): anything that does is
+		// NOTHING MAY DIAL BETWEEN reset() AND stats(): anything that does is
 		// counted into this phase's connection figures.
 		meas.conns.reset()
 		spec.rate.reset()
@@ -872,7 +872,7 @@ func run(ctx context.Context, cfg Config, pl runPlan) error {
 		end := time.Now()
 		final := spec.sample()
 
-		// 🚨 THE WINDOW'S FIGURES COME FROM THE WINDOW'S EDGE, INCLUDING THESE
+		// THE WINDOW'S FIGURES COME FROM THE WINDOW'S EDGE, INCLUDING THESE
 		// TWO. The close guard makes the engine push for a moment AFTER the
 		// window has closed, so connections first used in that moment — or
 		// during the unwinding — were never part of the measurement, and the
@@ -984,7 +984,7 @@ type warmSample struct {
 	at      time.Time     // when the boundary was crossed
 	ok      bool          // false: the phase ended before the warm-up did
 
-	// 🚨 EVERYTHING THAT DESCRIBES THE WINDOW IS SAMPLED AT THE WINDOW'S EDGE.
+	// EVERYTHING THAT DESCRIBES THE WINDOW IS SAMPLED AT THE WINDOW'S EDGE.
 	// These three used to be read after the phase returned, which was already
 	// wrong by the length of the engine's unwinding and became wronger when the
 	// close guard added deliberate traffic after the window: the engine's own
@@ -999,7 +999,7 @@ type warmSample struct {
 // liveRate mirrors the engine's own rate estimate so it can be read from another
 // goroutine.
 //
-// 🚨 THE OBVIOUS WAY IS A DATA RACE. `GetEWMAUploadRate()` reads the library's
+// THE OBVIOUS WAY IS A DATA RACE. `GetEWMAUploadRate()` reads the library's
 // Welford accumulator, which has no synchronisation of any kind (`grep -c sync.`
 // in internal/welford.go returns 0) and is written every 50 ms by the engine's
 // own capture goroutine. Reading it from the boundary sampler put an
@@ -1009,7 +1009,7 @@ type warmSample struct {
 // The library already hands the value out from the RIGHT goroutine: its capture
 // loop calls the callback immediately after Update, with the EWMA it just
 // computed. So the callback stores, the sampler loads, and the two never touch
-// the accumulator concurrently. ⚖️ Costs one 50 ms tick of staleness at the
+// the accumulator concurrently. Costs one 50 ms tick of staleness at the
 // boundary, which is a thousandth of a 30 s window.
 type liveRate struct{ bits atomic.Uint64 }
 
@@ -1025,7 +1025,7 @@ func (l *liveRate) reset() { l.bits.Store(0) }
 // byte counter at the boundary so the raw figure covers the measurement window
 // alone.
 //
-// 🚨 THE CHANNEL IS THE SYNCHRONISATION, AND THE RECEIVE MUST BLOCK. The
+// THE CHANNEL IS THE SYNCHRONISATION, AND THE RECEIVE MUST BLOCK. The
 // previous version wrote the sample into the enclosing function's named return
 // values from the goroutine and merely closed a `done` channel — a signal, not a
 // happens-before edge. `go test -race` reported both fields. A non-blocking
@@ -1033,7 +1033,7 @@ func (l *liveRate) reset() { l.bits.Store(0) }
 // passes, and silently LOSES the sample when the goroutine has not sent yet,
 // which reads as a run with no warm-up.
 //
-// 🚨 AND IT TAKES A SECOND SAMPLE, AT THE WINDOW'S CLOSE. `run()` returns only
+// AND IT TAKES A SECOND SAMPLE, AT THE WINDOW'S CLOSE. `run()` returns only
 // once every worker has unwound, so reading the counter after it means the
 // measurement absorbs however long that takes — which is how a "fixed 30 s
 // window" came back as 33.6 / 34.1 / 35.0 s in a palindrome whose whole design
@@ -1044,7 +1044,7 @@ func runPhase(ctx context.Context, start time.Time, warmup, window time.Duration
 	if warmup <= 0 {
 		return warmSample{}, warmSample{}, phaseErr(ctx, run(ctx))
 	}
-	// 🚨 BOTH BOUNDARIES ARE ABSOLUTE, ANCHORED ON THE PHASE'S START. Arming the
+	// BOTH BOUNDARIES ARE ABSOLUTE, ANCHORED ON THE PHASE'S START. Arming the
 	// close timer for `window` AFTER the warm-up sample returns adds the warm-up
 	// timer's own scheduling delay to it, which is exactly the wrong direction:
 	// it pushes the close later, toward the engine's stop.
@@ -1131,7 +1131,7 @@ func applyWindow(p Phase, s, closed warmSample, start, end time.Time, endBytes, 
 	}
 	p.WarmupSec = s.at.Sub(start).Seconds()
 
-	// 🚨 THE WINDOW CLOSES ON ITS OWN TIMER, NOT WHEN THE ENGINE RETURNS.
+	// THE WINDOW CLOSES ON ITS OWN TIMER, NOT WHEN THE ENGINE RETURNS.
 	// `run()` comes back only after every blocked worker has unwound, so
 	// measuring to that moment put the unwinding INSIDE the window: a research
 	// mode promising a fixed 30 s produced 33.6 / 34.1 / 35.0 s arms, and a
@@ -1153,7 +1153,7 @@ func applyWindow(p Phase, s, closed warmSample, start, end time.Time, endBytes, 
 		p.GuardSec = g.Seconds()
 		p.CleanupSec = (tail - g).Seconds()
 	} else if closed.warmup > 0 {
-		// 🚨 ASKED FOR AND NOT TAKEN. Falling back to the phase's own end is
+		// ASKED FOR AND NOT TAKEN. Falling back to the phase's own end is
 		// the OLD behaviour — a variable window wearing a fixed window's label
 		// — and it is the one outcome that must never be silent, because every
 		// figure on the line stays plausible while the experiment changes
@@ -1171,14 +1171,14 @@ func applyWindow(p Phase, s, closed warmSample, start, end time.Time, endBytes, 
 	// change touched the measurement or merely happened near it.
 	p.WindowStartedAt = float64(s.at.UnixNano()) / 1e9
 	p.WindowClosedAt = float64(windowEnd.UnixNano()) / 1e9
-	// 🚨 THE CONSISTENCY CHECK MOVES WITH EVERYTHING ELSE. It was computed in
+	// THE CONSISTENCY CHECK MOVES WITH EVERYTHING ELSE. It was computed in
 	// measure() from the WHOLE phase against the whole phase's duration, so
 	// after the window was split out it was the last field still speaking in a
 	// different scope — the same defect §333 fixed for confirmed/backlog, one
 	// field along. A reader doing the arithmetic the line invites uses the
 	// window figures printed on it, so the check has to use them too.
 	p = consistency(p, p.WindowBytes, p.WindowSec)
-	// 🚨 THE BACKLOG IS SCOPED TO THE WINDOW TOO, and that is not pedantry: the
+	// THE BACKLOG IS SCOPED TO THE WINDOW TOO, and that is not pedantry: the
 	// confirmation ratio exists to qualify the RATE, and the rate covers the
 	// window. A phase-scoped ratio qualifies a number that appears nowhere —
 	// and printed beside window figures it made a correct line fail its own
@@ -1206,7 +1206,7 @@ func applyWindow(p Phase, s, closed warmSample, start, end time.Time, endBytes, 
 const uploadChunkBytes = (1000*100 - 51) * 10 // 999 490 B
 
 func confirmRatio(p Phase, upload bool, threads int) Phase {
-	// 🚨 DOWNLOAD HAS NOTHING TO CONFIRM. A GET's bytes are counted as they
+	// DOWNLOAD HAS NOTHING TO CONFIRM. A GET's bytes are counted as they
 	// ARRIVE, so there is no pushed-but-unaccepted quantity at all — yet this
 	// ran for both directions and published `confirmed=100.0%` on every
 	// download line (16 of them in 20.08/vpn.wifi.6.log). A ratio that is 1.0
@@ -1226,7 +1226,7 @@ func confirmRatio(p Phase, upload bool, threads int) Phase {
 		p.ConfirmedKnown = true
 	}
 
-	// 🚨 A NORMAL END OF PHASE LOOKS EXACTLY LIKE REFUSED BYTES. When the
+	// A NORMAL END OF PHASE LOOKS EXACTLY LIKE REFUSED BYTES. When the
 	// capture time expires every worker is mid-chunk; those requests are
 	// cancelled, their bytes were read out of our body and will never be
 	// confirmed, and they land in the backlog. The tail is therefore
@@ -1243,7 +1243,7 @@ func confirmRatio(p Phase, upload bool, threads int) Phase {
 	// grows with the thread count while the window's bytes do not, so the
 	// warning was really a function of the knob.
 	//
-	// ⚖️ The ratio itself is still reported — it is a fact, and it is what
+	// The ratio itself is still reported — it is a fact, and it is what
 	// caught the Frankfurt 307 endpoint (45.8 MB of backlog against ZERO
 	// confirmed, a ratio no cancellation tail can explain). Only the VERDICT
 	// is gated, on backlog the tail cannot account for.
@@ -1278,7 +1278,7 @@ func setRaw(p Phase, bytes int64, sec float64) Phase {
 func applyConnStats(p Phase, used, dials, threads int, warm bool) Phase {
 	p.ConnsUsed, p.Dials = used, dials
 
-	// 🚨 AN UNPRIMED PHASE CANNOT BE READ AS A FLOW COUNT AT ALL. Go dials once
+	// AN UNPRIMED PHASE CANNOT BE READ AS A FLOW COUNT AT ALL. Go dials once
 	// per concurrent request from an empty pool — the thundering herd — so it
 	// reports N connections whether the transport multiplexes or not. Measured
 	// against a server offering HTTP/2: primed reads 1 and warns, unprimed reads
@@ -1329,7 +1329,7 @@ func measure(libBytesPerSec float64, bytes int64, start, end time.Time, isUpload
 // consistency compares the engine's own rate against the bytes and the seconds
 // the line PRINTS, and is the only writer of ImpliedSec and Consistent.
 //
-// 🚨 IT TAKES THE WINDOW, NOT THE PHASE. The check exists so a reader can do the
+// IT TAKES THE WINDOW, NOT THE PHASE. The check exists so a reader can do the
 // arithmetic the line invites — and every other figure beside it is the
 // window's, so measuring against the phase (warm-up and the engine's unwinding
 // included) made a CORRECT line fail its own check, and an inconsistent one pass.
@@ -1352,7 +1352,7 @@ func consistency(p Phase, bytes int64, sec float64) Phase {
 	// statement about the engine as if it were the reason nothing moved.
 	switch {
 	case p.LibraryMbps <= 0 && bytes > 0:
-		// 🚨 NO RATE IS NOT AN INCONSISTENT RATE. With the engine's figure
+		// NO RATE IS NOT AN INCONSISTENT RATE. With the engine's figure
 		// missing, `implied` is 0 and the sentence below would read "implies
 		// 0.0s of data but the window was 30.0s" — an accusation about the
 		// measurement built out of an absence.

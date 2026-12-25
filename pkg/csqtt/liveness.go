@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-// ─── identity ─────────────────────────────────────────────────────────────
+// identity
 
 // NewIdentity returns the (generation, salt) pair a NEW connection must
 // carry. The server keys a device's epoch on the pair: a GETCONF with a
@@ -39,14 +39,14 @@ func NewIdentity(prev uint64) (generation uint64, salt string) {
 	return generation, hex.EncodeToString(b[:])
 }
 
-// ─── start pacing ─────────────────────────────────────────────────────────
+// start pacing
 
 // startGate spaces worker starts by at least `every`, across the whole
 // client and across restarts. Sixteen workers losing the network together
 // would otherwise re-dial as one burst — sixteen credential mints and
 // sixteen allocations in the same instant, which is how a relay says 486.
 //
-// 🚨 The slot is held for the WHOLE step inside it and the spacing is
+// The slot is held for the WHOLE step inside it and the spacing is
 // measured from the END of the previous one. The first version stamped the
 // moment a worker entered the start: workers queued behind a slow step then
 // left it together, and the second eight allocations of a 16-worker run
@@ -83,7 +83,7 @@ func (g *startGate) begin() (done func()) {
 	}
 }
 
-// ─── liveness ─────────────────────────────────────────────────────────────
+// liveness
 
 // Liveness timings. A silent worker is first PROBED (READY, which the
 // server answers with READY_OK — the cheapest packet that elicits a reply),
@@ -109,7 +109,7 @@ const (
 	// liveProbesToGiveUp: a worker is given up on only after this many RE-SENDS
 	// of its probe went unanswered WHILE THE PATH WORKED — see
 	// probeState.confirmed for what that means (in the ordinary case five of
-	// them are confirmed by the thirtieth second). 🚨 A probe sent
+	// them are confirmed by the thirtieth second). A probe sent
 	// when nobody is known to hear — the deafness round's, the wake hook's —
 	// proves nothing about the worker when it is lost: it may have gone into a
 	// dead path. Field, 2026-09-19: a 70-second block of the relay leg; the
@@ -120,7 +120,7 @@ const (
 
 	// descheduledSlack: a monitor tick that arrives this much late means
 	// the PROCESS was not running (suspended, swapped, stalled), not that
-	// the network was silent. 🚨 Every timeout verdict must carry this:
+	// the network was silent. Every timeout verdict must carry this:
 	// an app extension resumed after minutes of suspension would otherwise
 	// find every worker "dead" and tear down every allocation on wake.
 	descheduledSlack = 5 * time.Second
@@ -161,7 +161,7 @@ type livenessInput struct {
 	ProbeSentAt time.Time // when the FIRST probe of the current silence was sent — by this rule, the wake hook or the deafness round; zero if none. Any inbound clears it: a probe that is out is an unanswered one
 	LastProbeAt time.Time // when a probe of the current silence was last sent: the first one, or a re-send
 	LiveProbes  int       // a FACT: re-sends of the probe that count against the worker — made while the path demonstrably worked (probeState.confirmed)
-	Answered    bool      // a FACT: THIS worker's real-inbound count has moved since its first probe went out. 🚫 Not "LastRx is fresh": that is a clock, which a wake and a late tick reset — and the read loop stamps it BEFORE it clears the probe
+	Answered    bool      // a FACT: THIS worker's real-inbound count has moved since its first probe went out. Not "LastRx is fresh": that is a clock, which a wake and a late tick reset — and the read loop stamps it BEFORE it clears the probe
 	AnyRx       time.Time // last inbound on ANY worker of the client
 	Settling    bool      // a FACT: this worker's last REAL inbound is earlier than settleWindow after a restart notice (Client.settling)
 }
@@ -187,7 +187,7 @@ type probeState struct {
 // whether the client has really received anything SINCE the latest send. A
 // re-send counts only if the client heard something in the tick BEFORE it went
 // out AND in the tick AFTER: then the path worked around the moment it
-// travelled, and its silence is the worker's. 🚨 Both are facts — the client's
+// travelled, and its silence is the worker's. Both are facts — the client's
 // real-inbound count moving — and not the age of anyRx: a re-send made into a
 // general blackout (nothing before it, nothing after) counts for nothing,
 // however young the last inbound still looked when it went out. What this
@@ -221,7 +221,7 @@ const (
 //  4. a probe is out, whoever sent it. If it has been ANSWERED — the worker's
 //     own inbound count has moved — there is no verdict: one on the old probe
 //     fields would restart a worker that has just answered. And its state
-//     COMES DOWN, by the monitor's own hand (livenessAnswered). 🚨 The read
+//     COMES DOWN, by the monitor's own hand (livenessAnswered). The read
 //     loop clears a probe only on an inbound that arrives AFTER the state was
 //     published; worker.probe reads the count and then publishes, and the read
 //     loop does not take turns with it: an inbound counted — and the clearing
@@ -233,13 +233,13 @@ const (
 //     Otherwise restart once deadAfterProbe has passed since the FIRST probe
 //     AND liveProbesToGiveUp re-sends made while the path demonstrably worked
 //     have gone unanswered, the last send at least reprobeEvery ago; otherwise
-//     send it again, reprobeEvery after the last send. 🚫 The restart's clock
+//     send it again, reprobeEvery after the last send. The restart's clock
 //     is the first probe's: a re-send never moves it, or a dead worker would be
-//     asked for ever. 🚫 Rule 3 above is NOT "the path works": it lets the rule
+//     asked for ever. Rule 3 above is NOT "the path works": it lets the rule
 //     through while the OLD anyRx is younger than probeAfter, although nobody
 //     may have received anything since (a general blackout's first half
 //     minute) — which is why the re-sends are counted by facts, not by it;
-//  5. no probe out: silence past probeAfter → probe.
+//  5. no probe out: silence past probeAfter -> probe.
 func livenessVerdict(in livenessInput) livenessAction {
 	if !in.PrevTick.IsZero() && in.Now.Sub(in.PrevTick) > livenessTick+descheduledSlack {
 		return livenessResetAll
@@ -273,7 +273,7 @@ func livenessVerdict(in livenessInput) livenessAction {
 	return livenessProbe
 }
 
-// ─── deafness: NOBODY hears anything ────────────────────────────────────────
+// deafness: NOBODY hears anything
 
 // Rule 3 above leaves a silent worker alone while NO worker hears anything —
 // one worker's silence among deaf peers says nothing about that worker. But the
@@ -320,7 +320,7 @@ var (
 	// collector's — and is listening, counted whole; a step later than that had
 	// the process NOT running for a stretch of it: a freeze, as a tick that is
 	// descheduledSlack late is a deschedule to the monitor, and the round
-	// predates it (listenTo). 🚨 A length of its own, not a multiple of the
+	// predates it (listenTo). A length of its own, not a multiple of the
 	// step: a freeze is an absolute stretch of time the process did not run,
 	// and the lateness a running process shows does not shrink with the step.
 	// Measured as "twice the step" (until 2026-09-29), the threshold fell to
@@ -334,7 +334,7 @@ var (
 
 	// wakeAskAgainEvery: a wake round that stands unanswered is asked again
 	// after every this much LISTENING (the monitor's round: at every on-time
-	// tick). 🚨 A round's probes go out when nobody is known to hear — into
+	// tick). A round's probes go out when nobody is known to hear — into
 	// a Wi-Fi that is still joining after the wake, a radio still coming up, a
 	// block of a minute — and may be lost WHOLE; when the path comes back onto
 	// an idle tunnel nothing arrives by itself (a worker hears nothing but the
@@ -346,7 +346,7 @@ var (
 
 // deafInput is the client's view at a monitor tick or at the wake verdict.
 //
-// 🚨 Two kinds of thing are in it and they must not be mixed. AnyRx is a CLOCK:
+// Two kinds of thing are in it and they must not be mixed. AnyRx is a CLOCK:
 // it restarts on every inbound AND on every clock reset (a wake, a late tick),
 // so that frozen time is never counted as silence — it says how long the
 // running process has heard nothing, and it is NEVER evidence that something
@@ -356,7 +356,7 @@ var (
 // answers made an answered round read as unanswered, and every healthy worker
 // was restarted.)
 //
-// 🚨 And a round's wait is LISTENING, not wall time: RoundListened is the time
+// And a round's wait is LISTENING, not wall time: RoundListened is the time
 // the running process has been observed to spend since the probes went out —
 // the monitor adds its on-time tick gaps to a round of its own, a wake round's
 // watcher its on-time steps. A freeze is not listening, and a round that
@@ -416,9 +416,9 @@ func deafSpacingFor(rounds int) time.Duration {
 //     recent; until then it is ASKED AGAIN — the monitor's round at every
 //     on-time tick (here), the wake round by its watcher inside its window —
 //     and so is a round whose verdict is held, at the monitor's ticks
-//     (judgeDeaf). 🚫 Asking again never touches the round's listening: the
+//     (judgeDeaf). Asking again never touches the round's listening: the
 //     wait is the first ask's;
-//  4. otherwise, total silence for probeAfter → ask everybody.
+//  4. otherwise, total silence for probeAfter -> ask everybody.
 func deafVerdict(in deafInput) deafAction {
 	if !in.PrevTick.IsZero() && in.Now.Sub(in.PrevTick) > livenessTick+descheduledSlack {
 		return deafNone

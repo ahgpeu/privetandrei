@@ -608,7 +608,7 @@ func TestTheWriteBoundSitsBetweenTheCloseBudgetAndTheLivenessRule(t *testing.T) 
 	}
 }
 
-// ─── the real stack ────────────────────────────────────────────────────────
+// the real stack
 
 // loopbackTURN is a pion TURN server on loopback TCP that knows one long-term
 // credential (u / pw in realm okcdn.ru). The server is closed only after its
@@ -687,8 +687,8 @@ func (tap *stallingTap) serve() {
 		tap.mu.Lock()
 		tap.conns = append(tap.conns, c, up)
 		tap.mu.Unlock()
-		go func() { _, _ = io.Copy(c, up) }() // server → client, always
-		go func() {                           // client → server, until the stall
+		go func() { _, _ = io.Copy(c, up) }() // server -> client, always
+		go func() {                           // client -> server, until the stall
 			buf := make([]byte, 64<<10)
 			for {
 				select {
@@ -776,10 +776,10 @@ func TestAStallReachesThroughPionOnTheTCPTransport(t *testing.T) {
 	}
 }
 
-// ─── the dead write (build 439) ────────────────────────────────────────────
+// the dead write (build 439)
 
 // opErr wraps an errno the way the net package reports a socket's error:
-// OpError → SyscallError → Errno.
+// OpError -> SyscallError -> Errno.
 func opErr(op string, errno syscall.Errno) error {
 	return &net.OpError{Op: op, Net: "tcp", Err: &os.SyscallError{Syscall: op, Err: errno}}
 }

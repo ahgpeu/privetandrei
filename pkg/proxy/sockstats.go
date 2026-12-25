@@ -10,13 +10,13 @@ import (
 // WHAT THE 30 OUTER TCP SOCKETS ARE HOLDING — the last unmeasured place on our
 // side of the uplink.
 //
-// 🎯 WHY THIS EXISTS. By 2026-08-11 everything above the socket is accounted for:
+// WHY THIS EXISTS. By 2026-08-11 everything above the socket is accounted for:
 // the server receives 1.01-1.02× of every byte the phone's WireGuard reads from
 // the TUN, `sendch-wait` says a packet waits 1-2 ms for a writer and 19.5 ms at
 // the very worst, and `sendch-block` says the producer is made to wait 0.2% of
 // the time. All of that stops at `conn.Write`.
 //
-// 🚨 AND `conn.Write` RETURNING IS NOT THE PACKET LEAVING. It means the kernel
+// AND `conn.Write` RETURNING IS NOT THE PACKET LEAVING. It means the kernel
 // copied the bytes into that connection's send buffer. They can then sit there,
 // behind whatever that connection has already queued, for as long as its TCP
 // takes to drain — and every counter we own still reads "delivered, on time".
@@ -24,16 +24,16 @@ import (
 // which is precisely the shape that would let US perturb the inner TCP while
 // looking innocent.
 //
-// 🎯 IT ALSO SETTLES SOMETHING ALREADY IN THE RECORD. The uplink's reordering is
+// IT ALSO SETTLES SOMETHING ALREADY IN THE RECORD. The uplink's reordering is
 // currently attributed to "a fixed ~11 ms of RTT SPREAD between connections,
 // i.e. path jitter, not something the fan-out creates" (N-sweep, 2026-08-10).
 // That was concluded without ever looking at the sockets. If the spread is in
 // `srtt` across the 30 connections, it is the paths and the record stands; if it
-// is in `Snd_sbbytes`, it is ours. ⚠️ Note what follows if it is ours: the client
+// is in `Snd_sbbytes`, it is ours. Note what follows if it is ours: the client
 // pacer, refuted three times, would have a measured reason to come back. That is
 // an argument for measuring carefully, not for expecting either answer.
 //
-// ⚠️⚠️ READ THE FIELD DEFINITION BEFORE QUOTING `sb`. The iOS SDK's own comment
+// READ THE FIELD DEFINITION BEFORE QUOTING `sb`. The iOS SDK's own comment
 // on `tcpi_snd_sbbytes` is *"bytes in send socket buffer, INCLUDING IN-FLIGHT
 // DATA"* — so it counts both what is waiting to be sent and what has been sent
 // and not yet acknowledged. Only the first part is queueing delay we add. **It
@@ -55,7 +55,7 @@ type tcpInfo struct {
 	// run, loss-recovery flag never set). With congestion and loss out, a full
 	// buffer means the far end is not taking the bytes — which is this field.
 	//
-	// ⚠️ THE SDK'S COMMENT IS ONLY "send widnow in bytes" — it does not say whose.
+	// THE SDK'S COMMENT IS ONLY "send widnow in bytes" — it does not say whose.
 	// Reading it as "the window the PEER advertised" is the BSD convention
 	// (`tp->snd_wnd` holds the offered window), which is standard but is an
 	// INFERENCE, not something the header states. Said plainly here because run
@@ -65,14 +65,14 @@ type tcpInfo struct {
 	// sndWscale is the window scale applied to that window — the scale the RELAY
 	// offered in its SYN-ACK.
 	//
-	// 🚨 IT EXISTS TO KEEP `wnd` HONEST. Run 18 read a flat 41 KiB and concluded
+	// IT EXISTS TO KEEP `wnd` HONEST. Run 18 read a flat 41 KiB and concluded
 	// the relay caps each connection at 2.59 Mbit/s. But 41 KiB = 41984 B fits
 	// inside TCP's 16-bit window field, so if the value were ever reported
 	// UNSCALED the true window would be 41984 × 2^wscale — megabytes — and the
 	// conclusion would collapse. BSD keeps `snd_wnd` already scaled, so it should
 	// be fine; printing the scale lets a reader SEE that instead of trusting it.
 	//
-	// ⚠️ It does not SETTLE the question. A capture on the phone does: the
+	// It does not SETTLE the question. A capture on the phone does: the
 	// SYN-ACK carries the scale and every ACK carries the raw field, and at the
 	// phone we are the SENDER, which is the right position for in-flight — unlike
 	// the 2026-08-11 reading that was retracted for measuring it at the receiver.
@@ -190,7 +190,7 @@ func (s *sockStats) summary() string {
 	sort.Ints(srtt)
 	sort.Ints(wnd)
 	pct := func(v []int, f float64) int { return v[int(f*float64(len(v)-1))] }
-	// ⚠️ `sb` includes in-flight (SDK's own words) — cwnd is printed next to it
+	// `sb` includes in-flight (SDK's own words) — cwnd is printed next to it
 	// so a reader can see how much of it could be in flight rather than waiting.
 	// srtt's SPREAD is the number that speaks to "the disorder is RTT spread
 	// between connections": min-max across the pool, in one glance.
@@ -208,7 +208,7 @@ func (s *sockStats) summary() string {
 // formatWscale renders one number when every connection agrees and a range when
 // they do not.
 //
-// 🎯 Non-uniformity is itself the finding: thirty connections to the same relay
+// Non-uniformity is itself the finding: thirty connections to the same relay
 // should negotiate the same scale, so a range means either the relay is not one
 // machine or something is renegotiating — and either way `wnd` stops being one
 // population and its percentiles stop meaning anything.
@@ -238,13 +238,13 @@ type sbWnd struct{ sb, wnd int }
 // windowAtDeepestBuffer returns the peer window seen by the connection holding
 // the most data.
 //
-// 🎯 THIS IS THE DECISIVE PAIRING, and it is why a pool-wide minimum is not
+// THIS IS THE DECISIVE PAIRING, and it is why a pool-wide minimum is not
 // enough. The question is not "is some connection being throttled" but "is the
 // connection that is BACKED UP the one being throttled". A small window
 // somewhere else in the pool proves nothing; a small window on the conn whose
 // buffer is full is the mechanism.
 //
-// ⚠️ Read it together with `cwnd`: a full buffer with a large cwnd AND a large
+// Read it together with `cwnd`: a full buffer with a large cwnd AND a large
 // window is neither congestion nor the peer, and would send this back to the
 // drawing board rather than confirming anything.
 func windowAtDeepestBuffer(p []sbWnd) int {

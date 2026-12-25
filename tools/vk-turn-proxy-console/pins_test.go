@@ -39,7 +39,7 @@ type fakeRun struct {
 	// default); `change` of a /32 that is gone answers «route has not been
 	// found» on FreeBSD and, on macOS, 0 — having changed the covering route
 	// (counted in coverChanged).
-	table        map[string]string // host → the gateway argv tail
+	table        map[string]string // host -> the gateway argv tail
 	freebsd      bool
 	coverChanged int
 	// journaledFirst: the pin's undo was in the journal when its add ran.

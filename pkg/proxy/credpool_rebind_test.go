@@ -16,7 +16,7 @@ import (
 //
 // (1) The re-resolved list re-pointed every slot by its INDEX while the
 // slots' leases stayed where they were: with slot 0 holding ten leases on A
-// and B unreachable, a DNS answer in the other order ([A, B] → [B, A]) put
+// and B unreachable, a DNS answer in the other order ([A, B] -> [B, A]) put
 // slot 1 "on A" with active 0 — the next Acquire was an eleventh seat on A.
 // A slot's relay is its own: the list's change keeps every filled slot on
 // the relay it holds while the list still names it; a slot whose relay the
@@ -92,7 +92,7 @@ func TestCookieModeAReorderedListKeepsEachSlotOnItsRelay(t *testing.T) {
 		}
 		held = append(held, creds)
 	}
-	// Slot 1 is on R2, which goes silent with evidence → marked.
+	// Slot 1 is on R2, which goes silent with evidence -> marked.
 	addr, creds1, slot, err := cp.Acquire(10)
 	if err != nil || addr != r2 || slot != 1 {
 		t.Fatalf("conn 10: %q slot %d %v — want slot 1 on %s", addr, slot, err, r2)
@@ -360,7 +360,7 @@ func TestCookieModeAMintPlacedAfterTheListChangedAsksTheListAgain(t *testing.T) 
 	}
 }
 
-// (2) The list shrinks [A, B] → [B] with both slots filled and no leases:
+// (2) The list shrinks [A, B] -> [B] with both slots filled and no leases:
 // slot 0 found B still slot 1's while slot 1 was not yet switched off as
 // beyond the list — both slots ended without a relay, B idle, and the
 // minter's reservation of B for slot 1 refused the next mint ("every one

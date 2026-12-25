@@ -39,7 +39,7 @@ func TestTheVKPlaceholderExpandsToTheCredentialsRelays(t *testing.T) {
 	if addr != relayO {
 		t.Fatalf("the first hand-out: %q, want the user's relay first", addr)
 	}
-	// The user's relay silent with evidence → marked → VK's next, no mint.
+	// The user's relay silent with evidence -> marked -> VK's next, no mint.
 	cp.release(slot, creds, "")
 	cp.health.answered("", time.Time{})
 	cp.noteRelayUnanswered(0, slot, creds, relayO, time.Now())

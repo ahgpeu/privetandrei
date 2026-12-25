@@ -366,7 +366,7 @@ func (l *leaseLog) add(s string) { l.mu.Lock(); l.events = append(l.events, s); 
 func (l *leaseLog) all() string {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	return strings.Join(l.events, " → ")
+	return strings.Join(l.events, " -> ")
 }
 
 // A stream's socket and its credential lease, in the 2.1.9 worker's order:
@@ -409,7 +409,7 @@ func TestCsqtt25DialLeasesTellsAndGivesBackInTheWorkersOrder(t *testing.T) {
 		if err != nil || got != conn || peer != net.Addr(server) {
 			t.Fatalf("the dial: err %v, the relay's conn handed on: %v, the peer the server: %v", err, got == conn, peer == net.Addr(server))
 		}
-		if want := "lease 3 → open u@192.0.2.20:3478 tcp to the server: true → allocated"; l.all() != want {
+		if want := "lease 3 -> open u@192.0.2.20:3478 tcp to the server: true -> allocated"; l.all() != want {
 			t.Fatalf("the dial went:\n  %s\nwant:\n  %s", l.all(), want)
 		}
 		if told.Before(leased) || told.After(opened) {
@@ -423,7 +423,7 @@ func TestCsqtt25DialLeasesTellsAndGivesBackInTheWorkersOrder(t *testing.T) {
 			t.Fatalf("the stats carry %v as the allocation's time", got)
 		}
 		closeConn()
-		if want := "lease 3 → open u@192.0.2.20:3478 tcp to the server: true → allocated → relay closed → released"; l.all() != want {
+		if want := "lease 3 -> open u@192.0.2.20:3478 tcp to the server: true -> allocated -> relay closed -> released"; l.all() != want {
 			t.Fatalf("the end went:\n  %s\nwant:\n  %s", l.all(), want)
 		}
 	})
@@ -441,7 +441,7 @@ func TestCsqtt25DialLeasesTellsAndGivesBackInTheWorkersOrder(t *testing.T) {
 		if !errors.Is(err, refusal) || closeConn != nil {
 			t.Fatalf("a refused dial returned err %v and a close: %v", err, closeConn != nil)
 		}
-		if want := "lease 7 → open → failed: the relay said no → released"; l.all() != want {
+		if want := "lease 7 -> open -> failed: the relay said no -> released"; l.all() != want {
 			t.Fatalf("the refusal went:\n  %s\nwant:\n  %s", l.all(), want)
 		}
 		if told.Before(leased) {
@@ -471,7 +471,7 @@ func TestCsqtt25DialLeasesTellsAndGivesBackInTheWorkersOrder(t *testing.T) {
 		if err == nil || closeConn != nil {
 			t.Fatalf("an ended dial returned %v (a closer: %v)", err, closeConn != nil)
 		}
-		if want := "lease 5 → open → released"; l.all() != want {
+		if want := "lease 5 -> open -> released"; l.all() != want {
 			t.Fatalf("the lease heard %q, want %q: an ended dial says nothing about the relay", l.all(), want)
 		}
 	})

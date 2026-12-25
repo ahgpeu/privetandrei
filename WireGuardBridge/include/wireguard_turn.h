@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-/// 🚨 Every function declared here is a `//export` in the Go sources and every
+/// Every function declared here is a `//export` in the Go sources and every
 /// export is declared here — WireGuardBridge/wg_bridge_test.go compares the
 /// two sets, so a removed export leaves no dangling declaration and a new one
 /// cannot be forgotten. (wgTurnOnWithTURN and wgSetLogger, dead since the split
@@ -210,7 +210,7 @@ const char *wgGetAuthError(void);
 /// main-app network the moment startVPNTunnel runs, leaving the WebView
 /// captcha flow no path to VK).
 /// @param linkID VK call invite link ID (last path component of vk_link)
-/// @param vkHostIPsJSON Hostname→[]IP map (JSON), pre-resolved by main app
+/// @param vkHostIPsJSON Hostname->[]IP map (JSON), pre-resolved by main app
 /// @param savedSID Captcha SID from previous round, "" on first call
 /// @param savedKey success_token from user's WebView solve, "" on first
 /// @param savedToken1 step1 access_token from previous round, "" on first
@@ -244,7 +244,7 @@ const char *wgCreateWorkspaceCall(void);
 /// @return Version string
 const char *wgVersion(void);
 
-/// ─── In-app speed test ──────────────────────────────────────────────────────
+/// In-app speed test
 ///
 /// These run in the APP process, not the extension. All four are POLLED rather
 /// than callback-driven, so there is no callback lifetime to manage across the
@@ -278,7 +278,7 @@ const char *wgSpeedtestPoll(void);
 /// Cancel a run in progress. Idempotent.
 void wgSpeedtestCancel(void);
 
-/// ─── csqtt — the sixth transport (stage 5, variant B) ──────────────────────
+/// csqtt — the sixth transport (stage 5, variant B)
 ///
 /// A csqtt tunnel has its OWN handle space and its own exports: these handles
 /// are never valid for the wg* functions above, nor the other way round. The
@@ -291,7 +291,7 @@ void wgSpeedtestCancel(void);
 /// Every returned string is a C string the CALLER MUST free().
 
 /// Start a csqtt tunnel: the credential pool now, the client in a background
-/// goroutine (credentials, N allocations, GETCONF → TUNCONF). Does NOT touch
+/// goroutine (credentials, N allocations, GETCONF -> TUNCONF). Does NOT touch
 /// the TUN. Takes the SAME proxy_config JSON as wgStartVKBootstrap plus
 /// "csqtt_password" and "csqtt_device_id"; "peer_addr" is the csqtt server.
 /// @return handle (>0); -1 invalid JSON; -2 server or password missing

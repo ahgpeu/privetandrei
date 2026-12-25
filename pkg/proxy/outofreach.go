@@ -29,7 +29,7 @@ package proxy
 //     granted, at the Allocate and at every refresh that succeeded — the only
 //     place a refresh's outcome is heard — and the session stamps it on the WALL
 //     clock: the relay's runs in real time, which a freeze of this process does
-//     not stop. 🚫 The last lifetime HEARD is not that bound (the review of 432):
+//     not stop. The last lifetime HEARD is not that bound (the review of 432):
 //     a refresh can reach the relay and be GRANTED while its answer is lost — the
 //     mapping changes right behind the request — and the copies retransmitted
 //     from the new mapping are refused, of which pion says nothing. So a refresh
@@ -37,7 +37,7 @@ package proxy
 //     a copy of it can have left (lifeHeard, refreshAsked) — unless the
 //     allocation had certainly expired before it was sent: nothing revives that;
 //   - a seat whose deallocate was answered 437 stays COUNTED until then
-//     (returnAllocation → gaveBack.noteOutOfReach → credPool.holdSeatUntil).
+//     (returnAllocation -> gaveBack.noteOutOfReach -> credPool.holdSeatUntil).
 //     EXPIRED BY THE CLOCK — a sleep that outlasted the lifetime — the 437 is
 //     honest and the seat free at once: holding forty such seats for ten
 //     minutes would send every re-dial after a long sleep to a fresh identity;
@@ -66,7 +66,7 @@ package proxy
 // a word of a client whose leg is over can arrive when the next leg's client is
 // up. Each client's logger therefore speaks into an ear of its own, and a word
 // that is not of the client listened to NOW is dropped — asked under the lock
-// its effect is begun or written under. 🚫 Nothing re-opens the session's life to
+// its effect is begun or written under. Nothing re-opens the session's life to
 // a client that is gone: the next client's ear does it, for that client alone.
 
 import (
@@ -152,7 +152,7 @@ func (l *allocLife) newEar() *lifeEar {
 
 // fresh forgets the allocation before: called right BEFORE an Allocate — pion
 // says the lifetime it was granted from inside that call. (The direct session
-// makes one allocation after another under one note.) 🚫 It does not open the
+// makes one allocation after another under one note.) It does not open the
 // life again behind a wait — a client's ear does (newEar), for that client.
 func (l *allocLife) fresh() {
 	if l == nil {
@@ -185,7 +185,7 @@ func (l *allocLife) granted(gen uint64, d time.Duration) {
 }
 
 // refreshAsked: pion is about to send a refresh. Until it is heard GRANTED it may
-// have been granted unheard. 🚫 Except when the allocation has certainly expired
+// have been granted unheard. Except when the allocation has certainly expired
 // already — a refresh cannot bring a dead allocation back: the overdue refreshes
 // of a wake behind a long sleep must not turn forty honest 437s into forty seats
 // held for a lifetime.

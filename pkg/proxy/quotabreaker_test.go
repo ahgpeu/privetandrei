@@ -74,7 +74,7 @@ func TestTwoFreshRefusalsPauseMinting(t *testing.T) {
 	if b == a {
 		t.Fatalf("the second get seated on the saturated slot %d instead of minting", a)
 	}
-	cp.markSaturated(b, heldBy(cp, b), "") // fresh refusal 2 → the breaker trips
+	cp.markSaturated(b, heldBy(cp, b), "") // fresh refusal 2 -> the breaker trips
 	if got := mints.Load(); got != 2 {
 		t.Fatalf("mints before the trip = %d, want 2", got)
 	}
@@ -210,7 +210,7 @@ func TestOverlappingHerdFailuresWithoutASuccessTripTheBreaker(t *testing.T) {
 // The ladder: a trip within quotaLadderWindow of the PREVIOUS trip doubles
 // the previous pause, up to quotaPauseMax — and stays at the cap for as long
 // as the relay keeps refusing (a first cut kept a window of trips and lost
-// rungs once the refusal outlasted it: 30 → 60 → 120 → 240 → 300 → 120, the
+// rungs once the refusal outlasted it: 30 -> 60 -> 120 -> 240 -> 300 -> 120, the
 // user's model-time check). Only a quiet quotaLadderWindow starts it over at
 // the base; the next trip needs two NEW fresh refusals (the count is cleared
 // at the trip); refusals during a pause add no trip. Driven with the pool's
@@ -322,7 +322,7 @@ func TestTheSuccessMarksSitAtTheTURNAllocationSites(t *testing.T) {
 		t.Errorf("proxy.go: %d relayAllocatedAt calls, want 2 — one per allocation site, none at a session line", n)
 	}
 	if !strings.Contains(code, "p.credPool.noteAllocatedAt(slot, creds, turnAddr, attempt, generation)") || strings.Count(code, "noteAllocated(") != 0 {
-		t.Error("proxy.go: the mark reaches the pool through relayAllocatedAt → noteAllocatedAt (the credential AND the relay that answered), nowhere else")
+		t.Error("proxy.go: the mark reaches the pool through relayAllocatedAt -> noteAllocatedAt (the credential AND the relay that answered), nowhere else")
 	}
 	// The mark carries the LEASED credential, not the slot number alone: the
 	// slot may have been refilled while the relay's answer was in flight

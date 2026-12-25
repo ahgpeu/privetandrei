@@ -178,7 +178,7 @@ func TestSummaryIsSilentWhenNothingArrived(t *testing.T) {
 	}
 }
 
-// 🚨 THE ONE THAT CATCHES SABOTAGE. Every test above drives observe() directly,
+// THE ONE THAT CATCHES SABOTAGE. Every test above drives observe() directly,
 // so all of them stay green if the call is removed from the receive path and
 // the instrument silently measures nothing — precisely the failure this project
 // has shipped before. This test goes through ReceivePacket, which is also the
@@ -223,7 +223,7 @@ func TestTheInstrumentIsFedByReceivePacket(t *testing.T) {
 	}
 }
 
-// 🚨 THE MEMORY-SAFETY BOUND. The receiver index is unauthenticated network
+// THE MEMORY-SAFETY BOUND. The receiver index is unauthenticated network
 // input and each novel one costs a 1 KB bitmap; without a cap ~30 000 of them
 // exceed the extension's jetsam budget. Bound BOTH ends: the map must stop
 // growing, and the refusals must be visible rather than silent.

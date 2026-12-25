@@ -3,7 +3,7 @@
 // Which server the app may CLAIM is running — a different question from which
 // server is selected, and the two were being answered with one value.
 //
-// 🚨 WHY THIS EXISTS
+// WHY THIS EXISTS
 // ------------------
 // `ServerStore.activeServer` is the server the NEXT connect will use. The
 // running session carries the configuration it was STARTED with, and nothing
@@ -19,12 +19,12 @@
 // That guard protects the reconnect path only. The main screen and the card
 // derived the name from the store directly, so the import path walked past it.
 //
-// ⚖️ Build 350 made this VISIBLE rather than introducing it: the name used to be
+// Build 350 made this VISIBLE rather than introducing it: the name used to be
 // a `@State` snapshot that happened to lag, so the false claim arrived a moment
 // later instead of at once. Reading the store live is right; reading the store
 // for a question the store cannot answer is not.
 //
-// 🎯 The rule is a pure function so the harness can drive it. The state that
+// The rule is a pure function so the harness can drive it. The state that
 // makes it interesting — a LIVE tunnel whose session server differs from the
 // selected one — cannot be reached in the simulator at all (no VPN there), and
 // on a device each case costs a reconnect cycle.
@@ -77,7 +77,7 @@ enum SessionServerLabel {
         }
         let verb = status == .connected ? "Connected to" : "Connecting to"
         guard let session else {
-            // 🚨 The honest answer, and deliberately NOT the selected server:
+            // The honest answer, and deliberately NOT the selected server:
             // this is the one case where a session is known to be up and its
             // server is not known. Naming the selection here would be exactly
             // the claim this type exists to prevent.
@@ -87,7 +87,7 @@ enum SessionServerLabel {
                                  pendingSelection: nil,
                                  cardName: "")
         }
-        // ⚖️ Compared by ID, not by name. `ServerStore.update` does not
+        // Compared by ID, not by name. `ServerStore.update` does not
         // uniquify, so two profiles CAN carry the same name after a rename and
         // a name comparison would then call two different servers equal.
         let pending = session.id == selected.id

@@ -42,20 +42,20 @@ import (
 //	       (QUIC) apart;
 //	icmp — what came in, the «unreachable» ones apart.
 //
-// 🚨 It reads headers only — the addresses and ports to tell one flow from
+// It reads headers only — the addresses and ports to tell one flow from
 // another, never a payload beyond a DNS message's two-byte id — and it SAYS
 // counts only: no address, no port, no name reaches the log. Whom the silent
 // connections were asked of is said as counts too: one dead destination and a
 // deaf path read alike in «N silent» and apart in «1 host(s)» / «40 host(s)».
 //
-// 🚨 A flow whose LAST packet was the phone's is an ordinary flow: nearly every
+// A flow whose LAST packet was the phone's is an ordinary flow: nearly every
 // QUIC connection ends with an acknowledgement or a close nobody answers. So
 // a UDP flow is given up on only if nothing EVER came back on it — a flow
 // that heard once is never «never answered», whatever it sends later (the
 // first cut counted «sent and nothing heard since» and called seven of ten
 // flows of a healthy run silent).
 //
-// 🚨 «Answered» is a SYN-ACK and says nothing of what comes behind it: on the
+// «Answered» is a SYN-ACK and says nothing of what comes behind it: on the
 // phone, new connections were answered while a daemon's requests timed out for
 // a quarter of an hour. What becomes of a connection past its handshake is the
 // «tcp established» part. Its words are named by what is seen on the wire:
@@ -74,17 +74,17 @@ import (
 // connections are — 443, 80, anything else — is said beside their count, as
 // the silent connections' split says it: counts, never a port.
 //
-// 🚨 «Silent» is counted in LISTENING, never on the wall clock: a process that
+// «Silent» is counted in LISTENING, never on the wall clock: a process that
 // did not run heard nothing for a reason of its own. The runner steps once a
 // second; a step that comes late is a suspension and adds no listening, so a
 // connection asked right before a sleep is not «silent» at the thaw.
 //
-// 🚨 An ask that waited its threshold is silent WHEREVER THE LINES FALL: one
+// An ask that waited its threshold is silent WHEREVER THE LINES FALL: one
 // that is answered — or refused — between two lines is counted silent in the
 // line that follows, and its answer late. A line is taken once a minute; an
 // answer that took half of one is not an ordinary answer.
 //
-// 🚨 Three outcomes, never two: answered / asked and not answered / not yet
+// Three outcomes, never two: answered / asked and not answered / not yet
 // known. A connection younger than its threshold is in none of the line's
 // numbers but «asked»; it is judged by a later line.
 //

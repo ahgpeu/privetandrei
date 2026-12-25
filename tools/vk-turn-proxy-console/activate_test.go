@@ -183,7 +183,7 @@ func TestTheActivationMakesEveryRouteAndThenTheDNS(t *testing.T) {
 		if n := len(table.held()); n != want {
 			t.Fatalf("block=%v: %d route(s) in the table, want %d: %v", block, n, want, table.held())
 		}
-		if dns.applied != 1 || !strings.Contains(logs.String(), "DEFAULT ROUTE → the tunnel") {
+		if dns.applied != 1 || !strings.Contains(logs.String(), "DEFAULT ROUTE -> the tunnel") {
 			t.Fatalf("block=%v: dns applied %d, log:\n%s", block, dns.applied, logs)
 		}
 		if !j.hasPrefix("route split ") || j.hasPrefix("route ipv6 ") != block {

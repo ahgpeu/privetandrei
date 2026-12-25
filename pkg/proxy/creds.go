@@ -65,8 +65,8 @@ const vkCallJoinBase = "https://vk.ru/call/join/"
 // under, and the fresh-fetch path needs headroom to finish first (including
 // a possible captcha solve, which can take many seconds on a hostile VK
 // day), clock skew against VK included.
-// 🚫 Do not shorten the buffer because sessions outlive their cred — their
-// restarts do not; 🚫 and do not end a session because its cred expired.
+// Do not shorten the buffer because sessions outlive their cred — their
+// restarts do not; and do not end a session because its cred expired.
 //
 // 30 min works out to ~7h 30m of usage on VK's typical 8h-validity creds —
 // one fetch per cred-lifetime, no thrashing, plenty of margin if
@@ -110,7 +110,7 @@ type vkCredentials struct {
 //      51781872 VK_ID_AUTH): they return error_code 3 "Unknown method passed"
 //      for calls.getAnonymousToken (method not exposed to those apps) — never
 //      produced a cred, and the wasted attempts amplified VK's per-IP captcha
-//      escalation (checkbox→slider→BOT).
+//      escalation (checkbox->slider->BOT).
 //
 //   2. Replaced our stale secrets. Our old secrets for 6287487
 //      (QbYic1K3lEV5kTGiqlq2) and 7879029 (aR5NKGmm03GYrCiNKsaw) SOLVE the
@@ -149,7 +149,7 @@ func (e *CaptchaRequiredError) Error() string {
 // CallUnavailableError is a NON-retryable VK error about the call/link itself
 // (ended by the organizer, deleted, or an invalid join link) — as opposed to a
 // captcha / rate-limit / transient network problem. When GetVKCreds sees one it
-// STOPS immediately: no other client_id, no captcha, no free→legacy fallback —
+// STOPS immediately: no other client_id, no captcha, no free->legacy fallback —
 // and surfaces Message (VK's error_msg) to the user. Contrast error_code 14
 // "Captcha need" (retryable). Recognised by fatalCallError: the 9xxx range on
 // the legacy calls.getAnonymousToken path (9000 "Call not found", 9008 "Join
@@ -207,7 +207,7 @@ func isTransientNetworkError(err error) bool {
 		// EADDRNOTAVAIL on an ESTABLISHED socket: its source address is gone
 		// (an interface the phone lost after a path change; the kernel reports
 		// it on the next read/write, ~50 s after the switch on 2026-09-07).
-		// 🚫 NOT the "dial tcp …: connect: can't assign requested address" of
+		// NOT the "dial tcp …: connect: can't assign requested address" of
 		// an IPv6-only Wi-Fi without an IPv4 source — that one fails every
 		// dial in 30–200 ms and retrying it for 12 waves × 4 s would only
 		// delay the same answer (reference_ios_ipv4_only_eaddrnotavail).
@@ -438,9 +438,9 @@ func getVKCredsWithClientID(linkID string, vc vkCredentials, captchaSolver Captc
 	// (device_id, link) — proven by the harness MINT TEST (2026-05-31): an
 	// EMPTY device_id (our old behavior) made VK return the SAME anon token for
 	// every fetch of a given client_id, so ALL credpool slots shared ONE
-	// 10-allocation quota → 486 "Allocation Quota Reached" on every conn past
+	// 10-allocation quota -> 486 "Allocation Quota Reached" on every conn past
 	// the first ~10 (the "stuck at 20/20" bug). A fresh UUID per fetch mints a
-	// DISTINCT anon participant → distinct TURN cred → its own 10-quota, exactly
+	// DISTINCT anon participant -> distinct TURN cred -> its own 10-quota, exactly
 	// like the free path (creds_vkcalls.go threads device_id the same way).
 	// Threaded into every VK-side call below (get_anonym_token, getCallPreview,
 	// and all calls.getAnonymousToken variants). NOT the OK.ru anonymLogin
@@ -455,10 +455,10 @@ func getVKCredsWithClientID(linkID string, vc vkCredentials, captchaSolver Captc
 	// Fresh HTTP client (fresh cookie jar) per fetch — the ACTUAL cure for the
 	// 20/20 cap. VK keys the legacy calls.getAnonymousToken anon token on the
 	// SESSION COOKIE (remixstid), not device_id; reusing the shared
-	// GetSessionClient made every fetch return the SAME token → all credpool
-	// slots shared ONE 10-allocation TURN quota → 486 past ~10 conns. A fresh
+	// GetSessionClient made every fetch return the SAME token -> all credpool
+	// slots shared ONE 10-allocation TURN quota -> 486 past ~10 conns. A fresh
 	// session per fetch = a distinct VK identity = a distinct cred with its own
-	// quota (harness-proven 2026-05-31: shared jar → 1 token, fresh jar →
+	// quota (harness-proven 2026-05-31: shared jar -> 1 token, fresh jar ->
 	// distinct). Used in doRequest below AND passed to solveCaptchaPoW so the
 	// captcha is solved in the SAME session that issued it.
 	fetchClient := newFreshSessionClient()
@@ -525,7 +525,7 @@ func getVKCredsWithClientID(linkID string, vc vkCredentials, captchaSolver Captc
 		return s, nil
 	}
 
-	// VK API version for the calls.* methods. Bumped 5.275 → 5.282 on 2026-06-24
+	// VK API version for the calls.* methods. Bumped 5.275 -> 5.282 on 2026-06-24
 	// (matching samosvalishe's working flow: const APIVersion = "5.282") as a
 	// candidate fix for the post-captcha vchat.joinConversationByLink failure
 	// (error.webrtc.auth.anonym_token.not_found) — the hypothesis is that a token
@@ -634,7 +634,7 @@ func getVKCredsWithClientID(linkID string, vc vkCredentials, captchaSolver Captc
 
 				log.Printf("vk: PoW attempt %d/%d failed (show_captcha_type=%q): %v", powTry, maxPoWRetries, showType, powErr)
 
-				// 🚨 `showType` IS ONLY VK'S ANSWER WHEN WE GOT FAR ENOUGH TO
+				// `showType` IS ONLY VK'S ANSWER WHEN WE GOT FAR ENOUGH TO
 				// BE ANSWERED. `solveCaptchaPoW` returns ("", "", err) on every
 				// early failure — including a page it could not PARSE, where
 				// `htmlSettings` is never even extracted — so on those paths the
@@ -889,9 +889,9 @@ type credPoolEntry struct {
 	// invalidate() rebuilds the slice from zero entries, so a fetch that
 	// began BEFORE a Resume reset the pool — or before invalidateEntry
 	// cleared the slot, or before a later claim took it — finds its stamp
-	// gone and does not overwrite what is there now. 🚨 2026-09-08, user's
+	// gone and does not overwrite what is there now. 2026-09-08, user's
 	// review: without this a late grower fetch replaced a slot the new
-	// connections had refilled and reset its active 10 → 0 — the sessions
+	// connections had refilled and reset its active 10 -> 0 — the sessions
 	// lived on, unaccounted, and every later release, quota check and
 	// path-change marking worked on a count that was wrong.
 	gen uint64
@@ -980,7 +980,7 @@ func credCacheModeNow() string {
 // of file age: VK has no allocations on them.
 //
 // vpn.wifi.9.log on 2026-05-01: reconnect 6 minutes after disconnect
-// entered an infinite preparing → connecting → disconnecting loop
+// entered an infinite preparing -> connecting -> disconnecting loop
 // because the only persisted slot (slot 0) was reused from cache and
 // VK still had its 10 lingering allocations from the prior session.
 const credSaturationCooldown = 10 * time.Minute
@@ -1014,7 +1014,7 @@ const vkSaturationCooldown = 3 * time.Minute
 // before retrying — otherwise we churn through the bootstrap retry
 // budget hitting 486 every time.
 //
-// Demonstrated 2026-05-08 in vpn.wifi-lte-wifi.1.log: WiFi → LTE → office
+// Demonstrated 2026-05-08 in vpn.wifi-lte-wifi.1.log: WiFi -> LTE -> office
 // WiFi transition. 30 conns successfully allocated on LTE at
 // 18:01:20-26; iOS killed those sockets ~13s later when the office
 // WiFi appeared; bootstrap retried at 18:07:25-45 within the 10m
@@ -1049,12 +1049,12 @@ const vkActiveAllocationsCooldown = 11 * time.Minute
 // ZERO safety margin. Symptom (vpn.over24h.log 2026-05-13 15:26 outage):
 // slots 3/4/5 had `lastUsedAt > 10m ago` so smart-pause skipped them at
 // event 1, but pion's last refresh on those slots had been just before
-// their lastUsedAt → VK allocations still alive ~1-2 min after our 10m
+// their lastUsedAt -> VK allocations still alive ~1-2 min after our 10m
 // threshold. 26 conns retried Allocate on slots 3/4/5 after smart-pause
 // blocked 0/1/2, hit 486 (quota still occupied by previous-session
 // allocations VK hadn't expired yet), markSaturated fired with reason
 // "active-now, conns still hold slot". Cascade: all 12 slots saturated
-// → 10-minute outage until cooldowns elapsed.
+// -> 10-minute outage until cooldowns elapsed.
 //
 // 12m = 10m worst-case allocation lifetime + 2m buffer for VK processing
 // + slot of conservatism. Cost: smart-pause may mark 1-2 extra slots per
@@ -1069,8 +1069,8 @@ const activeAllocationsWindow = 12 * time.Minute
 // from kernel error after the first event acquire fresh slots in the
 // gap, then the second event's smart-pause catches those newly-active
 // slots — burning 1 extra slot per transition (vpn.wifi-lte.0.log
-// 2026-05-12 15:44:36-37: pool 6→2 instead of expected 6→3 on a single
-// WiFi→LTE; slot 6 caught at the cellular-satisfied event because
+// 2026-05-12 15:44:36-37: pool 6->2 instead of expected 6->3 on a single
+// WiFi->LTE; slot 6 caught at the cellular-satisfied event because
 // conns 27/22/23 had already migrated to it during the 356ms gap).
 //
 // 500ms covers typical iOS dual-event gap with margin. Pause is
@@ -1084,9 +1084,9 @@ const pauseAcquireAfterPathEvent = 500 * time.Millisecond
 // acquire for multi-event path cascades (vs single iOS dual-event sequence).
 //
 // Single handover: one PathMonitor event (or iOS dual-event 130-365ms
-// apart) → pauseAcquireAfterPathEvent (500ms) is enough.
+// apart) -> pauseAcquireAfterPathEvent (500ms) is enough.
 //
-// Multi-event cascade: WiFi → LTE → other-WiFi → LTE within ~30-60 seconds
+// Multi-event cascade: WiFi -> LTE -> other-WiFi -> LTE within ~30-60 seconds
 // (e.g., walking past a known WiFi network while moving from indoor to
 // outdoor coverage, or jittery cellular causing reconnect bouncing).
 // Each event marks the slots holding active conns. Between events, conns
@@ -1101,11 +1101,11 @@ const pauseAcquireAfterPathEvent = 500 * time.Millisecond
 //
 // On each path event we check `gap = now - lastPathEventAt`:
 //
-//   gap < 500ms                → iOS dual-event, normal pause refresh (500ms)
-//   500ms ≤ gap < 90s           → CASCADE detected, set pause to 30s
-//   gap ≥ 90s                  → isolated event, normal pause (500ms)
+//   gap < 500ms                -> iOS dual-event, normal pause refresh (500ms)
+//   500ms ≤ gap < 90s           -> CASCADE detected, set pause to 30s
+//   gap ≥ 90s                  -> isolated event, normal pause (500ms)
 //
-// 🚨 ARMING (2026-09-07): lastPathEventAt is recorded only by an event that
+// ARMING (2026-09-07): lastPathEventAt is recorded only by an event that
 // found LIVE sessions (a slot with active > 0) or that itself detected a
 // cascade, or that is the sub-500 ms follow-up of an armed event (an iOS
 // burst's stamp keeps moving with its last event, as it always did — csqtt
@@ -1132,7 +1132,7 @@ const pauseAcquireAfterPathEvent = 500 * time.Millisecond
 // network has stabilized.
 //
 // Trade-off: zero impact on normal handovers (no preceding event in 90s
-// window → regular 500ms). Only abnormal multi-event sequences pay the
+// window -> regular 500ms). Only abnormal multi-event sequences pay the
 // 30s acquire-block. Conn retry loops see "credpool: paused for path-
 // change settle" and wait, then resume normally.
 const cascadeDetectionWindow = 90 * time.Second
@@ -1155,11 +1155,11 @@ type credCacheFile struct {
 	// stamps — every stamp in it keeps the ten minutes.
 	RelayLeg string `json:"relay_leg,omitempty"`
 	Creds   []credCacheEntry `json:"creds"`
-	// RelayUsedAt (cookie mode, since 2026-10-20): relay → the last moment a
+	// RelayUsedAt (cookie mode, since 2026-10-20): relay -> the last moment a
 	// lease on it ended (Unix seconds) — the relay's quota clock, which is the
 	// RELAY's under one okcdn user id, not any slot's. Absent in older files.
 	RelayUsedAt map[string]int64 `json:"relay_used_at,omitempty"`
-	// RelayRefusedAt (cookie mode, since 2026-12-14): relay → the last 486 on
+	// RelayRefusedAt (cookie mode, since 2026-12-14): relay -> the last 486 on
 	// it that was saturation (Unix seconds). The same moment stands in
 	// RelayUsedAt too — a reader that does not know this field holds it the
 	// ten minutes there; one that does tells a refusal, which keeps them, from
@@ -1182,7 +1182,7 @@ type credCacheEntry struct {
 	// that are currently active so a kill mid-session still records
 	// "this slot was alive" rather than the last release time.
 	LastUsedAt int64 `json:"last_used_at,omitempty"`
-	// UsedOn (anonymous mode, since 2026-10-31): relay → the last moment a
+	// UsedOn (anonymous mode, since 2026-10-31): relay -> the last moment a
 	// seat of this credential on THAT relay was held (Unix seconds; "now"
 	// for a relay with seats at the save) — the clock is per (identity,
 	// relay), so the history is kept per relay (relayhist.go). The key "*"
@@ -1216,7 +1216,7 @@ type credCacheEntry struct {
 // block fast-path get() calls on other conns' fresh slots.
 type credPool struct {
 	onRelayMarked func(addr string, stamp uint64) // told, outside the lock, of every relay newly marked UNREACHABLE with the proxy's hand-out stamp at the mark — the proxy ends the sessions handed that relay before it (relaymarkend.go)
-	handSeq       uint64                          // the hand-out counter, moved UNDER THE LOCK at every address handed out (get → stampHandOutLocked); a mark reads it there and the notice carries it (relaymarkend.go)
+	handSeq       uint64                          // the hand-out counter, moved UNDER THE LOCK at every address handed out (get -> stampHandOutLocked); a mark reads it there and the notice carries it (relaymarkend.go)
 	handStamp     map[int]uint64                  // the stamp of each connection's latest hand-out, by connIdx (recordHandOut reads it)
 	relayMiss     map[int]relayMiss               // by connIdx: the relay that left a hand-out of this connection unanswered, and which hand-out (relayLeftUnanswered)
 	mu       sync.Mutex
@@ -1280,10 +1280,10 @@ type credPool struct {
 	peerTimeouts uint64
 	peerMarks    uint64
 
-	// relayUsedAt (cookie mode): relay → the last moment a lease on it ended;
+	// relayUsedAt (cookie mode): relay -> the last moment a lease on it ended;
 	// the quota clock of the RELAY — see relayQuarantineUntilLocked.
 	relayUsedAt map[string]time.Time
-	// relayAssumedUntil (cookie mode, TCP): relay → until when a 486 from it is
+	// relayAssumedUntil (cookie mode, TCP): relay -> until when a 486 from it is
 	// the relay not having let go the seats a path change ended (tcphold.go).
 	relayAssumedUntil map[string]time.Time
 	// pathAsks (TCP): what a path change left to ask the relay about the seats
@@ -1294,12 +1294,12 @@ type credPool struct {
 	// accepted an Allocate since the last path change: CONFIRMED USE, taken by
 	// the next change (pathask.go). No window, no ask state needed.
 	seatsGiven map[string]bool
-	// quotaUntil: seats → the end of a REAL 486's cooldown on them, kept apart
+	// quotaUntil: seats -> the end of a REAL 486's cooldown on them, kept apart
 	// from the marks so that an ask can tell it from the path's hold — and in
 	// cookie mode, over either transport, the relay's bar itself (relayBarLocked).
 	quotaUntil map[string]time.Time
-	// relayBenchUntil (cookie mode, TCP): relay → the bench a 486 inside that
-	// window left; relaySeated: relay → an allocation was accepted there since
+	// relayBenchUntil (cookie mode, TCP): relay -> the bench a 486 inside that
+	// window left; relaySeated: relay -> an allocation was accepted there since
 	// its clock last moved (tcphold.go; in cookie mode over UDP too, for the
 	// refusal breaker).
 	relayBenchUntil map[string]time.Time
@@ -1307,7 +1307,7 @@ type credPool struct {
 	// askSeats (TCP): how many of the leases out on (slot, credential) on a relay
 	// are asks of the relay (fileask.go).
 	askSeats map[leaseKey]map[string]int
-	// relayRefusedAt (cookie mode, TCP): relay → the last 486 that was
+	// relayRefusedAt (cookie mode, TCP): relay -> the last 486 that was
 	// saturation — what the cache file is told in the clock's place.
 	relayRefusedAt map[string]time.Time
 	// the override list's re-resolution (credpool_relay.go reresolveOverride)
@@ -1352,8 +1352,8 @@ type credPool struct {
 	// and get's Phase 2 fetch success — i.e. anywhere a fresh cred lands
 	// in the slot. Used by the pre-kill snapshot logging to attribute
 	// mass kill events: if a slot has accumulated several auth errors
-	// shortly before its conns die, the chain is "VK invalidated cred →
-	// pion stops refreshing → allocation expires → conns silent → zombie
+	// shortly before its conns die, the chain is "VK invalidated cred ->
+	// pion stops refreshing -> allocation expires -> conns silent -> zombie
 	// killer fires", and the cred should have been invalidated proactively.
 	authErrors []atomic.Int64
 
@@ -1365,7 +1365,7 @@ type credPool struct {
 	// time.Now() crosses the credExpiryBuffer threshold relative to the
 	// VK-encoded cred expiry. Without this log line, the UI's "available"
 	// count drops without any explanation in the log stream (observed in
-	// vpn.wifi-lte-wifi.1.log on 2026-05-12 — Pool went 8→7→6 over a
+	// vpn.wifi-lte-wifi.1.log on 2026-05-12 — Pool went 8->7->6 over a
 	// minute with zero markSaturated events because slots 9 and 11 were
 	// crossing their 30m expiry-buffer thresholds silently).
 	//
@@ -1415,13 +1415,13 @@ type credPool struct {
 	// get()'s Phase 2 stops minting and parks the rest of the herd to share —
 	// ceil(NumConns/connsPerSlot), bounded by the pool size, set by
 	// setColdStartTarget where NumConns is known (NewProxy, NewCredPool); the
-	// grower's cold-start/maintenance switch reads the SAME number. 🚨 Until
+	// grower's cold-start/maintenance switch reads the SAME number. Until
 	// 2026-09-08 get() derived it as ceil(size/4) — the inverse of the
 	// ANONYMOUS pool sizing, which the cookie pool (2 × links slots) breaks:
-	// 3 links ⇒ 6 slots ⇒ target 2, while 30 conns need 3 (call, relay)
+	// 3 links => 6 slots => target 2, while 30 conns need 3 (call, relay)
 	// buckets. After a path change that parked ten connections for 1m24s
 	// until the grower's maintenance fill (vpn.vkauth.srtp.wifi.lte.0.log
-	// 13:01:08 → 13:02:32, the log line `(2 ready+inflight >= 2 target)`).
+	// 13:01:08 -> 13:02:32, the log line `(2 ready+inflight >= 2 target)`).
 	coldStartTarget int
 
 	// cachePath is the on-disk JSON file that persists the pool across
@@ -1523,17 +1523,17 @@ func leaseKeyOf(slot int, creds *TURNCreds) leaseKey {
 //
 // History — formula bumped twice in two days:
 //
-//   * 2026-05-10 build 70: ceil(n * 1.5 / 10) → ceil(n * 2.5 / 10).
+//   * 2026-05-10 build 70: ceil(n * 1.5 / 10) -> ceil(n * 2.5 / 10).
 //     The previous +50% buffer (3 working + 2 spare for typical N=30)
 //     was empirically insufficient for rapid-flap saturation cascades.
 //
-//   * 2026-05-10 build 73: ceil(n * 2.5 / 10) → ceil(n * 4 / 10).
+//   * 2026-05-10 build 73: ceil(n * 2.5 / 10) -> ceil(n * 4 / 10).
 //     Build 72's smart-pause + pool=8 worked perfectly for SINGLE
-//     transitions (vpn.wifi.3.log: WiFi→LTE recovery 7.5s, 0 quota
+//     transitions (vpn.wifi.3.log: WiFi->LTE recovery 7.5s, 0 quota
 //     errors). But back-to-back transitions saturate disjoint slot
 //     sets — vpn.wifi-lte-wifi.1.log on 2026-05-10 23:03 showed
-//     LTE→WiFi (5 slots saturated) coming 6.5 min after WiFi→LTE
-//     (5 slots saturated 10m30s) → ALL 8 slots locked, 4m09s outage
+//     LTE->WiFi (5 slots saturated) coming 6.5 min after WiFi->LTE
+//     (5 slots saturated 10m30s) -> ALL 8 slots locked, 4m09s outage
 //     until first cohort's smart-pause expired. With pool=12 the
 //     two transitions saturate 6 slots, leaving 6 fresh — survives.
 //
@@ -1550,19 +1550,19 @@ func leaseKeyOf(slot int, creds *TURNCreds) leaseKey {
 // Three back-to-back transitions within ~10 min is rare enough that
 // pool=12 covers practically all real-world scenarios.
 //
-// Examples (cred slots → max conns at 10/slot, of which N for live
+// Examples (cred slots -> max conns at 10/slot, of which N for live
 //          conns, remainder are spare):
-//   n=1..4   → 2 (clamped to 2 for refresh insurance)
-//   n=5..7   → 4 (was 2 with old formula)
-//   n=8..12  → 4-5
-//   n=13..17 → 6-7
-//   n=18..22 → 8-9
-//   n=23..27 → 10-11
-//   n=28..32 → 12 (typical NumConns=30: 3 for conns + 9 spare)
-//   n=33..37 → 14
-//   n=38..42 → 16-17
-//   n=43..47 → 18-19
-//   n=48..52 → 20 (typical NumConns=50: 5 for conns + 15 spare)
+//   n=1..4   -> 2 (clamped to 2 for refresh insurance)
+//   n=5..7   -> 4 (was 2 with old formula)
+//   n=8..12  -> 4-5
+//   n=13..17 -> 6-7
+//   n=18..22 -> 8-9
+//   n=23..27 -> 10-11
+//   n=28..32 -> 12 (typical NumConns=30: 3 for conns + 9 spare)
+//   n=33..37 -> 14
+//   n=38..42 -> 16-17
+//   n=43..47 -> 18-19
+//   n=48..52 -> 20 (typical NumConns=50: 5 for conns + 15 spare)
 //
 // Trade-off: each extra spare slot is one more cred VK needs to issue
 // (PoW + slider, ~20-60 sec but happens in background after pre-bootstrap)
@@ -1650,7 +1650,7 @@ func (cp *credPool) seedSlot(slot int, addr string, creds *TURNCreds) {
 	// takes them: a seed with one relay has nothing to fail over to (the user's
 	// phone, 2026-10-19: slot 0 alone stayed on the dead relay's one address
 	// while the other slots had both).
-	// 🚫 Not in cookie mode: there the same username sits in several slots
+	// Not in cookie mode: there the same username sits in several slots
 	// for several relays, each an (identity, relay) quota of its own.
 	//
 	// …and it takes the twin's HISTORY — when the credential's seats were last
@@ -1686,7 +1686,7 @@ func (cp *credPool) seedSlot(slot int, addr string, creds *TURNCreds) {
 	// all the same it displaced a credential that was good, or seconds from
 	// it (the user's reviews of c04b40e and bd1bd4c).
 	//
-	// 🚫 What is refused is the seed's OWN relay, not the seed: another it
+	// What is refused is the seed's OWN relay, not the seed: another it
 	// names may be free now — refused whole on its first address, a seed with
 	// ninety seconds of use left and a free relay named second left a start
 	// with no seat at all (the user's review of 1ae3444). And a seed that
@@ -1732,7 +1732,7 @@ func (cp *credPool) seedSlot(slot int, addr string, creds *TURNCreds) {
 	// VK never reissues the same key_id+expiry tuple to a different
 	// session, so equal usernames mean equal cred sets.
 	//
-	// 🚫 Not in cookie mode: there one credential sits in several slots, a
+	// Not in cookie mode: there one credential sits in several slots, a
 	// relay each — two quotas, not a duplicate. What IS one there is a slot
 	// on the seed's RELAY, under whatever username: the pass below.
 	duplicates := 0
@@ -1947,7 +1947,7 @@ func newCredPool(ctx context.Context, size int, cooldown time.Duration, cachePat
 		// way that may unblock a parked conn — see broadcastSlotAvailable.
 		slotAvailableCh: make(chan struct{}),
 		// The pre-2026-09-08 inverse, right for the anonymous sizing
-		// (size = ceil(N·2/5) ⇒ ceil(size/4) = ceil(N/10)) and for pools
+		// (size = ceil(N·2/5) => ceil(size/4) = ceil(N/10)) and for pools
 		// built without a connection count (tests); production callers
 		// overwrite it through setColdStartTarget.
 		coldStartTarget: (size + 3) / 4,
@@ -1991,7 +1991,7 @@ func (cp *credPool) runPeriodicSave(ctx context.Context) {
 	for {
 		select {
 		case <-ticker.C:
-			// Surface silent fresh→not-fresh transitions BEFORE saving.
+			// Surface silent fresh->not-fresh transitions BEFORE saving.
 			// Brief locked block; saveToDisk takes its own locks so we
 			// release cp.mu first to avoid nesting.
 			cp.mu.Lock()
@@ -2088,7 +2088,7 @@ func (cp *credPool) loadFromDisk() {
 		// the 10-min cooldown.
 		// The clock per relay (used_on) when the file has it; else the one
 		// last_used_at as every relay's (the entry's own history).
-		// 🚫 The entry's OWN history (lastUsed, availableAt — every relay's)
+		// The entry's OWN history (lastUsed, availableAt — every relay's)
 		// comes from "*" or from a file from before used_on ALONE; the latest
 		// moment over every record (said) is for the log line and nothing
 		// else — written onto the entry it was saved back as "*" at the next
@@ -2419,14 +2419,14 @@ func (cp *credPool) saveToDisk() {
 // credSlot < 0 iff err != nil.
 //
 // Semantics, in priority order:
-//  1. pool[connIdx] fresh → return it (no VK call).
-//  2. Any other pool slot fresh → fallback to round-robin over fresh
+//  1. pool[connIdx] fresh -> return it (no VK call).
+//  2. Any other pool slot fresh -> fallback to round-robin over fresh
 //     slots (no VK call). This is the key change: we don't try to fetch
 //     into pool[connIdx] when a working cred is already available, so
 //     startup is fast and VK is not pressed for multiple captchas.
-//  3. No fresh slot, and pool[connIdx] is on cooldown → surface an
+//  3. No fresh slot, and pool[connIdx] is on cooldown -> surface an
 //     error so the caller's reconnect loop can back off.
-//  4. No fresh slot, no cooldown → inline fetch (releases mu during the
+//  4. No fresh slot, no cooldown -> inline fetch (releases mu during the
 //     VK call). On success, fills pool[connIdx]. On failure, sets
 //     cooldown on pool[connIdx] and re-checks for fresh fallback (some
 //     other goroutine may have filled one while we were fetching).
@@ -2482,7 +2482,7 @@ const connsPerSlot = 10
 // address then falls back to the cursor's relay, which nobody judged: a
 // stand, 2026-11-18 — ten seats on the main relay, the alternate free, the
 // claim run out between the looks, an eleventh seat on the main relay.
-// 🚫 An address that is not the judged one is handed out only if the slot
+// An address that is not the judged one is handed out only if the slot
 // can seat the connection ON IT; otherwise the choice is made once more —
 // time only goes forward, so the second choice sees what the pick saw.
 // ok=false: a slot, and nothing to dial on it (the caller parks).
@@ -2721,7 +2721,7 @@ func (cp *credPool) mintTargetLocked(connIdx, ownSlot int) int {
 		// bench is read on the relay THIS connection would dial (the marks are
 		// the relay's): a slot free on a silent relay ahead of the cursor's is
 		// no use to it, and judged by that relay it was no target either (the
-		// stands, 2026-11-01). 🚫 Not "barred now": what a mint brought under a
+		// stands, 2026-11-01). Not "barred now": what a mint brought under a
 		// bar that stood already is the answer to that bar, and the next mint
 		// brings no better (mintMayHelpLocked).
 		for _, slot := range candidatesOrdered() {
@@ -2762,7 +2762,7 @@ func (e *poolParkError) Error() string { return e.msg }
 // as before — and, like a park, the slot-available channel that was CURRENT
 // under the pool's lock when the hand-out gave up.
 //
-// 🚫 The channel is not a courtesy: behind such a hand-out the pool's wake can
+// The channel is not a courtesy: behind such a hand-out the pool's wake can
 // be a millisecond away (another slot's mint pause or relay clock ran out
 // during the mint — wakeUnseatedAtNextEnd). A retry that asked the pool for a
 // channel AFTER the return got the NEXT one, missed that broadcast and slept
@@ -2783,7 +2783,7 @@ func isPoolRefusal(err error) bool {
 	return errors.As(err, &park) || errors.As(err, &mint)
 }
 
-// 🚨 A hand-out that ends with NO SEAT — whatever park ends it, or the mint's
+// A hand-out that ends with NO SEAT — whatever park ends it, or the mint's
 // own failure — arms the wake for the nearest end of a pending relay clock and
 // of a mint pause (wakeUnseatedAtNextEnd) — in ONE place, behind every return,
 // and measured from `asked`, the moment taken BEFORE the first readiness
@@ -2888,19 +2888,19 @@ func (cp *credPool) handOut(connIdx int, allowCaptchaBlock bool) (seatAddr strin
 	// and SHARE those once they land (woken via slotAvailableCh /
 	// broadcastSlotAvailable), instead of each grabbing its own empty reserve
 	// slot. Without this cap every racing conn fetches into a distinct empty
-	// slot → the whole pool is over-provisioned → many creds get allocated at a
-	// burst rate → VK 486 "Allocation Quota Reached" → a self-perpetuating
+	// slot -> the whole pool is over-provisioned -> many creds get allocated at a
+	// burst rate -> VK 486 "Allocation Quota Reached" -> a self-perpetuating
 	// saturation cascade that leaves the surplus conns permanently unable to
 	// connect (observed 2026-05-30/31 after a reset-creds + forced-legacy test:
-	// 30 conns cold-started empty → over-fetched 12 slots → stuck 20/20).
+	// 30 conns cold-started empty -> over-fetched 12 slots -> stuck 20/20).
 	//
 	// "provisioned" = creds we already hold (usable, any saturation state) +
 	// creds in flight (fetching). coldStartTarget ≈ ceil(NumConns/connsPerSlot),
-	// recovered from the pool size (size = ceil(NumConns*4/10) ⇒ ceil(size/4)).
+	// recovered from the pool size (size = ceil(NumConns*4/10) => ceil(size/4)).
 	// When provisioned already covers the target we have/will-have enough creds
 	// to host every conn at quota, so a conn that found no usable slot in
 	// Phase 1 parks: a slot opens up (a fetch completes, or a saturated slot's
-	// cooldown expires → broadcastSlotAvailable) and the conn shares it via the
+	// cooldown expires -> broadcastSlotAvailable) and the conn shares it via the
 	// normal Phase-1 acquire on retry. This aligns conn-driven fetches with the
 	// grower's existing cold-start target (growCredPool) — the grower still
 	// fills reserve slots beyond the target, but slowly + staggered.
@@ -2933,11 +2933,11 @@ func (cp *credPool) handOut(connIdx int, allowCaptchaBlock bool) (seatAddr strin
 		//
 		// The original burst case is untouched: there the slots are empty, so
 		// availableAt is zero and both predicates agree.
-		// 🚨 COUNT BY THE PREDICATE PHASE 1 HANDS OUT BY — and Phase 1 refuses
+		// COUNT BY THE PREDICATE PHASE 1 HANDS OUT BY — and Phase 1 refuses
 		// a VK-saturated slot (see pickAcquireSlotLocked's "skipping slot N
 		// (VK-saturated …)"), so a saturated slot is NOT ready. Build 204
 		// fixed the cooldown half of this rule; the saturation half bit on
-		// 2026-09-06 (build 360, an LTE→Wi-Fi switch): the path-change marking
+		// 2026-09-06 (build 360, an LTE->Wi-Fi switch): the path-change marking
 		// saturated the three in-use slots, this line counted them as "3
 		// ready ≥ 3 target — parking", Phase 1 skipped them, and thirty
 		// connections parked for 40 s (then 3 min 20 s on the next switch)
@@ -3173,7 +3173,7 @@ func (cp *credPool) get(connIdx int, allowCaptchaBlock bool) (string, *TURNCreds
 // to have expired server-side (~10 min lifetime) before reusing the
 // cred. See loadFromDisk's per-entry cooldown check.
 //
-// 🚨 A LEASE NAMES ITS CREDENTIAL, not only its slot (the field run of
+// A LEASE NAMES ITS CREDENTIAL, not only its slot (the field run of
 // 2026-09-18). The slot may have been refilled since the lease was taken —
 // the grower renews a credential ~30 min before it expires with up to ten
 // sessions still running on the old one (the relay keeps refreshing an
@@ -3187,7 +3187,7 @@ func (cp *credPool) get(connIdx int, allowCaptchaBlock bool) (string, *TURNCreds
 // still holds the leased username (holdsLocked, the rule noteAllocated applies
 // to the success mark).
 //
-// 🚨 And when the slot holds the SAME username issued again — cookie mode
+// And when the slot holds the SAME username issued again — cookie mode
 // after a Resume's invalidate() — the entry IS this lease's: it was published
 // with the record's count (outstandingLocked), so the old holders are still
 // seated on it and this release frees a seat that was really taken. By
@@ -3429,7 +3429,7 @@ func (cp *credPool) saturationSnapshot() (saturated, total int, longest time.Dur
 // Note vpn.wifi-lte-wifi.2.log (build 60) revealed the active>0 check
 // matters: during a path change, conns die and IMMEDIATELY re-acquire
 // the slot before active ever drops to 0. lastUsedAt may never have
-// been set since cred fetch (it's only updated on active 10→0
+// been set since cred fetch (it's only updated on active 10->0
 // transitions), so a check based purely on lastUsedAt picked
 // "ghost-likely" 3m for slots that genuinely had VK-side allocations
 // in flight from milliseconds-ago use.
@@ -3460,7 +3460,7 @@ func (cp *credPool) markSaturated(slot int, creds *TURNCreds, addr string) time.
 // heard before a new ask's acceptance it barred the lift, heard behind it it
 // put the lifted hold back.
 //
-// 🚫 Judged and handled under ONE hold of cp.mu. Judged in a critical section
+// Judged and handled under ONE hold of cp.mu. Judged in a critical section
 // of its own and handled in the next, a path change that came between the two
 // made the old 486 the NEW path's — written into the ask that change had just
 // made. Every access was under the mutex; nothing but the order was wrong.
@@ -3592,8 +3592,8 @@ func (cp *credPool) applySaturationLocked(slot int, relay string, cooldown time.
 // allocate attempt + retry burst.
 //
 // Why this helps: without this, after a path change we typically see
-// ~3 conns hit 486 in series on each in-use slot (slot 0 → 486 → mark,
-// slot 1 → 486 → mark, slot 2 → 486 → mark) over ~0.5-1 seconds before
+// ~3 conns hit 486 in series on each in-use slot (slot 0 -> 486 -> mark,
+// slot 1 -> 486 -> mark, slot 2 -> 486 -> mark) over ~0.5-1 seconds before
 // credPool routing realises which slots are dead. With pre-emptive
 // marking, conn 0 immediately sees slots 0/1/2 saturated and goes to
 // fresh reserve slots (3/4/5/...) — no 486 burst, no log spam, no
@@ -3608,7 +3608,7 @@ func (cp *credPool) applySaturationLocked(slot int, relay string, cooldown time.
 // deallocates leave through the interface that has just gone — they do not
 // reach the relay, and an allocation that was not given back holds its seat
 // until it expires (600 s). So lastUsedAt + 600 s predicts when such a slot
-// is safe to reuse. 🚫 Not because the relay ignores a deallocate: one that
+// is safe to reuse. Not because the relay ignores a deallocate: one that
 // REACHES it frees the seat — one second later (measured 2026-09-21,
 // seatcool.go; the 486s that build 69's wgForceReconnect test drew 0.4–0.8 s
 // behind its Refresh(0) were that second).
@@ -3633,15 +3633,15 @@ func (cp *credPool) MarkInUseSlotsForPathChange() {
 	// error killed the socket within ~ms of acquire, so no TURN
 	// allocate could have completed (round-trip ~50-200ms minimum,
 	// plus VK processing). Without this guard, MarkInUseSlotsForPathChange
-	// fires AFTER the conn-retry-loop has already done acquire→release
+	// fires AFTER the conn-retry-loop has already done acquire->release
 	// cycles on previously-active slots, marking them all active-recent
 	// even though no real VK quota was committed.
 	//
-	// Observed in vpn.wifi.1.log on 2026-05-11 09:05:51: WiFi→LTE
+	// Observed in vpn.wifi.1.log on 2026-05-11 09:05:51: WiFi->LTE
 	// transition fired 3 active-now markings (legitimate) PLUS 3
 	// active-recent markings on slots whose lastUsedAt was 0s ago
-	// (just-released by reconnect-cycle). Result: pool dropped 12→6
-	// fresh instead of expected 12→9. Build 76 fix.
+	// (just-released by reconnect-cycle). Result: pool dropped 12->6
+	// fresh instead of expected 12->9. Build 76 fix.
 	const minRealUseAge = 2 * time.Second
 
 	cp.mu.Lock()
@@ -3661,7 +3661,7 @@ func (cp *credPool) MarkInUseSlotsForPathChange() {
 	// the marking log itself was lost.
 	markedSlots := make([]int, 0, cp.size)
 	// live: sessions run on this pool's credentials right now — this event has
-	// something to protect and counts for cascade detection. 🚨 Read from the
+	// something to protect and counts for cascade detection. Read from the
 	// record of leases still out (credPool.holders), not from the entries: a
 	// slot the grower refilled under its sessions starts its `active` at the NEW
 	// identity's count, 0, and an entry-by-entry reading answered
@@ -3714,7 +3714,7 @@ func (cp *credPool) MarkInUseSlotsForPathChange() {
 			//   - nor a last use under two seconds old (below): that filter is
 			//     for acquire-and-fail cycles of a path already gone, and these
 			//     seats the relay ACCEPTED.
-			// 🚫 Only behind seats GIVEN: the same trouble reported twice, with
+			// Only behind seats GIVEN: the same trouble reported twice, with
 			// nothing allocated in between, leaves the hold as it stands — moved
 			// at every event, it would never run out.
 			again := given[cp.seatsKeyLocked(slot, e.creds.Username, relay)]
@@ -3730,7 +3730,7 @@ func (cp *credPool) MarkInUseSlotsForPathChange() {
 			// by safetyBuffer (~30s) and confusing the log. Trust the clock.
 			//
 			// Observed in vpn.wifi-lte-wifi.3.log on 2026-05-10 23:52: pool
-			// loaded from disk had slots 8/9/11 with lastUsedAt 36s ago →
+			// loaded from disk had slots 8/9/11 with lastUsedAt 36s ago ->
 			// pending until 23:58:25 (load-cooldown). Smart-pause at 23:52:21
 			// re-marked them saturated until 23:58:56 (~30s later than load-
 			// cooldown's natural expiry). No real harm but no real benefit
@@ -3744,9 +3744,9 @@ func (cp *credPool) MarkInUseSlotsForPathChange() {
 			}
 
 			// Smart-pause anchor selection:
-			//   active>0  → conns alive right now, refreshes every ~5m, so the
+			//   active>0  -> conns alive right now, refreshes every ~5m, so the
 			//               latest allocation expires no later than now + 600s.
-			//   active=0  → lastUsedAt is when the last seat on the relay was
+			//   active=0  -> lastUsedAt is when the last seat on the relay was
 			//               given back; VK still holds allocations for the
 			//               remainder of 600s after the last refresh, bounded
 			//               above by lastUsedAt + 600s.
@@ -3775,7 +3775,7 @@ func (cp *credPool) MarkInUseSlotsForPathChange() {
 				continue
 			}
 
-			// 🚫 Never shortened: behind seats given a LONGER mark may stand — a
+			// Never shortened: behind seats given a LONGER mark may stand — a
 			// real 486's cooldown — and it stays.
 			if now.Add(remaining).After(h.saturatedUntil) {
 				cp.applySaturationLocked(slot, relay, remaining, reason)
@@ -3827,7 +3827,7 @@ func (cp *credPool) MarkInUseSlotsForPathChange() {
 	// dual-event range — see the ARMING note on cascadeDetectionWindow. A
 	// first event on an idle pool (the tunnel's own start report; the first
 	// event after a long outage killed every session) records nothing, so the
-	// next real switch is judged on its own. 🚫 Not `len(markedSlots) > 0`: a
+	// next real switch is judged on its own. Not `len(markedSlots) > 0`: a
 	// start on a warm cache marks disk-loaded "active-recent" slots with
 	// active 0 and would arm exactly as before.
 	if live || cascade || dual {
@@ -3884,8 +3884,8 @@ func (cp *credPool) armPauseAcquireBroadcastLocked() {
 // and set pauseAcquireUntil = now + 500ms. By the time Event 2 fired
 // (162ms after Event 1) the pause was still alive. But the 500ms pause
 // expired before Event 3 (3.3s later), so 26 conns acquired fresh slots
-// 0/1/2 during the gap, then those allocations dropped/failed/got 486 →
-// pool-wide saturation cascade → 10-minute outage.
+// 0/1/2 during the gap, then those allocations dropped/failed/got 486 ->
+// pool-wide saturation cascade -> 10-minute outage.
 //
 // The proper fix isn't to call MarkInUseSlotsForPathChange on the .other
 // event — there are no NEW active slots to mark (the slots are the same
@@ -3918,7 +3918,7 @@ func (cp *credPool) ExtendPauseAcquireForTransition(d time.Duration) {
 // by the grower during cold start so it does not START a mint the conn-driven
 // fetches in get() have made redundant.
 //
-// 🚨 A FETCH THAT WAS STARTED IS ALWAYS KEPT (2026-09-07). Until then a second
+// A FETCH THAT WAS STARTED IS ALWAYS KEPT (2026-09-07). Until then a second
 // checkpoint sat after the fetch and DISCARDED the credential when the
 // conn-driven mints had reached the target during the grower's PoW window
 // (0256116, 2026-05-14: "systematically over-shoots cold-start by 1",
@@ -3932,7 +3932,7 @@ func (cp *credPool) ExtendPauseAcquireForTransition(d time.Duration) {
 // start, decided by a coin): a paid captcha solve and VK identity thrown
 // away, `maintenance fill skipped/failed` logged about a SUCCESS, and the
 // pool left at 3/12 for the 120–300 s maintenance interval (vpn.srtp.lte.2.log
-// 23:10:30 → slot 3 only at 23:13:56; the Wi-Fi phone kept its grower's cred
+// 23:10:30 -> slot 3 only at 23:13:56; the Wi-Fi phone kept its grower's cred
 // because it landed third). So after a cold start the pool may read 4/12
 // where it used to read 3/12 — in exactly that race, and maintenance goes on
 // from four.
@@ -4071,11 +4071,11 @@ func (cp *credPool) ownsLocked(slot int, gen uint64) bool {
 // not be kept, in which case the credential is dropped (one VK solve, nothing
 // else). The entry gets its own fresh stamp. Caller holds cp.mu.
 //
-// 🚨 TWO REFUSALS (user's review, 2026-09-08 — reproduced 3/3: after ten
+// TWO REFUSALS (user's review, 2026-09-08 — reproduced 3/3: after ten
 // leases on relay A the pool allowed an eleventh):
 //
 //  1. Cookie (VKAuth) mode: a slot IS a (call, relay) bucket — fetchFreshCreds
-//     → cookieCredForSlot(slot) returns the SAME credential for the same slot
+//     -> cookieCredForSlot(slot) returns the SAME credential for the same slot
 //     while its call's mint serves. After a reset the new fetch refills slot 0 with relay A's
 //     credential; the late fetch returns that very credential and, moved into
 //     the free slot 1 meant for relay B, would let the pool hand out ten more
@@ -4475,7 +4475,7 @@ func (cp *credPool) countAvailableLocked() int {
 
 // countWithUnexpiredCredsLocked assumes cp.mu is held. Counts slots whose
 //
-// ⚠️ NOT "usable" — this is the Stats UI's MIDDLE number, deliberately the
+// NOT "usable" — this is the Stats UI's MIDDLE number, deliberately the
 // weakest predicate of the three: it ignores both the per-relay cooldown and
 // saturation. Do not use it to decide whether a cred can be handed out; that is
 // isFreshLocked (countFreshLocked) or availableLocked (countAvailableLocked).
@@ -4520,7 +4520,7 @@ func (cp *credPool) countWithUnexpiredCredsLocked() int {
 
 // logFreshTransitionsLocked compares per-slot isFreshLocked against the
 // snapshot stored in freshLastTick from the previous runPeriodicSave
-// tick. For each slot that just transitioned fresh→not-fresh, emits a
+// tick. For each slot that just transitioned fresh->not-fresh, emits a
 // log line with the inferred reason. Then refreshes freshLastTick for
 // the next tick. Caller MUST hold cp.mu.
 //
@@ -4574,7 +4574,7 @@ func (cp *credPool) logFreshTransitionsLocked() {
 			}
 			log.Printf("credpool: slot %d transitioned out of fresh — %s", slot, reason)
 		} else if !wasFresh && nowFresh {
-			// Symmetric to the fresh→not-fresh branch: log when a slot
+			// Symmetric to the fresh->not-fresh branch: log when a slot
 			// silently becomes fresh. Most common cause: load-from-disk
 			// pending state elapsing (availableAt crossed). Also covers
 			// cases where seedSlot / background-fill produced a fresh
@@ -4691,21 +4691,21 @@ func extractCaptcha(resp map[string]interface{}) (sid, captchaURL string, captch
 // its own function so the rule can be TESTED — it is a silent property, and it
 // was silently wrong.
 //
-// 🚨 `showType` is only VK's answer when the attempt got far enough to be
+// `showType` is only VK's answer when the attempt got far enough to be
 // answered. On a page we could not PARSE, `htmlSettings` is never even
 // extracted, so the empty string is OUR zero value. Counting it accused VK of a
 // verdict it never gave, and skipped the third attempt on top.
 //
-// 🚨 AND THE FIRST FIX OF THIS WAS DEAD CODE: it keyed on `powErr == nil`, but
+// AND THE FIRST FIX OF THIS WAS DEAD CODE: it keyed on `powErr == nil`, but
 // EVERY non-success return of solveCaptchaPoW carries a non-nil error, so the
 // incrementing branch could never run — correct in isolation, unreachable in
 // situ, with a test passing on a state the program cannot produce.
 // *(User-caught, twice; hence an explicit stage flag rather than a proxy for
 // one.)*
 //
-//	!reached               → the attempt says NOTHING about VK's intent: hold
-//	reached, show ""       → VK answered, and answered "no challenge": count it
-//	show non-empty         → VK named a challenge: reset
+//	!reached               -> the attempt says NOTHING about VK's intent: hold
+//	reached, show ""       -> VK answered, and answered "no challenge": count it
+//	show non-empty         -> VK named a challenge: reset
 func nextEmptyShowHint(reached bool, showType string, consecutive int) int {
 	if showType != "" {
 		return 0

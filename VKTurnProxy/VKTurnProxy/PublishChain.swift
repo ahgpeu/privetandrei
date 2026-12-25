@@ -3,7 +3,7 @@
 // The Live Activity's publishes to ActivityKit, in the order they were
 // produced, with a wait that means something.
 //
-// 🚨 EVERY publish is a link — an update AND an end. The controller chained
+// EVERY publish is a link — an update AND an end. The controller chained
 // its updates so ActivityKit received them in order and so that awaiting the
 // newest link awaited every link behind it; its end() still ran in a Task of
 // its own, outside the chain. So `refreshNowAndWait()` returned while

@@ -55,7 +55,7 @@ func TestCsqttSleepWatchKnowsASleepLongerThanAnAllocationLives(t *testing.T) {
 		for s := 0.0; s <= 100; s += 5 {
 			w.look(at(s))
 		}
-		w.look(at(800)) // the gap 100 → 800: the sleep lies somewhere inside it
+		w.look(at(800)) // the gap 100 -> 800: the sleep lies somewhere inside it
 		if !w.outlived(at(50), at(805)) {
 			t.Fatal("the sleep was not held against an allocation made before it")
 		}

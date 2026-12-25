@@ -14,7 +14,7 @@ import (
 // Three follow-ups to the peer relay marks, each from a phone's run of
 // 2026-11-18 or from a review of that code.
 
-// ── A cleared mark is SAID ────────────────────────────────────────────────
+// A cleared mark is SAID
 //
 // peer-hs-marked counts the marks SET and never falls, and the clearing wrote
 // no line: a relay's return to use could only be read off its allocations.
@@ -80,7 +80,7 @@ func TestAPathChangeSaysThePeerMarksItClears(t *testing.T) {
 	}
 }
 
-// ── "Consecutive" short failures end at a session that came up ────────────
+// "Consecutive" short failures end at a session that came up
 //
 // A phone: a connection whose third set-up failure of the run came behind a
 // twelve-minute session slept 35 s — "3 consecutive short failures" — while
@@ -168,7 +168,7 @@ func TestASessionThatCameUpEndsTheRunOfShortFailures(t *testing.T) {
 	}
 }
 
-// ── The slot choice and the hand-out agree on the address ────────────────
+// The slot choice and the hand-out agree on the address
 //
 // A review's stand: every seat of the main relay taken, the alternate free
 // and reserved for a connection, the reserve's claim running out between the

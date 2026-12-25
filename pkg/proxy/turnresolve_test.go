@@ -37,7 +37,7 @@ func TestResolveTURNServersExpandsNamesToIPs(t *testing.T) {
 	if strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Fatalf("the list with a name: %v, want %v (the name's IPs in its place, the IP entry kept, duplicates dropped)", got, want)
 	}
-	// Not pre-resolved: a bounded lookup; it fails → the name stays (the dial
+	// Not pre-resolved: a bounded lookup; it fails -> the name stays (the dial
 	// resolves it later, and no name is published as the tunnel's address).
 	old := lookupTURNHost
 	t.Cleanup(func() { lookupTURNHost = old })
@@ -180,8 +180,8 @@ func TestTheOverrideIsReResolvedWhenItsRelaysAreExhausted(t *testing.T) {
 	if err != nil || addr != "203.0.113.41:19302" {
 		t.Fatalf("the first hand-out: %q %v", addr, err)
 	}
-	// DNS moves the name; the old relay goes silent with evidence → marked →
-	// every relay of the list marked → the list is resolved again.
+	// DNS moves the name; the old relay goes silent with evidence -> marked ->
+	// every relay of the list marked -> the list is resolved again.
 	answer.Store("203.0.113.42")
 	cp.Release(slot, creds, "")
 	cp.cp.health.answered("", time.Time{})

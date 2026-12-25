@@ -108,7 +108,7 @@ func TestParseInnerReadsTheHeadersItCountsBy(t *testing.T) {
 		t.Fatalf("an IPv4 SYN: %+v ok=%v", pk, ok)
 	}
 	if string(pk.src[:4]) != string(innerPhone4) || string(pk.dst[:4]) != string(innerFar4) {
-		t.Fatalf("an IPv4 packet's addresses: %v → %v", pk.src, pk.dst)
+		t.Fatalf("an IPv4 packet's addresses: %v -> %v", pk.src, pk.dst)
 	}
 	// IPv4 options move the transport header.
 	opt := ip4(protoTCP, innerPhone4, innerFar4, nil)
@@ -270,7 +270,7 @@ func TestOtherUDPFlowsSentHeardAndNeverAnswered(t *testing.T) {
 	}
 }
 
-// 🚨 The ordinary life of a flow: it opens, exchanges, and ENDS with a packet of
+// The ordinary life of a flow: it opens, exchanges, and ENDS with a packet of
 // the phone's that nobody answers (an acknowledgement, a close). That is not a
 // flow nobody answered — on a phone it was seven of ten flows of a healthy run.
 func TestAFlowThatHeardAnAnswerIsNeverSaidUnanswered(t *testing.T) {
@@ -314,7 +314,7 @@ func TestAFlowThatHeardAnAnswerIsNeverSaidUnanswered(t *testing.T) {
 	}
 }
 
-// 🚨 Whom the silent connections were asked of — as counts: one dead host and a
+// Whom the silent connections were asked of — as counts: one dead host and a
 // deaf path read the same in «N silent» and apart here.
 func TestSilentConnectionsAreSplitByHostFamilyAndPortClass(t *testing.T) {
 	tr := newInnerTraffic()
@@ -376,7 +376,7 @@ func TestTheLineByteForByte(t *testing.T) {
 	if got != want {
 		t.Fatalf("the line\n got %q\nwant %q", got, want)
 	}
-	// 🚨 Counts only: no address and no port of a packet may reach the line.
+	// Counts only: no address and no port of a packet may reach the line.
 	for _, leak := range []string{"203.0.113", "10.0.0.2", "2001:", "50000", "40000", "41000", "4000001", "7000001", "120", "700"} {
 		if strings.Contains(got, leak) {
 			t.Fatalf("the line carries %q — it must say counts only: %q", leak, got)
@@ -602,7 +602,7 @@ func TestTheRunnerListensInStepsAndSaysTheLine(t *testing.T) {
 	}
 }
 
-// ── the connections past their handshake ──────────────────────────────────
+// the connections past their handshake
 
 // tcpData: a segment with a sequence number and `n` bytes of payload.
 func tcpData(sport, dport uint16, flags byte, seq uint32, n int) []byte {
@@ -702,7 +702,7 @@ func TestParseInnerMeasuresATCPSegmentsPayloadByTheHeaders(t *testing.T) {
 	}
 }
 
-// 🚨 The ordinary life of a connection — it opens, asks, is answered, idles, is
+// The ordinary life of a connection — it opens, asks, is answered, idles, is
 // kept alive, closes; it only downloads; it is dropped by either side — must
 // read «0 stalled» and «0 re-sent» in every line.
 func TestAnEstablishedConnectionsOrdinaryLifeIsNeverStalled(t *testing.T) {
@@ -827,7 +827,7 @@ func TestDataSentIntoSilenceOnAnEstablishedConnectionIsStalledOnce(t *testing.T)
 	estSays(t, tr, "the last data with a FIN, never acknowledged", "1 sent data, 0 heard (0 with data), 1 stalled 10s+ (1 https / 0 http / 0 other), 0 segment(s) re-sent")
 }
 
-// 🚨 A wait that lasted its ten seconds is a stall wherever the lines fall: one
+// A wait that lasted its ten seconds is a stall wherever the lines fall: one
 // that ends BETWEEN two lines — answered late, or given up by the phone — is
 // counted in the line that follows, not lost.
 func TestAStallThatEndsBetweenTwoLinesIsStillCounted(t *testing.T) {
@@ -879,7 +879,7 @@ func TestAStallThatEndsBetweenTwoLinesIsStillCounted(t *testing.T) {
 	estSays(t, tr, "then given up", "0 sent data, 0 heard (0 with data), 0 stalled 10s+, 0 segment(s) re-sent")
 }
 
-// 🚨 Of what port class the stalled connections are is said beside their count
+// Of what port class the stalled connections are is said beside their count
 // — 443, 80, anything else — as the silent connections' split says it: counts,
 // never a port. A stall and its class are counted by one line of code, at a
 // line and where a wait ends between two, so the classes add up to the stalls;
@@ -1096,7 +1096,7 @@ func TestEstablishedConnectionsAreBoundedAndForgotten(t *testing.T) {
 	}
 }
 
-// ── an ask whose wait ends between two lines ──────────────────────────────
+// an ask whose wait ends between two lines
 
 // tcpPart / dnsPart: what a line says of the connections asked and of the questions.
 func tcpPart(line string) string {
@@ -1114,7 +1114,7 @@ func dnsPart(line string) string {
 	return line[i+len("; dns: ") : j]
 }
 
-// 🚨 An ask that waited its ten seconds is silent wherever the lines fall: one
+// An ask that waited its ten seconds is silent wherever the lines fall: one
 // answered — or refused — BETWEEN two lines is counted silent in the line that
 // follows, and its answer late; it is not read as an ordinary answer.
 func TestAnAskAnsweredBetweenTwoLinesIsStillSilentAndLate(t *testing.T) {

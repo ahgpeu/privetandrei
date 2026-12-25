@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The in-app speed test.
 ///
-/// 🚨 Every `@AppStorage` key below is declared HERE and nowhere else. An unused
+/// Every `@AppStorage` key below is declared HERE and nowhere else. An unused
 /// `@AppStorage` is still SUBSCRIBED, so declaring one in ContentView — which
 /// hosts the NavigationView — makes any write to it tear down whatever is
 /// pushed. That is the build-177/195 pop trap; the check is
@@ -10,7 +10,7 @@ import SwiftUI
 struct SpeedTestView: View {
     let tunnel: TunnelManager
 
-    /// 🚨 ObservedObject, not StateObject: the runner outlives this screen on
+    /// ObservedObject, not StateObject: the runner outlives this screen on
     /// purpose. See SpeedTestRunner.
     @ObservedObject private var runner = SpeedTestRunner.shared
 
@@ -92,7 +92,7 @@ struct SpeedTestView: View {
         } header: {
             Text("Test")
         } footer: {
-            // 🚨 BOTH HALVES OF THIS USED TO BE FALSE.
+            // BOTH HALVES OF THIS USED TO BE FALSE.
             //   - "the engine stops early" is not true in Research mode, whose
             //     toggle is eleven lines above: two adjacent controls contradicting
             //     each other on screen. The sentence is now conditional.

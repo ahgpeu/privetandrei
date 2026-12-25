@@ -297,7 +297,7 @@ func TestTheTURNOverrideListIsTheApps(t *testing.T) {
 		s, _ := selectServer(b.servers(), "")
 		st := buildSettings(b, s)
 		if got := strings.Join(st.TurnServers, ","); got != want {
-			t.Errorf("turnServerOverride %q → TurnServers %q, want %q", in, got, want)
+			t.Errorf("turnServerOverride %q -> TurnServers %q, want %q", in, got, want)
 		}
 	}
 }

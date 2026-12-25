@@ -293,7 +293,7 @@ func (a *csqtt25Client) StatsLine(tunIn, tunOut int64) string {
 // streams wrote and heard since the line before, the longest stretch without
 // one, and how many stretches of csqtt25.QuietFloor and more there were — what
 // a phone's radio and its sleep see of an idle tunnel, which the counters do
-// not say. 🚨 It TAKES the measure (csqtt25.Client.WireQuiet): the next line's
+// not say. It TAKES the measure (csqtt25.Client.WireQuiet): the next line's
 // stretch begins here, so it has one caller — the once-a-minute tick
 // (csqttWireLine) — and is never part of the counters' line, which a path
 // event and the stop print too.

@@ -7,7 +7,7 @@
 // number, so every per-handle call in PacketTunnelProvider goes through here
 // and a csqtt handle can never reach a wg* function or the other way round.
 //
-// 🚨 The provider must not call a wg*(handle) / csqtt*(handle) export
+// The provider must not call a wg*(handle) / csqtt*(handle) export
 // directly; swiftcheck counts them. Process-global calls (wgSetLogFilePath,
 // wgSetVKCookieAuth, wgSetUplinkPace, wgGetAuthError, …) take no handle and
 // stay where they are.

@@ -808,7 +808,7 @@ func TestA486FromBeforeThePathChangeChangesNothing(t *testing.T) {
 			t.Fatalf("the old network's 486 benched for %s", cd)
 		}
 		if got := counted(); got != refusals+1 {
-			t.Fatalf("the old network's 486 is not counted (%d → %d)", refusals, got)
+			t.Fatalf("the old network's 486 is not counted (%d -> %d)", refusals, got)
 		}
 		if st := askOf(cp, addr); st.next != 0 || st.outUntil.IsZero() || !st.refused.IsZero() {
 			t.Fatalf("the old network's 486 changed the ask's state: %+v", st)
@@ -1120,11 +1120,11 @@ func TestAPathEventWithNothingGivenSinceLeavesTheHoldAsItStands(t *testing.T) {
 	cp.MarkInUseSlotsForPathChange()
 	after := askOf(cp, addr)
 	if !after.event.Equal(before.event) || after.next != before.next {
-		t.Fatalf("a path event with nothing given since moved the ask's state: event %v → %v, point %d → %d",
+		t.Fatalf("a path event with nothing given since moved the ask's state: event %v -> %v, point %d -> %d",
 			before.event.Format("05.000"), after.event.Format("05.000"), before.next, after.next)
 	}
 	if left := markLeft(cp, slot, addr); left > leftBefore+time.Second {
-		t.Fatalf("a path event with nothing given since extended the hold: %v → %v", leftBefore.Round(time.Second), left.Round(time.Second))
+		t.Fatalf("a path event with nothing given since extended the hold: %v -> %v", leftBefore.Round(time.Second), left.Round(time.Second))
 	}
 	cp.release(slot, creds, addr)
 }

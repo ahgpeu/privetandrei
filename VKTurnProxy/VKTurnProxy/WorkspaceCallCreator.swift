@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The ONE creation of a VK WorkSpace call the app can have under way.
 ///
-/// 🚨 Why this is not state of the settings screen: the creation is a task
+/// Why this is not state of the settings screen: the creation is a task
 /// that goes on after the screen is left, and a screen opened again is a NEW
 /// view with new state — its control was free while the first creation was
 /// still running, a second press made a second call, and whichever finished

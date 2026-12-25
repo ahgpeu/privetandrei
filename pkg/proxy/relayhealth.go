@@ -20,7 +20,7 @@ package proxy
 //     candidate, nothing is marked. When an answer comes later, every address
 //     left unanswered on this path since the previous answer is marked then.
 //     An attempt begun before the relay's OWN last answer is no verdict on it.
-//     🚨 The evidence is SOMEONE ELSE's answer — another relay's or VK's —
+//     The evidence is SOMEONE ELSE's answer — another relay's or VK's —
 //     never the accused relay's own (the overnight run of 2026-11-03: at the
 //     tunnel's start one connection's dial failed at once with ENETUNREACH,
 //     the routes still settling, and the own relay's answer to a neighbour 94
@@ -31,11 +31,11 @@ package proxy
 //     answers. A route errno stays «no answer» (a null route for one relay
 //     reads so on the stand, 2026-10-19) — what tells the local transient
 //     from the network's verdict is the relay's own answers around it.
-//   - 🆕 2026-11-08 (the user's run, Nov 8 §620): a failure has a KIND. A
+//   - 2026-11-08 (the user's run, Nov 8 §620): a failure has a KIND. A
 //     SILENT one (a timeout — nobody answered during the attempt's window)
 //     is judged only by an answer to an attempt IN FLIGHT BESIDE IT: begun
 //     before the silent attempt gave up, answered at or after it began. At
-//     a Wi-Fi → LTE switch the new path passed nothing for ≈18 s: every
+//     a Wi-Fi -> LTE switch the new path passed nothing for ≈18 s: every
 //     attempt on the own relay timed out, VK's first answer went to an
 //     attempt begun after those had given up — and marked the own relay,
 //     which never failed; the two attempts had not shared a moment of the
@@ -274,7 +274,7 @@ func (h *relayHealth) answered(addr string, start time.Time) {
 		// A SILENT streak is marked only by an answer to an attempt that was
 		// in flight beside it: begun before the streak's latest attempt gave
 		// up (an answer without a start — zero — can show no overlap). The
-		// user's run of 2026-11-08, Nov 8 §620: at a Wi-Fi → LTE switch the
+		// user's run of 2026-11-08, Nov 8 §620: at a Wi-Fi -> LTE switch the
 		// new path passed nothing for ≈18 s; every attempt on the own relay
 		// timed out, and the first VK answer — to an attempt begun after
 		// those had given up — marked the own relay, which never failed.
@@ -467,7 +467,7 @@ func (h *relayHealth) settleRunOutClaim(r *relayRecord) {
 // hasCandidate: an untried candidate, or a marked one due for a re-try. A
 // credential whose EVERY candidate went unanswered since the last answer has
 // none — it is not ready, and the pool mints (VK's answer is the evidence
-// that marks the silent relays; the fresh credential may name others). 🚫
+// that marks the silent relays; the fresh credential may name others).
 // Not «alive»: a dead cached relay with no alternative and no evidence would
 // otherwise be dialled until the credential expired (ams-int, 2026-10-19 —
 // the cache held one address).
@@ -566,8 +566,8 @@ func isRelayUnanswered(err error) bool {
 // (a host, a port, either may be empty) rewritten into each VK address.
 type turnOverride struct {
 	servers    []string       // the list as the pool dials it: IPs (ResolveTURNServers), the quota fields split off (setServers)
-	quotas     map[string]int // address → its configured quota (parseTURNEntry); absent = VK's ten
-	paces      map[string]int // address → its configured pace in KiB/s (parseTURNEntry); 0 = no pacer; absent = the default of each direction
+	quotas     map[string]int // address -> its configured quota (parseTURNEntry); absent = VK's ten
+	paces      map[string]int // address -> its configured pace in KiB/s (parseTURNEntry); 0 = no pacer; absent = the default of each direction
 	raw        []string       // the list as configured — names and the quota and pace fields included — for a later resolution (reresolveOverride)
 	host, port string
 }
@@ -689,7 +689,7 @@ func (o turnOverride) candidatesFor(creds *TURNCreds) []string {
 // the app's toggle (uplinkpace.go), and the client declares it to the server
 // for the downlink behind the hello (groupPaceMagic) in place of the server's
 // -downlink-pace. 0 = no pacer: the user's own relay has no per-allocation
-// policer, and the pacers are its cost alone (Nov 4 §562: 72 → 224 on the
+// policer, and the pacers are its cost alone (Nov 4 §562: 72 -> 224 on the
 // uplink). Absent = each direction's default. The pace rides on the quota
 // field, never without it: both are the relay's own properties, and the
 // relay without a quota is the one with no policer.

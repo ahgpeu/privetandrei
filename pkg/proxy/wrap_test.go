@@ -9,7 +9,7 @@ import (
 )
 
 // TestWrapConnRoundTrip verifies wrapInto+unwrapPacket end-to-end in
-// both directions (client→server and server→client) with the same key.
+// both directions (client->server and server->client) with the same key.
 func TestWrapConnRoundTrip(t *testing.T) {
 	key := bytes.Repeat([]byte{0x42}, wrapKeyLen)
 	payload := []byte("dtls record bytes")
@@ -53,7 +53,7 @@ func TestWrapConnRoundTrip(t *testing.T) {
 		t.Fatalf("round trip mismatch: got %q want %q", dst[:m], payload)
 	}
 
-	// Server → Client direction must also work with the same key.
+	// Server -> Client direction must also work with the same key.
 	wire2 := make([]byte, wrapMaxWire(len(payload)))
 	n2, err := server.wrapInto(wire2, payload)
 	if err != nil {
@@ -64,7 +64,7 @@ func TestWrapConnRoundTrip(t *testing.T) {
 		t.Fatalf("client unwrapPacket: %v", err)
 	}
 	if !bytes.Equal(dst[:m2], payload) {
-		t.Fatalf("server→client round trip mismatch")
+		t.Fatalf("server->client round trip mismatch")
 	}
 }
 
@@ -97,7 +97,7 @@ func TestWrapRTPHeaderProgression(t *testing.T) {
 	seq1 := binary.BigEndian.Uint16(wire1[2:4])
 	seq2 := binary.BigEndian.Uint16(wire2[2:4])
 	if seq2 != seq1+1 {
-		t.Fatalf("seq did not increment: %d → %d", seq1, seq2)
+		t.Fatalf("seq did not increment: %d -> %d", seq1, seq2)
 	}
 
 	ts1 := binary.BigEndian.Uint32(wire1[4:8])

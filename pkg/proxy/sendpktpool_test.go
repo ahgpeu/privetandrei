@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// 🚨 WHY THESE TESTS MEASURE BYTES AND NOT ADDRESSES.
+// WHY THESE TESTS MEASURE BYTES AND NOT ADDRESSES.
 //
 // The first version asserted that a buffer came back from the pool by comparing
 // backing-array addresses, behind a precondition that Put-then-Get returns the
@@ -19,7 +19,7 @@ import (
 // every GC and an object may be taken by any P. Under `-race -count=20` all
 // three tests — and the precondition itself — failed on CORRECT production code.
 //
-// 🎯 The precondition existed to prevent a VACUOUS PASS, and it did exactly
+// The precondition existed to prevent a VACUOUS PASS, and it did exactly
 // that. The mistake was depending on the property at all: trading a test that
 // can pass wrongly for one that can FAIL wrongly is not an improvement, because
 // a suite that reddens on correct code is one people learn to re-run until it
@@ -142,7 +142,7 @@ func TestTheBufferIsRecycledWhenItNeverEnqueues(t *testing.T) {
 // TestExactlyTwoPutSitesExist is the guard the ownership contract needs, and it
 // is static because the failure it prevents cannot be reached from a test.
 //
-// 🚨 A third Put is not a leak — it is a DOUBLE FREE of a live buffer. The
+// A third Put is not a leak — it is a DOUBLE FREE of a live buffer. The
 // tempting edit is "the write-error branch leaks, add a Put there": it does not
 // leak (the defer covers it), and adding one hands ONE backing array to two of
 // ~30 writer goroutines, which then copy different WireGuard records into it
@@ -191,7 +191,7 @@ func TestExactlyTwoPutSitesExist(t *testing.T) {
 		t.Error("writepacket.go takes from the pool — it must only ever RETURN")
 	}
 
-	// 🚨 THE RELEASE MUST BE A `defer`, AND THIS IS THE CORRUPTION DIRECTION.
+	// THE RELEASE MUST BE A `defer`, AND THIS IS THE CORRUPTION DIRECTION.
 	// Counting the site says nothing about WHEN it runs: `sendPktPoolPut(item.buf)`
 	// immediately before `write(item.buf, now)` keeps the count at one, recycles
 	// the buffer exactly once, and passes every byte-based test above — while
@@ -205,7 +205,7 @@ func TestExactlyTwoPutSitesExist(t *testing.T) {
 			"buffer, which is the one ordering that corrupts rather than leaks")
 	}
 
-	// 🚨 …AND THE CLAIM IS ABOUT THE WHOLE PACKAGE, so the scan must be too. The
+	// …AND THE CLAIM IS ABOUT THE WHOLE PACKAGE, so the scan must be too. The
 	// pool's own comment says "exactly two Put sites in the tree"; counting only
 	// two files would miss `sendPktPoolPut` added to uplinkpace.go or synth.go,
 	// and misses `sendPktPool.Put(` — bypassing the helper — anywhere at all.
@@ -249,8 +249,8 @@ func expectedDirectPuts(file string) int {
 }
 
 // BenchmarkSendPacketThroughWritePacket prices the hand-off the pool exists for:
-// SendPacket → sendCh → writePacket, with the buffer coming back. Run with
-// -benchmem; against `make([]byte, len(data))` this is 1408 B/op → 24 B/op.
+// SendPacket -> sendCh -> writePacket, with the buffer coming back. Run with
+// -benchmem; against `make([]byte, len(data))` this is 1408 B/op -> 24 B/op.
 func BenchmarkSendPacketThroughWritePacket(b *testing.B) {
 	p := newWriterProxy(1024, 1)
 	data := make([]byte, 1312)

@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// 🚨 A path change does not wait for a set-up begun on the path that is gone.
+// A path change does not wait for a set-up begun on the path that is gone.
 // A worker that stands in its DIAL when the path changes again — a relay that
 // will not answer there — is ended at once and dials anew; and that is an
 // ended dial, not a failed one: no failure wait stands in front of the next.
@@ -41,7 +41,7 @@ func TestAPathChangeEndsADialUnderWayAtOnce(t *testing.T) {
 	}
 }
 
-// 🚨 The same of a worker in its HANDSHAKE: it is ended at once — not left to
+// The same of a worker in its HANDSHAKE: it is ended at once — not left to
 // run to its bound — and an ended handshake is not a failed one: it does not
 // fall back to the password's keys on a socket of the path that is gone.
 func TestAPathChangeEndsAHandshakeUnderWayAtOnce(t *testing.T) {
@@ -124,7 +124,7 @@ func TestAnEndedDialDoesNotLengthenTheNextFailuresWait(t *testing.T) {
 	eventually(t, "both streams ready again", func() bool { return c.Stats().Ready == 2 })
 }
 
-// 🚨 Ending a set-up gives its socket back THEN. A handshake stands on a
+// Ending a set-up gives its socket back THEN. A handshake stands on a
 // socket the dial has already returned, and its write can be parked in it —
 // through a relay the first write asks for a permission of its own and waits
 // for the answer. Nothing but the socket's close ends such a write (the DTLS

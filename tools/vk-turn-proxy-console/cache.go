@@ -40,7 +40,7 @@ func relayHostsFromCache(path string) []string {
 	return hosts
 }
 
-// 🚫 The console never writes this file. A slot the previous run used in its
+// The console never writes this file. A slot the previous run used in its
 // last ten minutes loads as PENDING — the pool's own rule, the app's: the
 // relay may still hold its allocations — and the restart takes the slots that
 // are ready, mints into the empty ones, or waits. (For a day the console

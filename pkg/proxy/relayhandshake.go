@@ -155,7 +155,7 @@ func (cp *credPool) planPeerProbeLocked(connIdx int, relay string) {
 // whose next ask is due and has none out. nil: no such ask. A relay marked
 // unreachable is asked nothing by askOnLocked's own rule.
 //
-// 🚫 Without it a start that is ALONE could not get off a relay that never
+// Without it a start that is ALONE could not get off a relay that never
 // carries the handshake (a field log, 2026-12-18; cookie mode, one call): the
 // relay everything had run on stood under the file's stamp of the stop, the
 // dead one — not used lately — was the only relay free, so conn 0 was SEATED
@@ -198,7 +198,7 @@ func (cp *credPool) peerProbeReservedLocked(connIdx int) bool {
 // (Proxy.startConnections). That attempt's hand-out may ask the probe's
 // alternate between two of the ask's points (handOutPeerProbeAskLocked).
 //
-// 🚫 Without it the wait's asks at the pool's points cost more than they
+// Without it the wait's asks at the pool's points cost more than they
 // bought: an ask taken at a point leaves the next scheduled attempt with none
 // due, so that attempt went to the relay that had just failed — fifteen
 // seconds in which the next point passed. Measured over 216 restarts with the
@@ -316,7 +316,7 @@ func (cp *credPool) claimPeerProbeLocked(connIdx, slot int, relay string) {
 // are as they were. Whether the relay carries the handshake was never tried,
 // and WHEN it may be asked again is the ask's own schedule (pathask.go).
 //
-// 🚫 Without it one such 486 — the relay everything had run on not having let
+// Without it one such 486 — the relay everything had run on not having let
 // the old seats go at the bootstrap's second attempt, which a restart within
 // half a minute of a stop meets — cost the alternate the probe's whole minute
 // on top of the ask's own wait: the relay that cannot reach the peer was

@@ -147,7 +147,7 @@ func runTunnel(ctx context.Context, o tunnelOptions) int {
 	dev.Store(t)
 	say("tun: %s up, mtu %d, %d route(s) through it", t.name, o.mtu, len(o.routes))
 
-	// TUN → the server.
+	// TUN -> the server.
 	readErr := make(chan error, 1)
 	var noStream atomic.Int64
 	go func() {

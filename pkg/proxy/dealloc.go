@@ -34,7 +34,7 @@ package proxy
 //
 // Bounded: on a dead path nothing answers and a stop must not hang — after
 // deallocConfirmBudget the pending transaction is closed and the teardown goes
-// on as it always did; what that leaves behind is said in the log. 🚫 Never
+// on as it always did; what that leaves behind is said in the log. Never
 // over TCP: nothing is gained there, and a stuck write is what the teardown's
 // write budget exists for.
 

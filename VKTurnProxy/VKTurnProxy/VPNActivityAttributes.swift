@@ -57,17 +57,17 @@ struct VPNActivityAttributes: ActivityAttributes {
         var status: VPNActivityStatus
         /// Name of the server the RUNNING SESSION was started with — NOT
         /// `ServerStore.activeServer`, which is what the next connect will use.
-        /// 🚨 EMPTY means NAME NOTHING: it is what the publisher sends when it
+        /// EMPTY means NAME NOTHING: it is what the publisher sends when it
         /// has attached to a tunnel whose profile carries no identity, and
         /// falling back to the selection there is precisely the false claim this
-        /// contract exists to prevent. → SessionServer.swift.
+        /// contract exists to prevent. -> SessionServer.swift.
         var serverName: String
         /// When the tunnel reached .connected, or nil when it isn't up. The
         /// view renders a live timer from this, so the clock keeps running even
         /// while the app is suspended and cannot update anything.
         var connectedSince: Date?
 
-        // ── stage 2 (GitHub #64): the two-mode server picker ──────────────
+        // stage 2 (GitHub #64): the two-mode server picker
         // A Live Activity has no Menu, Picker, List, scrolling or gestures —
         // Button and Toggle are the entire palette. "Choose one of N servers"
         // is therefore done by re-rendering the SAME activity as a page of
@@ -83,7 +83,7 @@ struct VPNActivityAttributes: ActivityAttributes {
         /// during the seconds before the status catches up.
         var busyServerId: String?
 
-        // ── build 208: the compact island's clock is opt-in ────────────────
+        // build 208: the compact island's clock is opt-in
         /// Show the session clock in the COLLAPSED Dynamic Island (Settings ›
         /// Advanced). It has to travel here rather than be read by the widget
         /// itself: the widget is a separate process and, by design, shares no
@@ -100,20 +100,20 @@ struct VPNActivityAttributes: ActivityAttributes {
         /// AppSettings, and the same trap that once wiped ServerProfile.
         var compactClock: Bool?
 
-        // ── build 326: DIRECT from the card ───────────────────────────────
+        // build 326: DIRECT from the card
         /// Whether traffic is currently routed AROUND the tunnel (Settings ›
         /// Advanced › "send traffic around the tunnel"). The card both shows it
         /// and offers to flip it, which is the whole point: stepping around the
         /// VPN for one site and back should not require the app, Settings and
         /// two more taps.
         ///
-        /// 🚨 **Optional for the same reason as `compactClock`**, and it is not
+        /// **Optional for the same reason as `compactClock`**, and it is not
         /// a formality: an activity started by an older build was encoded
         /// without this key, and after an app update the NEW widget decodes that
         /// OLD payload. A non-Optional `Bool` throws `.keyNotFound` there and
         /// breaks a card nobody can refresh until the app next runs.
         ///
-        /// ⚠️ `nil` means "published before this existed" and renders as
+        /// `nil` means "published before this existed" and renders as
         /// tunnelled — which is the safe reading: it never claims the kill
         /// switch is off when it might not be.
         var direct: Bool?

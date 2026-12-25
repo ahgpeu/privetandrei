@@ -1286,7 +1286,7 @@ func TestARequestThatFailsAheadEndsTheMint(t *testing.T) {
 
 // What a mint leaves its slot with, over every small world: calls that answer at once or
 // late, fail, hang, or name relays already known; relays held by other slots or to be
-// avoided; a call known already; any time left. 🚫 A slot is never turned away with a
+// avoided; a call known already; any time left. A slot is never turned away with a
 // free relay known that comes with a credential of the pool's; and it is turned away as
 // FAILED only for a request of its own that failed, or with every call asked for.
 func TestWhatAMintLeavesItsSlotWith(t *testing.T) {
@@ -1429,7 +1429,7 @@ func TestWhatAMintLeavesItsSlotWith(t *testing.T) {
 								}
 								// …nor while a call would have named one in the time there was — the
 								// other call answering at once, or not to be asked, or failing BEHIND it.
-								// (🚫 Not: a call that fails AHEAD of this one — the first to be
+								// (Not: a call that fails AHEAD of this one — the first to be
 								// discovered, or the slot's own, due for a renewal. That ends the mint,
 								// and the next call is the next attempt's: a choice on record.)
 								for i, a := range []answer{one, two} {
@@ -1461,7 +1461,7 @@ func TestWhatAMintLeavesItsSlotWith(t *testing.T) {
 								} else if took > left-cookieLeastTime && again(slot, held, avoid) {
 									// A mint that failed is one the next worker cannot do better than: tried
 									// again AT ONCE with all its time — the call that has just failed is
-									// kept from it by its floor — it must not be seated. 🚫 Where the time
+									// kept from it by its floor — it must not be seated. Where the time
 									// ran out it never is: such a mint is late.
 									t.Fatal("failed for want of time, and the next worker is seated at once: ", what)
 								} else if !ownFailed && (known == 0 && !asked["one"] || !asked["two"]) {

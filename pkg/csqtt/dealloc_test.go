@@ -195,7 +195,7 @@ func TestTheCloseAsksTheRelayBeforeItClosesTheAllocation(t *testing.T) {
 	}
 }
 
-// ─── the real stack ────────────────────────────────────────────────────────
+// the real stack
 
 // loopbackTURNUDP is loopbackTURN over UDP: a pion TURN server that knows
 // u / pw, and its allocation count.

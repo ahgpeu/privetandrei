@@ -11,14 +11,14 @@ import (
 // A PER-ALLOCATION TOKEN BUCKET ON THE UPLINK — the client pacer, now a
 // PRODUCTION setting (Settings › Advanced), DEFAULT OFF.
 //
-// 🚨 THE DIAGNOSTIC SCAFFOLDING IS DELIBERATELY NOT HERE. On `flow-local-path`
+// THE DIAGNOSTIC SCAFFOLDING IS DELIBERATELY NOT HERE. On `flow-local-path`
 // this bucket carried a `groupBOnly` selector so the pool split could keep an
 // unpaced control group inside one run. Production has no split, no synthetic
 // and no control group: every writer is paced or none is. The selector was
 // dropped rather than defaulted, because a flag whose only correct production
 // value is `false` is a flag that will one day be `true`.
 //
-// 🚨 READ THIS BEFORE TOUCHING IT: THE CLIENT PACER WAS REFUTED FOUR TIMES.
+// READ THIS BEFORE TOUCHING IT: THE CLIENT PACER WAS REFUTED FOUR TIMES.
 // Every one of those refutations rested on the same premise — *"the client
 // policer never fires; we sit at 21-30% of the allowance and 99.98% is
 // delivered"* — and on the belief that what pacing would treat was reordering
@@ -32,25 +32,25 @@ import (
 //     on its own — while the neighbour, ALONE on its own group with nothing
 //     beside it, loses 0.82-0.91% at a mean of 60% of the knee.
 //
-// ⇒ **The thing this treats is now named and measured**: allocation-local drops
+// => **The thing this treats is now named and measured**: allocation-local drops
 // that arrive as CONSECUTIVE BLOCKS of 14-21 packets (20-28 KB cut in one go),
 // on every allocation the burster touches and only those, at a mean well under
 // the knee. That is a bucket running dry, and a bucket is what answers it.
 // *(User's decision, 2026-08-16, on the strength of that run.)*
 //
-// 🎯 THE SHAPE IS THE SERVER'S, DELIBERATELY. `server/pacer.go` has run this
+// THE SHAPE IS THE SERVER'S, DELIBERATELY. `server/pacer.go` has run this
 // design in production on the downlink for weeks: at 247 KiB/s delivery is
 // 100.00%, byte-exact per connection, while at 260 it falls to 97.96% and
 // throughput drops 9.4%. Same token bucket, same counted-bytes unit, same
 // pre-dequeue reservation. Porting it rather than inventing one means the one
 // unknown in the experiment is whether the UPLINK behaves like the downlink.
 //
-// ✅ WHAT THE RUNS SETTLED, AND WHY THIS SHIPS AS A SETTING RATHER THAN A
+// WHAT THE RUNS SETTLED, AND WHY THIS SHIPS AS A SETTING RATHER THAN A
 // DEFAULT. On all 30 connections under real bidirectional traffic
-// (`16.08.2026/udptest2`) upload went 30.3 → 46.6 Mbit/s (+54%, ranges disjoint)
-// and loss 2.04% → 0.059%, while download, idle ping and loaded-DOWNLOAD ping
+// (`16.08.2026/udptest2`) upload went 30.3 -> 46.6 Mbit/s (+54%, ranges disjoint)
+// and loss 2.04% -> 0.059%, while download, idle ping and loaded-DOWNLOAD ping
 // were ALL null — the effect is direction-specific, which is an internal control
-// in every run. The measured price is loaded-UPLOAD ping 228 → 289 ms under a
+// in every run. The measured price is loaded-UPLOAD ping 228 -> 289 ms under a
 // saturated uplink, i.e. induced uplink delay ~135-152 ms against ~469 ms that
 // this phone's own 5G adds under the same load.
 //
@@ -61,9 +61,9 @@ import (
 // knee cannot sustain an overload (its burst is repaid out of headroom); one
 // above it sustains an overload indefinitely, which is what 260 and 270 buy their
 // latency back with.
-// ⇒ **247 KiB/s + 16 KiB is the shipped pair, and OFF is the shipped default.**
+// => **247 KiB/s + 16 KiB is the shipped pair, and OFF is the shipped default.**
 //
-// 🚨 WHY THE RESERVATION HAPPENS BEFORE THE DEQUEUE, AND IT IS THE WHOLE
+// WHY THE RESERVATION HAPPENS BEFORE THE DEQUEUE, AND IT IS THE WHOLE
 // CORRECTNESS ARGUMENT. A writer that takes a packet and THEN discovers it has
 // no budget holds that packet inside its goroutine where work-stealing cannot
 // see it — the run-20 pathology, and the same reason `writePacket` writes its
@@ -71,7 +71,7 @@ import (
 // sleeps while the packet is still in the shared queue, where any other writer
 // may take it. Nothing is ever stranded.
 //
-// ⚠️ ONE KNOWN IMPRECISION, INHERITED AND BOUNDED: the reservation is for a
+// ONE KNOWN IMPRECISION, INHERITED AND BOUNDED: the reservation is for a
 // MAXIMUM-size packet, so when the bucket is in debt the sleep is computed for
 // `paceMaxCost` and the refund arrives too late to shorten it. The long-run
 // rate stays exact — the refund credits the bucket, so the net debit per packet
@@ -85,7 +85,7 @@ const (
 	PaceOff = 0
 
 	// paceWireOverhead is what VK counts per packet on top of the bytes we hand
-	// it — measured at ~30 B → reference_throughput_limits §2c.
+	// it — measured at ~30 B -> reference_throughput_limits §2c.
 	paceWireOverhead = 30
 
 	// paceMaxCost is the reservation taken before dequeuing: the largest packet
@@ -97,7 +97,7 @@ const (
 	// allocation — the same 247 the server's downlink pacer ships, which is 95%
 	// of the 260 KiB/s the packet-size sweep put the policer at.
 	//
-	// 🚨 IT IS A HYPOTHESIS ABOUT THE UPLINK, NOT A MEASUREMENT OF IT. The knee
+	// IT IS A HYPOTHESIS ABOUT THE UPLINK, NOT A MEASUREMENT OF IT. The knee
 	// is bracketed at 247-260 KiB/s and the return leg was measured to be
 	// policed identically — but "identically policed" was established on the
 	// RATE, never on the BUCKET DEPTH, which is what this lever actually acts
@@ -107,17 +107,17 @@ const (
 	// PaceDefaultBurstKiB is the bucket's capacity, and it is the parameter the
 	// 2026-08-16 run points at.
 	//
-	// 🎯 WHERE 16 COMES FROM AND WHAT IT ASSUMES. The server pacer uses 16 KiB
+	// WHERE 16 COMES FROM AND WHAT IT ASSUMES. The server pacer uses 16 KiB
 	// and it works there. Independently, the losses measured on the uplink
 	// arrive in blocks of 14-21 packets ≈ 20-28 KB — and the size of a CUT is
 	// (burst that arrived) − (VK's own bucket), so those blocks bound VK's
 	// depth from neither side on their own. 16 KiB is therefore a guess placed
 	// deliberately BELOW the observed cuts: a bucket stricter than theirs holds
 	// back before they drop, while a looser one passes exactly what they cut.
-	// ⇒ If loss does not fall, the diagnosis is "our bucket is looser than
+	// => If loss does not fall, the diagnosis is "our bucket is looser than
 	// theirs" and the burst comes DOWN before the rate does.
 	//
-	// ✅ THAT SWEEP RAN — `16.08.2026/tcptest3`, arms burst16·burst2·burst2·burst16
+	// THAT SWEEP RAN — `16.08.2026/tcptest3`, arms burst16·burst2·burst2·burst16
 	// at a fixed 247 KiB/s — AND 16 KiB IS SETTLED. Taking the burst DOWN to a
 	// one-packet credit bought nothing and cost twice:
 	//
@@ -125,7 +125,7 @@ const (
 	//     WITHIN-condition replicate ratios are 3.65× and 6.17× against a 3.75×
 	//     between-condition contrast, and the observed 2+2 split is only the
 	//     second most extreme of the three possible partitions (exact
-	//     permutation p = 2/3). ⇒ the run supports NEITHER "burst2 loses more"
+	//     permutation p = 2/3). => the run supports NEITHER "burst2 loses more"
 	//     NOR "burst2 ≈ burst16". The one thing it does exclude is the branch
 	//     this constant was written to fear: **"burst2 loses LESS" is not the
 	//     sign of any estimator here**, so 16 KiB is not "looser than theirs".
@@ -133,7 +133,7 @@ const (
 	//   - latency: +9.7% added delay per paced packet (4.520 vs 4.122 ms),
 	//     perfectly mode-ordered.
 	//
-	// 🚨 AND THE RUN NAMED WHY DEPTH CANNOT BE THE LEVER. At 247 KiB/s a 2 KiB
+	// AND THE RUN NAMED WHY DEPTH CANNOT BE THE LEVER. At 247 KiB/s a 2 KiB
 	// bucket admits at most 24.7 + 2 = 26.7 KiB per 100 ms ≈ 106% of the server's
 	// knee — yet the server's own 100 ms sampler read 166/166/167/166% in ALL
 	// FOUR arms. The burst2 arms exceed their own PHYSICAL ceiling downstream, so
@@ -143,7 +143,7 @@ const (
 	// allocation policer then cuts. That is an arithmetic impossibility proof,
 	// not a correlation, and no value of this constant can answer it.
 	//
-	// ⇒ **DO NOT SWEEP THE DEPTH BETWEEN 2 AND 16 KiB AGAIN.** 16 KiB is the
+	// => **DO NOT SWEEP THE DEPTH BETWEEN 2 AND 16 KiB AGAIN.** 16 KiB is the
 	// accepted setting for this bucket. Anything further belongs to the outer
 	// TCP's recovery, not to us. *(User's decision, 2026-08-16.)*
 	PaceDefaultBurstKiB = 16
@@ -156,7 +156,7 @@ const (
 
 // paceState binds the rate, the burst and the selector into ONE value.
 //
-// 🚨 SAME REASON AS `splitState`, AND IT IS A DEFECT THIS FILE'S SIBLING ALREADY
+// SAME REASON AS `splitState`, AND IT IS A DEFECT THIS FILE'S SIBLING ALREADY
 // SHIPPED: reading a rate from one atomic and a selector from another lets a
 // live change land between them, so a writer paces group A at group B's rate
 // for one packet. One pointer, loaded once.
@@ -169,7 +169,7 @@ type paceState struct {
 	// it.
 	gen uint64
 
-	// 🚨 THE ARM'S ACCUMULATORS LIVE IN THE STATE, NOT IN GLOBALS, AND THIS IS A
+	// THE ARM'S ACCUMULATORS LIVE IN THE STATE, NOT IN GLOBALS, AND THIS IS A
 	// RACE THE FIRST VERSION HAD. With globals the setter read and zeroed them
 	// before the new state was published, so a writer that had already counted
 	// its `waited` but was STILL SLEEPING added its time afterwards — the verdict
@@ -208,7 +208,7 @@ func init() {
 // PaceResetConn discards connIdx's bucket, so the next reservation builds a fresh
 // one with a full burst.
 //
-// 🚨 WHY THIS EXISTS. `paceBuckets` is indexed by CONNECTION INDEX at package scope
+// WHY THIS EXISTS. `paceBuckets` is indexed by CONNECTION INDEX at package scope
 // and was only ever rebuilt when the pace GENERATION changed. That is harmless in a
 // diagnostic run — every arm bumps the generation, so every arm starts clean — and
 // WRONG the moment the pacer is left on: a connection that drops and reconnects gets
@@ -245,7 +245,7 @@ func SetUplinkPace(kib int, burstKiB int) {
 		}
 		next.burst = float64(burstKiB) * 1024
 	}
-	// 🚨 PUBLISH FIRST, THEN DRAIN, THEN PRINT — and the order is the whole fix.
+	// PUBLISH FIRST, THEN DRAIN, THEN PRINT — and the order is the whole fix.
 	// The first version read and zeroed the counters BEFORE publishing, so a
 	// writer that had already counted its `waited` but was still SLEEPING added
 	// its time afterwards: the verdict printed `waited=1 total=0s` and the late
@@ -274,7 +274,7 @@ func SetUplinkPace(kib int, burstKiB int) {
 		if aw > 0 {
 			share = 100 * float64(wt) / float64(aw)
 		}
-		// ⚠️ `waited=0` IS NOT AN ERROR HERE, and that is the one reading that
+		// `waited=0` IS NOT AN ERROR HERE, and that is the one reading that
 		// changes when this stops being an experiment. In a diagnostic arm it
 		// meant the arm tested nothing; on a user's phone it means the uplink was
 		// never busy enough to empty the bucket, which is the ordinary case and
@@ -284,13 +284,13 @@ func SetUplinkPace(kib int, burstKiB int) {
 			verdict = "never had to hold anything back (the bucket never emptied)"
 		}
 		if !drained {
-			verdict += " ⚠️ NOT FULLY DRAINED — a writer was still asleep after 200 ms, so " +
+			verdict += " NOT FULLY DRAINED — a writer was still asleep after 200 ms, so " +
 				"total is a LOWER BOUND"
 		}
 		log.Printf("proxy: uplink-pace END gen=%d rate=%.0fKiB burst=%.0fKiB paced=%d "+
 			"waited=%d(%.1f%%) total=%s planned=%s max=%s bytes=%dKiB — %s",
 			old.gen, old.rate/1024, old.burst/1024, aw, wt, share,
-			// ⚠️ MICROSECONDS: `total` and `planned` differ by the scheduler's own
+			// MICROSECONDS: `total` and `planned` differ by the scheduler's own
 			// overshoot, and rounding to ms can collapse that difference to
 			// nothing — which would also make the guard that distinguishes them
 			// unable to fail.
@@ -366,7 +366,7 @@ func (b *paceBucket) refund(cost float64) {
 
 // pacesWriter reports whether this writer's packets are subject to the bucket.
 //
-// 🚨 THE BOUND IS NOT DECORATION. `connIdx` indexes a fixed-size bucket table, and
+// THE BOUND IS NOT DECORATION. `connIdx` indexes a fixed-size bucket table, and
 // a connection opened beyond `paceMaxConns` would otherwise index out of it. Such a
 // writer goes UNPACED rather than sharing someone else's bucket — pacing two
 // allocations from one bucket would meter neither, and the pool ceiling is 60.
@@ -388,7 +388,7 @@ type paceTicket struct {
 // paceReserve is called BEFORE the dequeue. It returns the amount reserved, to
 // be handed to paceSettle once the real packet size is known.
 //
-// 🚨 It must never hold a packet: at this point the writer has none.
+// It must never hold a packet: at this point the writer has none.
 func (p *Proxy) paceReserve(connIdx int) paceTicket {
 	st := paceNow()
 	if !pacesWriter(st, connIdx) {
@@ -411,12 +411,12 @@ func (p *Proxy) paceReserve(connIdx int) paceTicket {
 	}
 	paceWaited.Add(1)
 	st.waited.Add(1)
-	// 🚨 IN-FLIGHT COVERS THE SLEEP ONLY. The setter drains on this before it
+	// IN-FLIGHT COVERS THE SLEEP ONLY. The setter drains on this before it
 	// prints the generation's verdict; extending it over the dequeue that follows
 	// would hang the setter whenever the queue is empty.
 	st.inflight.Add(1)
 	defer st.inflight.Add(-1)
-	// ⚠️ TWO DIFFERENT QUANTITIES, KEPT APART. `planned` is what the bucket asked
+	// TWO DIFFERENT QUANTITIES, KEPT APART. `planned` is what the bucket asked
 	// for; `total` is the writer-time actually spent. They diverge whenever the
 	// wait is cut short (the pacer turned off, the context ended) or the
 	// scheduler oversleeps — and only the measured one may be divided by the
@@ -430,7 +430,7 @@ func (p *Proxy) paceReserve(connIdx int) paceTicket {
 			break
 		}
 	}
-	// ⚠️ BOUNDED SLEEP, RE-LOOPED. A writer asleep on a long timer is a writer
+	// BOUNDED SLEEP, RE-LOOPED. A writer asleep on a long timer is a writer
 	// that cannot notice the pacer being turned OFF, the split changing, or the
 	// context ending — the parked-writer trap in a third place. Waking every
 	// 10 ms costs nothing at these rates and makes a live toggle land within one
@@ -486,7 +486,7 @@ func (p *Proxy) paceSettle(t paceTicket, payloadBytes int) {
 		actual = t.reserved
 	}
 	paceBytes.Add(int64(actual))
-	// ⚠️ Filed against the generation that RESERVED, not the one in force now.
+	// Filed against the generation that RESERVED, not the one in force now.
 	// The dequeue between them is unbounded, so `bytes` can arrive after that
 	// generation's verdict has printed — it is the one field on that line that
 	// may be short by up to one packet per writer. `waited` and `total`, which
@@ -502,7 +502,7 @@ func (p *Proxy) paceSettle(t paceTicket, payloadBytes int) {
 // paceSummary renders the engagement witness and CLEARS the interval. Empty
 // when the pacer is off, so an ordinary run prints nothing.
 //
-// 🚨 EXPECT THE WAITS TO BE RARE, AND DO NOT READ A LOW NUMBER AS "PACING DOES
+// EXPECT THE WAITS TO BE RARE, AND DO NOT READ A LOW NUMBER AS "PACING DOES
 // NOTHING". A tunnel's measured mean is well under the 247 KiB/s rate, so a bucket
 // at this rate can only ever act on BURSTS: the interesting quantity is what it
 // held back during the seconds the uplink was saturated, not the average over ten.
@@ -528,7 +528,7 @@ func paceSummary() string {
 	if w > 0 {
 		mean = time.Duration(plan / w)
 	}
-	// ⚠️ THIS LINE IS A SHAPE, NOT A VERDICT. It covers ONE memstats interval, so
+	// THIS LINE IS A SHAPE, NOT A VERDICT. It covers ONE memstats interval, so
 	// a zero here is a quiet ten seconds and says nothing about the setting — the
 	// whole-generation figure is the `uplink-pace END` line, printed once when the
 	// pacer is switched or the rate changes. Saying "tested nothing" here was the
@@ -537,7 +537,7 @@ func paceSummary() string {
 	if w == 0 {
 		note = " (quiet interval — the totals are on uplink-pace END, not here)"
 	}
-	// 🚨 THE DOSE, NOT JUST THE FACT. `waited>0` says the bucket engaged; it does
+	// THE DOSE, NOT JUST THE FACT. `waited>0` says the bucket engaged; it does
 	// NOT say by how much, and "one packet delayed 40 µs" and "a fifth of them
 	// delayed 3 ms" are different treatments with the same flag. TOTAL wait is
 	// what separates them — divide it by the interval and the number of paced

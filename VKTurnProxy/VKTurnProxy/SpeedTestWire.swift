@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - Wire types (mirror pkg/speedtest's JSON exactly)
 //
-// 🚨 THE CONTRACT IS ASYMMETRIC, and getting it backwards bricks the screen:
+// THE CONTRACT IS ASYMMETRIC, and getting it backwards bricks the screen:
 //
 //   - a field Go sends that Swift does not decode is SILENT and safe (unknown
 //     keys are dropped);
@@ -11,7 +11,7 @@ import Foundation
 //     key — `poll()` swallows it, and the screen sits at "running" for ever with
 //     the Run button never coming back.
 //
-// ⇒ Go-side field additions may land ahead of their Swift keys; Swift keys may
+// => Go-side field additions may land ahead of their Swift keys; Swift keys may
 // never land ahead of the Go field, and a Go change means rebuilding the
 // xcframework BEFORE the Swift half. Anything optional on the wire must be
 // Optional here.
@@ -33,7 +33,7 @@ struct SpeedTestPhase: Codable {
     var dials: Int = 0
     var backlogBytes: Int64 = 0
     var confirmedRatio: Double = 0
-    /// Whether a ratio was MEASURED at all. 🚨 Zero is a real answer here — it
+    /// Whether a ratio was MEASURED at all. Zero is a real answer here — it
     /// is the Frankfurt-307 answer — so presence cannot be inferred from the
     /// value being non-zero.
     var confirmedKnown: Bool = false

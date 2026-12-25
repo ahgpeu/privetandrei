@@ -12,7 +12,7 @@ import (
 // reduced to that block — the surrounding page carries a session_token and
 // three JWTs, which must not enter the repository.
 //
-// 🚨 IT IS HERE BECAUSE A REGEX AGAINST AN OBFUSCATED PAGE CANNOT BE REVIEWED
+// IT IS HERE BECAUSE A REGEX AGAINST AN OBFUSCATED PAGE CANNOT BE REVIEWED
 // BY READING IT. Every live captcha page costs a real VK session, so without a
 // fixture each iteration of this parser would burn one and rate-limit us for
 // the privilege; with it the parser is checked offline against the exact bytes
@@ -136,7 +136,7 @@ func TestParsePowPageLegacyStillParses(t *testing.T) {
 	}
 }
 
-// 🚨 THE TWO PAGES MUST BE CLASSIFIED DIFFERENTLY, or the shape choice below has
+// THE TWO PAGES MUST BE CLASSIFIED DIFFERENTLY, or the shape choice below has
 // nothing to act on. Detection is by the page's own script — the `tel_hash` KEY
 // is wire format and an obfuscator cannot rename it.
 //
@@ -160,7 +160,7 @@ func TestParsePowPageDetectsTheEnvelopeShape(t *testing.T) {
 	}
 }
 
-// 🚨 ANSWER THE PAGE IN ITS OWN SHAPE — the correction that matters most here.
+// ANSWER THE PAGE IN ITS OWN SHAPE — the correction that matters most here.
 // BOTH pages call themselves `v2.`: bundle 1.1.1387 sent three fields, 1.1.1395
 // sends five. So a parser that reads the legacy page and then emits five fields
 // answers it in a shape its own script never produced — silently, and on exactly
@@ -183,7 +183,7 @@ func TestBuildPowResultAnswersInThePagesOwnShape(t *testing.T) {
 	}
 }
 
-// 🚨 AN UNKNOWN PREFIX MUST BE REFUSED, NOT GUESSED AT. `v2.` has already
+// AN UNKNOWN PREFIX MUST BE REFUSED, NOT GUESSED AT. `v2.` has already
 // carried two different shapes, so a NEW prefix tells us nothing about the
 // schema — and a guessed body under a version VK just bumped is a silent wrong
 // answer, where a refusal is one loud line and one build.
@@ -234,7 +234,7 @@ func TestSolvePoWAgainstTheRealPage(t *testing.T) {
 	t.Logf("solved the captured page: nonce=%d hash=%s…", nonce, hash[:12])
 }
 
-// 🚨 A FAILED ATTEMPT MUST NOT BE COUNTED AS A VERDICT BY VK, and it must be
+// A FAILED ATTEMPT MUST NOT BE COUNTED AS A VERDICT BY VK, and it must be
 // REACHABLE for the rule to mean anything.
 //
 // The first version of this guard keyed on `powErr == nil`, which made it dead
@@ -268,7 +268,7 @@ func TestEmptyShowHintCountsOnlyWhatVKAnswered(t *testing.T) {
 	}
 }
 
-// 🚨 AN UNREADABLE PREFIX IS NOT `v2.`. The unknown-prefix guard above only
+// AN UNREADABLE PREFIX IS NOT `v2.`. The unknown-prefix guard above only
 // catches a prefix we READ; if the page moves the literal into a variable the
 // regex misses, the default survives, and a v3-shaped exchange would go out
 // labelled `v2.` — the same defect as reading `show_captcha_type=""` as VK's

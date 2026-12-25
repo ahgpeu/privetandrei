@@ -156,7 +156,7 @@ final class ServerStore: ObservableObject {
 
     /// Write the active profile into the legacy flat keys.
     ///
-    /// ⚠️ Nothing in the running app READS these keys any more. Connect,
+    /// Nothing in the running app READS these keys any more. Connect,
     /// validation, the backup export and the extension all take their values
     /// from this store; `serverFromFlatKeys` is the single remaining reader and
     /// runs only on the two legacy INPUT paths — a first launch migrating a
@@ -186,7 +186,7 @@ final class ServerStore: ObservableObject {
         activeServerId = id
         persist()
         let s = activeServer
-        SharedLogger.shared.log("[AppDebug] active server → \"\(s.serverName)\" [\(s.modeLabel)]")
+        SharedLogger.shared.log("[AppDebug] active server -> \"\(s.serverName)\" [\(s.modeLabel)]")
     }
 
     func update(_ profile: ServerProfile) {

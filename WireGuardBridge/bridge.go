@@ -31,7 +31,7 @@ static void go_os_log(const char *msg) {
 // per-process NE memory budget. The internal/external/reusable/
 // compressed breakdown distinguishes Go-side from non-Go memory growth
 // — added 2026-05-26 (build 138) after observing phys_footprint
-// silently grow 22→50 MB in <50s with no log activity (jetsam at
+// silently grow 22->50 MB in <50s with no log activity (jetsam at
 // 16:26:45), which the Go-only memstats couldn't explain.
 typedef struct {
 	uint64_t phys_footprint;
@@ -184,7 +184,7 @@ type ProxyConfig struct {
 	UseSrtp                 bool `json:"use_srtp"`
 	NumConns                int  `json:"num_conns,omitempty"`
 	CredPoolCooldownSeconds int  `json:"cred_pool_cooldown_seconds,omitempty"`
-	// VKHostIPs is a hostname→[]IP map pre-resolved by the main app
+	// VKHostIPs is a hostname->[]IP map pre-resolved by the main app
 	// before startVPNTunnel. The extension can't resolve VK hosts on
 	// its own (no usable DNS context until setTunnelNetworkSettings,
 	// which we deliberately defer until bootstrap completes), so the
@@ -211,7 +211,7 @@ type ProxyConfig struct {
 	// Calls path so the legacy captchaNotRobot.* solver runs — for on-device
 	// testing of the captcha fix (the free path is captcha-free, so the solver
 	// never runs otherwise). Driven by an undocumented `forceLegacyCaptcha`
-	// backup-JSON field. Default false → no production effect.
+	// backup-JSON field. Default false -> no production effect.
 	ForceLegacyCaptcha bool `json:"force_legacy_captcha,omitempty"`
 
 	// MemstatsFastTicks forces the memstats line (and everything that rides the
@@ -239,9 +239,9 @@ type ProxyConfig struct {
 	// it" (our transport, the phone's sockets). It runs ONCE, after the pool is
 	// up, then never again for the life of the tunnel. Driven by undocumented
 	// `uplinkSynthMbit` / `uplinkSynthSec` backup-JSON fields, in the idiom of
-	// forceLegacyCaptcha above. Zero → no production effect.
+	// forceLegacyCaptcha above. Zero -> no production effect.
 	//
-	// 🚨 Read the answer as ΣUP in server1's conn-stats, never from the phone's
+	// Read the answer as ΣUP in server1's conn-stats, never from the phone's
 	// own line, which reports only what it OFFERED. And run the server with
 	// -uplink-reseq=0, or it will hold the synthetic packets.
 	UplinkSynthMbit float64 `json:"uplink_synth_mbit,omitempty"`
@@ -252,12 +252,12 @@ type ProxyConfig struct {
 	// an absent field) is OFF, which is the shipped default and byte-for-byte
 	// the behaviour this tunnel has always had.
 	//
-	// 🎯 THIS ONE HAS A SETTING BEHIND IT
+	// THIS ONE HAS A SETTING BEHIND IT
 	// (Settings › Advanced), so the value here is a projection of the switch and
 	// not an undocumented knob. It rides the config so the choice survives a
 	// reconnect; the live setter below is what makes the switch take effect
-	// without one. Measured: at 247 KiB/s upload rose 30.3 → 46.6 Mbit/s and
-	// uplink loss fell 2.04% → 0.059% on 30 connections under real traffic, at
+	// without one. Measured: at 247 KiB/s upload rose 30.3 -> 46.6 Mbit/s and
+	// uplink loss fell 2.04% -> 0.059% on 30 connections under real traffic, at
 	// the price of ~60 ms of loaded-upload ping. See pkg/proxy/uplinkpace.go.
 	UplinkPaceKiB int `json:"uplink_pace_kib,omitempty"`
 
@@ -267,13 +267,13 @@ type ProxyConfig struct {
 	UplinkPaceBurstKiB int `json:"uplink_pace_burst_kib,omitempty"`
 
 	// UseCookieAuth selects the non-anonymous "VKAuth" cred path (a logged-in VK
-	// session cookie → TURN creds; see pkg/proxy/creds_vkcookie.go). When true,
+	// session cookie -> TURN creds; see pkg/proxy/creds_vkcookie.go). When true,
 	// GetVKCreds uses ONLY the cookie path — NO fallback to the anonymous VK
 	// Calls / legacy paths (the point is to keep working when VK disabled
 	// anonymous join). The cookie itself is NOT carried in this JSON: the
 	// extension reads it from the shared Keychain and pushes it via
 	// wgSetVKCookieAuth, so it never persists in the VPN providerConfiguration.
-	// Default false → anonymous paths as before.
+	// Default false -> anonymous paths as before.
 	UseCookieAuth bool `json:"use_cookie_auth,omitempty"`
 
 	// UseWrapA enables the "SRTP-WRAP-A" 4th transport mode — wire-compatible
@@ -449,9 +449,9 @@ func wgStartVKBootstrap(proxyConfigJSON *C.char) C.int32_t {
 
 // Blocks up to timeoutMs waiting for VK bootstrap to report ready. Returns:
 //
-//	 1  → first conn established a live DTLS+TURN session
-//	 0  → timeout (bootstrap still in progress; try again or give up)
-//	-1  → fatal error before any conn came up, or tunnel handle not found
+//	 1  -> first conn established a live DTLS+TURN session
+//	 0  -> timeout (bootstrap still in progress; try again or give up)
+//	-1  -> fatal error before any conn came up, or tunnel handle not found
 //
 // Safe to call multiple times; the internal signal is replayed so later
 // callers see the same outcome.
@@ -553,7 +553,7 @@ func wgAttachWireGuardImpl(id int32, goSettings string, tunFd int) int32 {
 	// the device's TUN reader sits in read(2) and device.Close waits for it
 	// until the utun delivers a packet — the stopped-during-attach path
 	// below (a review probe: > 4 s on a blocking dup) and an idle tunnel's
-	// stop. 🚫 It was NOT the ~330 ms of device.Close on every native stop
+	// stop. It was NOT the ~330 ms of device.Close on every native stop
 	// up to build 367 (367 on the phone: 329 ms, unchanged) — that was the
 	// bind reporting the stopped proxy as context.Canceled, which
 	// wireguard-go answers with a ⅓-s sleep; see pkg/turnbind.
@@ -593,7 +593,7 @@ func wgAttachWireGuardImpl(id int32, goSettings string, tunFd int) int32 {
 		// stop's (the answer is -7, "stopped during the attach", the same
 		// outcome as below the install), not a -6 the caller would report as
 		// a backend failure. The error is still logged for the record.
-		// ⚖️ Not reachable with today's bind: after wgStartVKBootstrap the
+		// Not reachable with today's bind: after wgStartVKBootstrap the
 		// TURNBind's Open is a no-op Start plus a flag, no fwmark is ever
 		// set, so Up cannot fail — the branch answers for a bind that can
 		// (the test drives it with one); the race the device sees takes the
@@ -684,7 +684,7 @@ func wgTurnOffImpl(id int32) {
 	// waits in device.state.stopping.Wait() / tun.Close() for some
 	// goroutine that, in turn, is blocked on proxy I/O — proxy keeps
 	// reading/writing TUN until its ctx is cancelled. Classic deadlock:
-	// WG waits proxy → proxy waits WG.
+	// WG waits proxy -> proxy waits WG.
 	//
 	// By cancelling proxy first, its goroutines bail out, release their
 	// hold on TUN read/write, and device.Close can complete cleanly.
@@ -1065,7 +1065,7 @@ func wgSetForceLegacyCaptcha(enabled C.int32_t) {
 // reconnect. Called by the extension when the app sends `set_memstats_fast:`,
 // and by both ProxyConfig entry points from MemstatsFastTicks.
 //
-// 🚨 THE LIVE PATH IS THE POINT. The same value also rides ProxyConfig, which
+// THE LIVE PATH IS THE POINT. The same value also rides ProxyConfig, which
 // would be enough if the switch were only ever set before connecting — but the
 // case that matters is deciding mid-session that the next few minutes are worth
 // recording at 1 s, and applying it through a reconnect would tear down the
@@ -1093,7 +1093,7 @@ func wgSetInnerTrafficLog(enabled C.int32_t) {
 // Applies the uplink pacer to the RUNNING tunnel. kib is KiB/s of counted bytes
 // per allocation, 0 = off; burstKiB 0 falls back to the shipped 16 KiB.
 //
-// 🚨 SAME REASON AS wgSetMemstatsFastTicks ABOVE: the value already rides
+// SAME REASON AS wgSetMemstatsFastTicks ABOVE: the value already rides
 // ProxyConfig, which covers "set it, then connect". This covers the case the
 // switch is actually for — flipping it on a live tunnel — where a reconnect
 // would tear down and re-dial the thirty sessions and hand the user a stall
@@ -1132,7 +1132,7 @@ func probeFailure(resp map[string]interface{}, err error) {
 	resp["status"] = "error"
 	resp["message"] = proxy.WorkspaceFailureDetail(err)
 	resp["log"] = err.Error()
-	// Let Swift distinguish a dead/expired cookie (→ show a clear re-login
+	// Let Swift distinguish a dead/expired cookie (-> show a clear re-login
 	// message) from other probe errors.
 	if errors.Is(err, proxy.ErrCookieRejected) {
 		resp["cookie_rejected"] = true
@@ -1229,7 +1229,7 @@ func wgProbeVKCreds(linkID, vkHostIPsJSON, savedSID, savedKey, savedToken1, save
 	return C.CString(string(out))
 }
 
-// probeHostIPs reads the host→addresses list a probe was handed: nil for none,
+// probeHostIPs reads the host->addresses list a probe was handed: nil for none,
 // and nil for one that does not parse — whole, a half-read list is not the
 // caller's list.
 func probeHostIPs(js string) map[string][]string {
@@ -1373,7 +1373,7 @@ func startLogWriter() {
 			// silently dropped the overflow — losing most file logs under load
 			// while os_log (USB) still got everything. Reopening per BATCH (not
 			// holding the handle across iterations) stays correct across the
-			// Swift-side rotation rename (vpn.log → vpn.log.1).
+			// Swift-side rotation rename (vpn.log -> vpn.log.1).
 		drain:
 			for {
 				select {
@@ -1505,7 +1505,7 @@ func init() {
 	// limit, Go's GC runs more aggressively AND returns idle pages to
 	// the OS more eagerly — directly addressing the "sys gets stuck at
 	// the high-water mark" pattern observed in vpn.wifi.3 (after a
-	// transient allocation burst at 14:48 took sys from 37 → 46 MB,
+	// transient allocation burst at 14:48 took sys from 37 -> 46 MB,
 	// heap-alloc fell back to baseline within one GC cycle but sys
 	// stayed at 46 MB for the rest of the session — Go's lazy default
 	// release behaviour was leaving us 4 MB from jetsam after a single
@@ -1545,7 +1545,7 @@ func init() {
 	// "too much memory mapped" during a sleep cycle.
 	//
 	// Empirical episode (vpn.wifi.0.log 2026-05-24 16:39:54): rss=24.4 MB
-	// sys=45.8 MB heap-released=22.2 MB immediately before sleep → JETSAM
+	// sys=45.8 MB heap-released=22.2 MB immediately before sleep -> JETSAM
 	// fired during the ~6-minute deep-sleep window with no further
 	// allocations from our side. sys peak from a 16:18-16:19 speedtest
 	// burst stuck at 45.8 MB for 20+ minutes because Go's scavenger hadn't
@@ -1593,7 +1593,7 @@ func init() {
 
 func main() {}
 
-// ─── In-app speed test ──────────────────────────────────────────────────────
+// In-app speed test
 //
 // These four run in the APP process, never in the extension: a 32-flow load
 // generator next to the extension's ~50 MB jetsam budget is what builds 130-146
@@ -1601,7 +1601,7 @@ func main() {}
 // polls stats, and it keeps this surface to four plain C functions with no
 // callback lifetime to get wrong across the boundary.
 //
-// 🚨 The engine is the VENDORED fork at third_party/speedtest-go, and both
+// The engine is the VENDORED fork at third_party/speedtest-go, and both
 // go.mod files carry a `replace` onto it. Upstream turns the thread count into a
 // ceiling for a controller that was measured cutting 16 workers to 1 in five
 // seconds; if a build ever resolves upstream instead, the "Threads" knob stops
@@ -1624,7 +1624,7 @@ func wgSpeedtestServers() *C.char {
 // Asks OOKLA for servers matching a query, instead of filtering the nearby list.
 // A query of digits is looked up by id; anything else is a keyword search.
 //
-// 🚨 It exists because the nearby list is built from the APPARENT IP: a user
+// It exists because the nearby list is built from the APPARENT IP: a user
 // whom Ookla places on the wrong side of a sea never sees their own city's
 // server in it, however they spell the search. Same JSON shape as
 // wgSpeedtestServers, same {"error": ...} on failure.

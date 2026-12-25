@@ -18,7 +18,7 @@ import (
 // with the backoffs at 30 s, one identity per second, 3600 an hour) — until
 // VK rate-limited the minting with a captcha: terminal for csqtt, a WebView
 // on native, and the relay was the problem all along. Native's "three short
-// failures → dormancy" did not bound it either: every mint broadcasts, the
+// failures -> dormancy" did not bound it either: every mint broadcasts, the
 // broadcast wakes the dormant connection and resets its failure count.
 //
 // The breaker counts refusals that land within quotaFreshCredWindow of the
@@ -32,7 +32,7 @@ import (
 // counted: a fresh identity is exactly its cure (the four-switch run of
 // 2026-09-06 lived on those mints).
 //
-// 🚨 FRESH IS NOT ENOUGH: NOTHING MAY HAVE SUCCEEDED ON THE CREDENTIAL. The
+// FRESH IS NOT ENOUGH: NOTHING MAY HAVE SUCCEEDED ON THE CREDENTIAL. The
 // first device run of this breaker (csqtt, 2026-09-15 21:34) showed the
 // other 486 a fresh credential gets: ten workers seated on a slot minted
 // 5 s earlier, nine allocations succeeded, the TENTH was refused — the
@@ -55,7 +55,7 @@ import (
 // 296 logs, 8 real 486s, one of them on a credential under a minute old —
 // that tenth allocation, after nine successes.
 //
-// 🚨 THE MARK IS THE ALLOCATION, NOT THE SESSION. Build 391 marked the slot
+// THE MARK IS THE ALLOCATION, NOT THE SESSION. Build 391 marked the slot
 // at the four "session established" lines, and the user's control stand
 // (build 391, a real local TURN accepting nine allocations per credential and
 // refusing the tenth, the SRTP handshake delayed, production runSRTPSession)
@@ -68,7 +68,7 @@ import (
 // verdict on the identity. So the two native allocation sites mark the slot
 // the moment Allocate() succeeds, and the source scan pins the mark there.
 //
-// 🚨 THE MARK NAMES THE CREDENTIAL, NOT THE SLOT. The slot number a session
+// THE MARK NAMES THE CREDENTIAL, NOT THE SLOT. The slot number a session
 // leased does not identify its credential once the relay's answer is late:
 // between the lease and the answer the slot can be cleared and refilled —
 // invalidate() on a Resume, invalidateEntry on another holder's 401/403, a
@@ -83,13 +83,13 @@ import (
 // copy of it: the same credential fetched into the slot again IS the
 // identity the relay accepted.
 //
-// 🚨 THE LADDER MUST NOT DECAY WHILE THE RELAY STILL REFUSES. A first cut
+// THE LADDER MUST NOT DECAY WHILE THE RELAY STILL REFUSES. A first cut
 // kept a window of trips and doubled per trip inside it, so a refusal that
-// outlasted the window LOST rungs: 30 → 60 → 120 → 240 → 300 → 120 (the
+// outlasted the window LOST rungs: 30 -> 60 -> 120 -> 240 -> 300 -> 120 (the
 // user's model-time check) — the bound loosened exactly for the long
 // outage it exists for. Each trip now doubles the PREVIOUS pause when it
 // comes within quotaLadderWindow of the previous trip, and starts over at
-// the base only after that long a quiet: 30 → 60 → 120 → 240 → 300 → 300 …
+// the base only after that long a quiet: 30 -> 60 -> 120 -> 240 -> 300 -> 300 …
 const (
 	// quotaFreshCredWindow: a 486 this soon after the slot was filled is a
 	// refusal of a fresh identity, not a quota. Ten connections seat on a
@@ -184,7 +184,7 @@ func (cp *credPool) noteQuotaRefusalLocked(slot int, now time.Time) {
 		return // this identity has been accepted before: its quota, not the relay's refusal
 	}
 	if cp.mode == credCacheModeCookie && cp.relaySeated[cp.dialNowLocked(slot)] {
-		return // a credential renewed under the account's sessions there (relayseats.go): no identity the relay has never ACCEPTED — 🚫 not «some lease is out there»: one whose Allocate is under way is no word of the relay's
+		return // a credential renewed under the account's sessions there (relayseats.go): no identity the relay has never ACCEPTED — not «some lease is out there»: one whose Allocate is under way is no word of the relay's
 	}
 	q.fresh = keepSince(append(q.fresh, now), now.Add(-quotaRefusalWindow))
 	if len(q.fresh) < quotaRefusalTrip || now.Before(q.pausedUntil) {

@@ -31,7 +31,7 @@ struct ContentView: View {
     @StateObject private var tunnel = TunnelManager.shared
 
 
-    // 🚨 THIS VIEW HOSTS THE `NavigationView`, SO IT SUBSCRIBES TO NOTHING BUT
+    // THIS VIEW HOSTS THE `NavigationView`, SO IT SUBSCRIBES TO NOTHING BUT
     // THE TUNNEL. Re-rendering this body tears down whatever is pushed (build
     // 177, GitHub #65), so everything that follows the ACTIVE SERVER lives in
     // `ActiveServerControls` below, which owns its own observation. An
@@ -112,11 +112,11 @@ struct ContentView: View {
                     tunnel.onVKLoginResult(result)
                 }
             }
-            // 🚫 The consumer of tapped links is NOT mounted on this page, nor
+            // The consumer of tapped links is NOT mounted on this page, nor
             // on any other page of the navigation: a page that is not on screen
             // presents no alert, so a link tapped while Settings was open got no
             // prompt until the user came back here. It sits beside this view in
-            // the `WindowGroup` → VKTurnProxyApp.swift, ConnectionLinkImport.swift.
+            // the `WindowGroup` -> VKTurnProxyApp.swift, ConnectionLinkImport.swift.
         }
     }
 
@@ -180,13 +180,13 @@ private struct MainNavigationLinks: View {
 /// The part of the main screen that depends on the ACTIVE SERVER: its name, the
 /// blocking-validation caption, the stats grid and the Connect button.
 ///
-/// 🚨 IT IS A SEPARATE VIEW SO THAT IT CAN OBSERVE `ServerStore`. `ContentView`
+/// IT IS A SEPARATE VIEW SO THAT IT CAN OBSERVE `ServerStore`. `ContentView`
 /// hosts the `NavigationView` and must not: observing the store there re-renders
 /// the host on every edit keystroke and tears down whatever is pushed (build
 /// 177, GitHub #65). Same isolation as `MainNavigationLinks` and
 /// `TunnelLiveStats`, and the same reason `ConnectionLinkImporter` exists.
 ///
-/// 🎯 WHY IT IS READ AT RENDER TIME AND NOT SNAPSHOT. `ContentView` used to keep
+/// WHY IT IS READ AT RENDER TIME AND NOT SNAPSHOT. `ContentView` used to keep
 /// the name in `@State`, refreshed in `.onAppear` — which fires when Settings is
 /// popped, and that covered every way the active server could change, because
 /// changing it required going to Settings and coming back. A tapped connection
@@ -277,10 +277,10 @@ private struct ActiveServerControls: View {
     }
 
     var body: some View {
-        // 🚨 WHICH server this line may name is NOT the selected one while a
+        // WHICH server this line may name is NOT the selected one while a
         // tunnel is up: the session runs what it was STARTED with, and a tapped
         // connection link changes the selection with no reconnect anywhere. One
-        // shared rule, driven by fixtures. → SessionServer.swift.
+        // shared rule, driven by fixtures. -> SessionServer.swift.
         let caption = tunnel.serverCaption
         return VStack(spacing: 16) {
             Text(caption.subtitle)
@@ -373,8 +373,8 @@ private struct ActiveServerControls: View {
             .padding(.horizontal)
             .padding(.top, 8)
             // Block Connect when a required field for the active mode is
-            // empty/invalid (e.g. WRAP-A without a password → Go disables
-            // WRAP-A → broken direct fallback; or a malformed peerAddress /
+            // empty/invalid (e.g. WRAP-A without a password -> Go disables
+            // WRAP-A -> broken direct fallback; or a malformed peerAddress /
             // WG key). Never disables the Disconnect action.
             .disabled(connectBlocked)
         }
@@ -395,10 +395,10 @@ private struct ActiveServerControls: View {
 /// changing AppConfig / TunnelConfig field names.
 ///
 /// Old backup mapping:
-///   useSrtp=true,  useWrap=false  → .srtp     (current production)
-///   useSrtp=false, useWrap=true   → .srtpWrap (new SRTP+WRAP path)
-///   useSrtp=false, useWrap=false  → .legacy   (raw DTLS+WG)
-///   useSrtp=true,  useWrap=true   → .srtp     (treat as SRTP, see Binding)
+///   useSrtp=true,  useWrap=false  -> .srtp     (current production)
+///   useSrtp=false, useWrap=true   -> .srtpWrap (new SRTP+WRAP path)
+///   useSrtp=false, useWrap=false  -> .legacy   (raw DTLS+WG)
+///   useSrtp=true,  useWrap=true   -> .srtp     (treat as SRTP, see Binding)
 enum ServerMode: Int, CaseIterable, Identifiable {
     case legacy = 0
     case srtp = 1
@@ -406,7 +406,7 @@ enum ServerMode: Int, CaseIterable, Identifiable {
     // srtpWrapA: interop with amurcanov's proxy-turn-vk-android server.
     // Gated by a separate @AppStorage("useWrapA") flag (the (useSrtp,useWrap)
     // pair is already saturated). NOT SRTP despite the grouping — WRAP-A
-    // RTP-obfs → plain DTLS → GETCONF auto-provisioning → WireGuard.
+    // RTP-obfs -> plain DTLS -> GETCONF auto-provisioning -> WireGuard.
     case srtpWrapA = 3
     // srtpWrapS: interop with samosvalishe/free-turn-proxy. Gated by the
     // @AppStorage("useWrapS") flag; carries an obf-profile (rtpopus/rtpopus2/
@@ -487,11 +487,11 @@ struct SettingsView: View {
 
     // 1-Click Connection Link import, PASTE PATH ONLY. Same flow as Full
     // Backup but with a separate state pair so a user juggling both never gets
-    // confusing alert collisions. 🚫 This screen is NOT a consumer of
+    // confusing alert collisions. This screen is NOT a consumer of
     // `ConnectionLinkInbox` — a tapped vkturnproxy:// / wdtt:// / freeturn://
     // URL is handled by `ConnectionLinkImporter` at the root, and re-attaching
     // the inbox here would give the app two consumers (double prompt, or one
-    // swallowing the other's URL). → ConnectionLinkImport.swift.
+    // swallowing the other's URL). -> ConnectionLinkImport.swift.
     @State private var pendingConnectionLink: ImportedLink? = nil
     @State private var showConnectionLinkConfirm = false
 
@@ -565,7 +565,7 @@ struct SettingsView: View {
                     let n = CallListRules.cookieModeLines(vkLinkLines).count
                     Text(n == 0
                          ? "Add at least one call link (one per line). Each adds 2 TURN relays (~20 connections); the first line is also anonymous mode."
-                         : "\(n) link\(n == 1 ? "" : "s") → \(n * 2) TURN relays, up to \(cookieConnCap) connections. First line is also the anonymous-mode call.")
+                         : "\(n) link\(n == 1 ? "" : "s") -> \(n * 2) TURN relays, up to \(cookieConnCap) connections. First line is also the anonymous-mode call.")
                         .font(.caption2).foregroundColor(.secondary)
                 }
                 if let note = CallListRules.fieldNote(lines: vkLinkLines, cookieAuth: vkAuthEnabled) {
@@ -578,7 +578,7 @@ struct SettingsView: View {
                 // leaves, so links made today die immediately (older ones keep
                 // working) — GitHub issue #69. A call started via calls.start
                 // survives with nobody in it.
-                // 🚨 Enabled only with a SAVED VK LOGIN, and the caption says
+                // Enabled only with a SAVED VK LOGIN, and the caption says
                 // why when it is not: the flow cannot log in by itself (VK's
                 // sign-in form inside it is broken), so without the login it
                 // only flashed an empty screen and blamed a login that did not
@@ -660,7 +660,7 @@ struct SettingsView: View {
             // VK Account Auth (non-anonymous cookie path). Default OFF. When ON,
             // GetVKCreds uses ONLY the logged-in cookie (no anonymous fallback).
             Section {
-                // 🚨 The login is offered when the USER turns the switch on —
+                // The login is offered when the USER turns the switch on —
                 // hooked HERE, at the switch, not on the stored value. A link's
                 // import writes the same value while its receipt alert goes up,
                 // and two presentations raised in one update show NEITHER: the
@@ -772,7 +772,7 @@ struct SettingsView: View {
         //           detection bugs misclassify a perfectly valid JSON.
         //
         // Filter history:
-        //   build 67: [.json] → [.json, .text, .data] after issue #8
+        //   build 67: [.json] -> [.json, .text, .data] after issue #8
         //             reporter saw greyed-out file (2026-05-09)
         //   build 80: + .item after the same reporter confirmed the
         //             three-type widening still didn't unblock his
@@ -908,8 +908,8 @@ struct SettingsView: View {
                 Text(msg)
             }
         }
-        // 🚫 The inbox is not consumed here — the alert above is the PASTE
-        // path only. → ConnectionLinkImport.swift.
+        // The inbox is not consumed here — the alert above is the PASTE
+        // path only. -> ConnectionLinkImport.swift.
     }
 
     // MARK: - Backup actions
@@ -1133,8 +1133,8 @@ struct StatsView: View {
                 .clipped()
                 .accessibilityHidden(!live.statsChannelDown)
             HStack {
-                StatBox(title: "↑ TX", value: dashed(formatBytes(live.stats.txBytes)), sub: statsAreReal ? formatRate(live.txRate) : nil)
-                StatBox(title: "↓ RX", value: dashed(formatBytes(live.stats.rxBytes)), sub: statsAreReal ? formatRate(live.rxRate) : nil)
+                StatBox(title: "TX", value: dashed(formatBytes(live.stats.txBytes)), sub: statsAreReal ? formatRate(live.txRate) : nil)
+                StatBox(title: "RX", value: dashed(formatBytes(live.stats.rxBytes)), sub: statsAreReal ? formatRate(live.rxRate) : nil)
             }
 
             HStack {
@@ -1163,7 +1163,7 @@ struct StatsView: View {
             HStack {
                 // Uptime updates live via TimelineView ticking once a second.
                 // Falls back to "—" if the tunnel hasn't reached .connected
-                // yet (briefly visible during the .connecting → .connected
+                // yet (briefly visible during the .connecting -> .connected
                 // transition since StatsView is gated on .connected).
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     StatBox(
@@ -1331,7 +1331,7 @@ struct CaptchaWebView: View {
                 // Overlay shown ONLY while auto-refresh is hunting for a fresh
                 // captcha after JS detected "Attempt limit reached". Goes away
                 // as soon as the WebView reloads to a working captcha (JS
-                // posts state:ready → tunnel.onCaptchaReady → captchaLimitReached=false).
+                // posts state:ready -> tunnel.onCaptchaReady -> captchaLimitReached=false).
                 if tunnel.captchaLimitReached {
                     VStack(spacing: 16) {
                         ProgressView().scaleEffect(1.3)
@@ -1702,7 +1702,7 @@ struct CaptchaWKWebView: UIViewRepresentable {
         // iOS 16.4+ no longer auto-enables Safari Web Inspector for WKWebViews
         // even in Debug builds; explicit opt-in required. Wrapped in #if DEBUG
         // so Release/TestFlight IPAs don't expose the WebView to USB-attached
-        // dev tools. Enables: Mac Safari → Develop → iPhone → captcha WebView,
+        // dev tools. Enables: Mac Safari -> Develop -> iPhone -> captcha WebView,
         // then Network tab shows the real HTTP/2 headers Safari mobile sends
         // to id.vk.ru. Needed for matching our Go-side PoW client to the
         // captured Safari fingerprint.
@@ -1772,7 +1772,7 @@ struct CaptchaWKWebView: UIViewRepresentable {
         func log(_ msg: String) {
             // os_log / NSLog visible in Console.app when device is connected
             // to a Mac (useful for live debugging). onLog tunnels the same
-            // message through TunnelManager → extension → vpn.log so
+            // message through TunnelManager -> extension -> vpn.log so
             // post-mortem analysis from a vpn.log dump is possible too.
             os_log("%{public}s", log: captchaLog, type: .default, msg)
             NSLog("[Captcha] %@", msg)
@@ -2030,7 +2030,7 @@ struct LogsView: View {
         let snapshot = SharedLogger.shared.readSnapshot()
         if !snapshot.text.isEmpty {
             usingOSLogFallback = false
-            // 🚨 STATES THE FACT, NAMES NO CAUSE. The first version said "a
+            // STATES THE FACT, NAMES NO CAUSE. The first version said "a
             // writer overwrote part of a line" — my hypothesis at the time, and
             // the wrong one: the byte that actually did this came from a
             // byte-indexed truncation of remote text (2f18b1a), not from the
@@ -2066,7 +2066,7 @@ struct LogsView: View {
             // mismatch means the main app and the PacketTunnel extension
             // resolved DIFFERENT App Group containers (provisioning skew), so
             // the extension's writes never reach the file the app reads.
-            // 🚨 The headline must not claim the log is EMPTY over a file that
+            // The headline must not claim the log is EMPTY over a file that
             // holds bytes. On 2026-08-20 this screen said "waiting for new
             // activity" over 829 072 bytes for the length of a whole sweep,
             // because the reader threw the file away on one invalid character
@@ -2168,7 +2168,7 @@ struct LogsView: View {
                     "Try reconnecting the tunnel, or — if the issue persists — " +
                     "Reset TURN Cache and reconnect to force a fresh log session."
             } else {
-                combined = "⚠️ Showing os_log fallback (recent ~30 min only, " +
+                combined = "Showing os_log fallback (recent ~30 min only, " +
                     "may be incomplete and out of order).\n" +
                     "Reason: \(reason)\n" + extensionNote + "\n" +
                     combined

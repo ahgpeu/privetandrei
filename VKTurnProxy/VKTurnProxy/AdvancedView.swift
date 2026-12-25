@@ -4,9 +4,9 @@
 // opt-in, experimental, or otherwise not part of the everyday flow. Only the
 // Live Activity switch lives here for now; more are expected.
 //
-// 🚨 Read reference: "SwiftUI pop rule" before adding anything here.
+// Read reference: "SwiftUI pop rule" before adding anything here.
 //
-// This screen is PUSHED (Content → Settings → Advanced), and writing an
+// This screen is PUSHED (Content -> Settings -> Advanced), and writing an
 // @AppStorage key from a pushed screen is harmless — re-rendering a pushed view
 // does not disturb the navigation stack. What is NOT harmless is letting
 // ContentView observe the same key: ContentView hosts the NavigationView, and
@@ -142,7 +142,7 @@ struct AdvancedView: View {
                 Text("Skips the captcha-free path VK Calls uses, so getting credentials falls through to the older flow that has to solve a captcha. That solver never runs otherwise, which is exactly why it is hard to test.\n\nLeave this off. On, connecting is slower, can fail where it would have succeeded, and repeated attempts may get the captcha refused for a while. Applied on the next connect.")
             }
 
-            // 🚨 ITS OWN SECTION, not another row under Diagnostics. A Form
+            // ITS OWN SECTION, not another row under Diagnostics. A Form
             // footer belongs to the whole section, so a second unrelated switch
             // there pushes the first one's explanation below it and the text
             // reads as if it describes the wrong toggle — which is exactly what
@@ -154,7 +154,7 @@ struct AdvancedView: View {
                     get: { uplinkPaceKiB != UplinkPace.off },
                     set: { uplinkPaceKiB = $0 ? UplinkPace.onKiB : UplinkPace.off }
                 ))
-                // 🎯 ONE Int KEY, NOT A BOOL, and the binding is what makes a
+                // ONE Int KEY, NOT A BOOL, and the binding is what makes a
                 // rate look like a switch. The stored value IS the rate handed
                 // to Go, where 0 is literally how "off" is spelled — so there is
                 // no second value that can disagree with this one. A Bool key
@@ -169,7 +169,7 @@ struct AdvancedView: View {
             } header: {
                 Text("Uplink")
             } footer: {
-                Text("Spaces this device's uploads across the relay connections instead of sending them in bursts, so the relay's own rate limit stops cutting them.\n\nMeasured here on 30 connections under real traffic: upload 30 → 47 Mbit/s and uplink packet loss 2% → 0.06%, with download and idle ping unchanged. The cost is response time while the upload is saturated — about 60 ms more, against roughly 470 ms that this phone's cellular link adds under the same load.\n\nOff by default. Takes effect immediately, on a tunnel that is already connected.")
+                Text("Spaces this device's uploads across the relay connections instead of sending them in bursts, so the relay's own rate limit stops cutting them.\n\nMeasured here on 30 connections under real traffic: upload 30 -> 47 Mbit/s and uplink packet loss 2% -> 0.06%, with download and idle ping unchanged. The cost is response time while the upload is saturated — about 60 ms more, against roughly 470 ms that this phone's cellular link adds under the same load.\n\nOff by default. Takes effect immediately, on a tunnel that is already connected.")
             }
 
             // Issue #72. A SWITCH, not the two buttons the experiment used: a
@@ -183,11 +183,11 @@ struct AdvancedView: View {
                 ))
                 .disabled(tunnel.directModeBusy || tunnel.status != .connected)
 
-                // 🚨 AN UNCONFIRMED CHANGE MUST NOT LOOK LIKE A SUCCESSFUL ONE.
+                // AN UNCONFIRMED CHANGE MUST NOT LOOK LIKE A SUCCESSFUL ONE.
                 // The switch is driven by the PROFILE, so it flips as soon as
                 // the profile is saved — before anything has confirmed that the
                 // routes followed. Without this row a lost acknowledgement is
-                // indistinguishable from success, and in the ON → OFF direction
+                // indistinguishable from success, and in the ON -> OFF direction
                 // that means the UI claims the tunnel is protecting traffic
                 // that may still be going around it. Its own field, not the
                 // shared `errorMessage`: that one is about connecting and is
@@ -200,7 +200,7 @@ struct AdvancedView: View {
             } header: {
                 Text("DIRECT")
             } footer: {
-                Text("Sends this device's traffic straight out, while the connections to VK stay up — so switching back is instant instead of rebuilding the whole tunnel. Useful for an app or a site that refuses to work through a proxy.\n\nSwitching takes about half a second, and one packet may be lost.\n\n⚠️ While this is on, the \"all traffic through the tunnel\" protection is off: if the tunnel drops, traffic keeps flowing outside it. Reconnecting always returns to the normal mode.\n\nAvailable only while connected.")
+                Text("Sends this device's traffic straight out, while the connections to VK stay up — so switching back is instant instead of rebuilding the whole tunnel. Useful for an app or a site that refuses to work through a proxy.\n\nSwitching takes about half a second, and one packet may be lost.\n\nWhile this is on, the \"all traffic through the tunnel\" protection is off: if the tunnel drops, traffic keeps flowing outside it. Reconnecting always returns to the normal mode.\n\nAvailable only while connected.")
             }
 
             Section {

@@ -9,7 +9,7 @@ import (
 // HOW LONG DOES A PACKET SIT IN sendCh? — the one thing depth and blocked time
 // cannot answer.
 //
-// 🎯 WHY THIS EXISTS. On 2026-08-11 the phone's own offer (`tun-mbit`, build 227
+// WHY THIS EXISTS. On 2026-08-11 the phone's own offer (`tun-mbit`, build 227
 // — bytes tun.Read returned, i.e. what the inner TCP handed to wireguard-go) was
 // joined to server1's ΣUP on one time axis, totalled per burst bounded by quiet
 // on both sides. delivered/offered came out at 1.01-1.02 in all five bursts,
@@ -19,16 +19,16 @@ import (
 // of loaded time, and in a dip the server falls in the SAME second with nothing
 // arriving late afterwards, so nothing was held inside us.
 //
-// ⚠️ ONE READING DID NOT FIT, AND IT IS THE REASON FOR THIS FILE. sendCh does NOT
+// ONE READING DID NOT FIT, AND IT IS THE REASON FOR THIS FILE. sendCh does NOT
 // fill on the fastest seconds: the 33.0 Mbit/s tick sat at 66/256, while the seven
 // ticks that reached 256/256 averaged 17.6 Mbit/s offered against 18.8 in the
 // rest — on those seconds the DRAIN paused rather than the producer accelerating
 // — and the next second's offer fell in 6 of 7, median −24% against −1%.
-// 🚨 n=7, spread −96% to +19%, four of the seven following a high tick: that is
+// n=7, spread −96% to +19%, four of the seven following a high tick: that is
 // the shape regression to the mean produces, and it was NOT a finding. It was a
 // reason to measure.
 //
-// ✅ IT WAS MEASURED, AND THE LEAD IS DEAD — three ways, from one run with this
+// IT WAS MEASURED, AND THE LEAD IS DEAD — three ways, from one run with this
 // instrument at a 1 s cadence (58 loaded ticks, 14 of them at 256/256):
 //
 //  1. MAGNITUDE. The mechanism needed the 102 ms below. Residence is p50 2.1 ms
@@ -44,7 +44,7 @@ import (
 //     inside the high half alone, groups matched at 16.8 vs 16.5 Mbit/s, full
 //     gives -1% and not-full -4%. It was regression to the mean, as suspected.
 //
-// ⇒ Keep the instrument — it is what closed the question, and it is the only
+// => Keep the instrument — it is what closed the question, and it is the only
 // thing that can reopen it if the queue's behaviour ever changes. But do not
 // re-propose sendCh as the cause of anything without a residence number that
 // contradicts the ones above.
@@ -52,10 +52,10 @@ import (
 // THE MEASUREMENT. A queue can be full and harmless or full and destructive, and
 // the two differ only in how long a packet WAITS in it:
 //
-//	residence stays sub-millisecond ⇒ burst absorption. The queue is deep because
+//	residence stays sub-millisecond => burst absorption. The queue is deep because
 //	                                  the producer is bursty, it drains at once,
 //	                                  and it cannot be perturbing anything.
-//	residence reaches tens of ms    ⇒ we add jitter at the scale the inner TCP's
+//	residence reaches tens of ms    => we add jitter at the scale the inner TCP's
 //	                                  ACK clock and RTO live at — which would make
 //	                                  US the trigger of the dips while still
 //	                                  delivering every byte, the only way both can
@@ -64,7 +64,7 @@ import (
 // The arithmetic that makes it worth measuring: 256 packets at the ~2500 pkt/s of
 // a loaded second is **102 ms**.
 //
-// 🚨 THIS IS THE SAME MOVE AS BUILD 224, ON THE OPPOSITE QUESTION. There, depth
+// THIS IS THE SAME MOVE AS BUILD 224, ON THE OPPOSITE QUESTION. There, depth
 // could not distinguish "deep because the producer is bursty" from "deep because
 // the drain is slow", and only WAITING could. Here, blocked time cannot
 // distinguish "absorbed harmlessly" from "absorbed and delayed", and only
@@ -73,7 +73,7 @@ import (
 // writer. A queue that never blocks its producer can still hold every packet for
 // 100 ms.
 //
-// ⚠️ WHAT THIS CANNOT SEE, and it must be said whenever the number is quoted:
+// WHAT THIS CANNOT SEE, and it must be said whenever the number is quoted:
 // residence ENDS AT THE DEQUEUE. The packet then goes into one of the 30 outer
 // TCP connections, whose send buffers are a second queue we do not instrument.
 // **This is a LOWER BOUND on the delay we add, not the total.** A sub-millisecond
@@ -82,7 +82,7 @@ import (
 
 // sendItem is a packet plus the instant it entered sendCh.
 //
-// 🚨 THE TIMESTAMP TRAVELS WITH THE PACKET, deliberately. The obvious cheap
+// THE TIMESTAMP TRAVELS WITH THE PACKET, deliberately. The obvious cheap
 // alternative — a parallel FIFO of timestamps, since a channel is in order — is
 // wrong: several producers enqueue concurrently, and the order they reach the
 // side structure is not the order they win the channel, so the pairing drifts
@@ -154,14 +154,14 @@ func noteMax64(mark *atomic.Int64, v int64) {
 // idiom of sendChPeak. Returns "" when nothing was dequeued, so an idle phone
 // prints no row of zeroes that could later pass for a measurement.
 //
-// 🚨 THE DENOMINATOR IS THE HISTOGRAM'S OWN SUM, taken from the same swapped
+// THE DENOMINATOR IS THE HISTOGRAM'S OWN SUM, taken from the same swapped
 // values the percentiles walk. This project has shipped three wrong-denominator
 // statistics — one printed "p99 512 ms" beside "max 31 ms" — every time by
 // normalising a histogram with a count collected somewhere else. Here the two
 // cannot disagree by construction, and the count is printed so nobody has to
 // guess what the percentiles are percentiles OF.
 //
-// ⚠️ Percentiles are the LOWER edge of their bucket; `max` is exact. Lower edges
+// Percentiles are the LOWER edge of their bucket; `max` is exact. Lower edges
 // are what keep the p50 ≤ p90 ≤ p99 ≤ max check mechanical — with upper edges a
 // single 300 µs sample would print p99 = 500 µs beside max = 300 µs, and this
 // project uses exactly that impossibility to catch denominator bugs. So

@@ -39,7 +39,7 @@ func TestOnlyTCPConnectionsAreRegistered(t *testing.T) {
 	}
 }
 
-// 🚨 THE RECONNECT TRAP. Retransmits are cumulative PER SOCKET, so a connection
+// THE RECONNECT TRAP. Retransmits are cumulative PER SOCKET, so a connection
 // that drops and redials restarts its counter at zero. Subtracting the previous
 // value would print a negative delta — "retransmits were undone" — which is the
 // kind of number that gets quoted before it gets questioned.
@@ -84,7 +84,7 @@ func TestUnregisterClearsTheBaseline(t *testing.T) {
 	}
 }
 
-// 🚨 THE FIELD WHOSE DEFINITION IS THE TRAP. The iOS SDK documents
+// THE FIELD WHOSE DEFINITION IS THE TRAP. The iOS SDK documents
 // tcpi_snd_sbbytes as "bytes in send socket buffer, INCLUDING in-flight data",
 // so it is an upper bound on the queue rather than the queue. This test pins the
 // warning to the source: if the caveat is ever dropped from the comment, the
@@ -123,7 +123,7 @@ func TestWscaleShowsOneNumberOrTheRange(t *testing.T) {
 	}
 }
 
-// 🎯 THE DECISIVE PAIRING. The question the window answers is not "is some
+// THE DECISIVE PAIRING. The question the window answers is not "is some
 // connection throttled" but "is the connection that is BACKED UP the throttled
 // one" — so the window must come from the same connection as the deepest buffer,
 // never from a pool-wide minimum that could belong to an idle socket.
@@ -150,7 +150,7 @@ func TestWindowIsReportedForTheConnectionThatIsBackedUp(t *testing.T) {
 	}
 }
 
-// 🚨 THE GUARD THAT WAS MISSING, AND IT COST A DEVICE RUN. Build 233 registered
+// THE GUARD THAT WAS MISSING, AND IT COST A DEVICE RUN. Build 233 registered
 // the socket in runTURN and shipped. SRTP is the production transport and dials
 // its TURN connection somewhere else entirely, so `sock=` appeared in exactly
 // ZERO lines of the first run — the instrument compiled, tested green, and was
@@ -194,10 +194,10 @@ func TestEveryTURNDialIsRegisteredForSampling(t *testing.T) {
 	}
 }
 
-// 🚨 EVERY WRITE MUST BE TIMED. Validated by sabotage: drop the observe call and
+// EVERY WRITE MUST BE TIMED. Validated by sabotage: drop the observe call and
 // this goes red.
 //
-// ⚠️ RESHAPED BY UPLINK CHUNKING. The four transports used to time their own
+// RESHAPED BY UPLINK CHUNKING. The four transports used to time their own
 // writes, and this scanned proxy.go for four `w0 := time.Now()` sites. They now
 // share ONE write path — writePacket in writepacket.go — so scanning proxy.go
 // found zero and the guard went red on correct code, the same brittleness the

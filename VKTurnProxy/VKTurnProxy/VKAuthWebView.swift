@@ -66,7 +66,7 @@ struct VKAuthWKWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
-        // Non-persistent store → a clean login each time (no stale cookies from
+        // Non-persistent store -> a clean login each time (no stale cookies from
         // a previous account). We read the harvested cookies from THIS store.
         config.websiteDataStore = WKWebsiteDataStore.nonPersistent()
         let webView = WKWebView(frame: .zero, configuration: config)
@@ -145,7 +145,7 @@ struct VKAuthWKWebView: UIViewRepresentable {
                 // expiresDate) — defensive; remixsid/p normally carry one.
                 let fallback = Date().addingTimeInterval(30 * 24 * 3600)
                 let expiry = min(r.expiresDate ?? fallback, pp.expiresDate ?? fallback)
-                self.onStatus("Вход выполнен ✓")
+                self.onStatus("Вход выполнен")
                 DispatchQueue.main.async { self.onHarvested(header, expiry) }
             }
         }

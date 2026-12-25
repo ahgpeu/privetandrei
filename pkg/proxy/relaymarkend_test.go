@@ -117,8 +117,8 @@ func TestAMarkFiresTheHookOncePerRelayOutsideTheLock(t *testing.T) {
 	if len(got) != 1 {
 		t.Fatalf("a mark on a dead relay fired again: %v", got)
 	}
-	// (2) No evidence yet → not marked → nothing; then another relay's answer
-	// marks it → the hook once.
+	// (2) No evidence yet -> not marked -> nothing; then another relay's answer
+	// marks it -> the hook once.
 	cp.health.pathChanged()
 	got = nil
 	clock = clock.Add(70 * time.Second)
@@ -310,9 +310,9 @@ func TestTheNoticeCarriesTheStampReadAtTheMark(t *testing.T) {
 
 // The user's review of 6e86895: the hand-out's stamp was taken AFTER the pool's
 // lock — in setConnRelay, under the proxy's own lock — while the pool read the
-// counter at the mark under ITS lock. The pool hands A out (under cp.mu) → another
-// goroutine marks A and reads the stamp before the hand-out moved it → the record
-// stamps the hand-out one higher → the notice spares it as «handed after the
+// counter at the mark under ITS lock. The pool hands A out (under cp.mu) -> another
+// goroutine marks A and reads the stamp before the hand-out moved it -> the record
+// stamps the hand-out one higher -> the notice spares it as «handed after the
 // mark», and the session dials the dead relay. Now the counter is the POOL's and
 // moves under its lock at the hand-out itself (get), every mark records on the
 // relay the stamp it saw, and the record of a hand-out (recordHandOut) asks

@@ -6,7 +6,7 @@
 // key exchange on that transport), WRAP-A's password, the WRAP/SRTP wrap key
 // and the seeded VK TURN credential's password.
 //
-// 🚨 STRUCTURAL, NOT TEXTUAL. The first redaction (build 355) was a regular
+// STRUCTURAL, NOT TEXTUAL. The first redaction (build 355) was a regular
 // expression over the serialized text — `"csqtt_password":"[^"]*"` — and JSON
 // writes a quote inside a string as `\"`, so a password that contained one
 // ended the match early and the rest of it went to the log verbatim (found by

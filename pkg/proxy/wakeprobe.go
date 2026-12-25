@@ -466,7 +466,7 @@ func (p *Proxy) tickPing(seq *uint64, lastPingAt *time.Time, now time.Time, send
 	*lastPingAt = pingStamp(p.wakeEpoch.Load() != epoch, now, wakeProbeClock())
 	// The relay's pace declared AGAIN behind every tick's ping (the user's
 	// review of 9d58dda): the one copy behind the hello is a UDP datagram on
-	// the relay → server leg whatever the leg to the relay, and a lost copy
+	// the relay -> server leg whatever the leg to the relay, and a lost copy
 	// left the server at the wrong rate for the session. The server reads a
 	// repeat of the same word as no change; 20 bytes per tick.
 	p.sendPaceDeclaration(conn, connIdx)
@@ -499,7 +499,7 @@ func (p *Proxy) tickPing(seq *uint64, lastPingAt *time.Time, now time.Time, send
 // write's own deadline, a moment's refusal, a route away for now (the path
 // hook's business) end NOTHING: the ping is counted as not sent, the goroutine
 // goes on, and the zombie detector judges the connection by its pongs. The
-// goroutine's own context having ended (ctx.Err()) is no verdict and no line. 🚫 Never a bare
+// goroutine's own context having ended (ctx.Err()) is no verdict and no line. Never a bare
 // return on a ping's write error, in either session kind, at either ping —
 // the scan test pins the four sites; and the line names the cause, never an
 // address (the socket's error carries both ends).

@@ -25,7 +25,7 @@ import (
 //     because it is the one seeing the duplicate ACKs. Uploading, the sender is
 //     Darwin on this phone. Downloading, it is whatever is at the far end.
 //
-// 🚨 AND (2) IS WEAKER THAN IT WAS WRITTEN DOWN AS. It used to say "downloading,
+// AND (2) IS WEAKER THAN IT WAS WRITTEN DOWN AS. It used to say "downloading,
 // the sender is Linux with RACK and adaptive tcp_reordering". That is wrong for
 // our own measurements: the iperf3 runs were against our FreeBSD box, whose
 // default stack is NOT RACK and has no Linux-style reordering auto-tuning. So
@@ -62,12 +62,12 @@ import (
 //	             exactly as it is on the server
 //	bytes 8-15 : counter (LE)        — strictly increasing per keypair
 //
-// ⚠️ REKEY IS NOT REORDERING. WireGuard rotates keypairs roughly every 2 minutes
+// REKEY IS NOT REORDERING. WireGuard rotates keypairs roughly every 2 minutes
 // and the counter restarts at 0. Keying state by RECEIVER INDEX makes that a
 // new sequence rather than a 4-billion-packet backwards jump; the keypair count
 // is reported so an implausible statistic can be checked against it.
 //
-// ⚠️ The probe sentinel (0xff 'P' 'N' 'G') and the group hello (0xff 'G' 'R' 'P')
+// The probe sentinel (0xff 'P' 'N' 'G') and the group hello (0xff 'G' 'R' 'P')
 // are outside WireGuard's 1..4 message-type range, so the type check drops them.
 
 const (
@@ -75,7 +75,7 @@ const (
 	rxWGTransportHdrLen  = 16 // type(1) + reserved(3) + receiver(4) + counter(8)
 
 	// Displacement is exact below this and lands in one overflow bucket above.
-	// 🚨 On the server this SATURATED at 1024 during the synthetic run (p50 =
+	// On the server this SATURATED at 1024 during the synthetic run (p50 =
 	// p90 = 1024 is a FLOOR, not a value) — so read maxDepth and the overflow
 	// bucket before quoting a percentile, and treat p90 == 1024 as "unmeasured".
 	rxReorderDepthBuckets = 1024
@@ -95,7 +95,7 @@ const (
 	// rest.
 	rxReorderPeerIdle = 60 * time.Second
 
-	// 🚨 HARD CAP ON TRACKED KEYPAIRS, AND IT IS A MEMORY-SAFETY BOUND, NOT A
+	// HARD CAP ON TRACKED KEYPAIRS, AND IT IS A MEMORY-SAFETY BOUND, NOT A
 	// TUNING KNOB. observe() runs BEFORE WireGuard has authenticated anything —
 	// the receiver index is four bytes of unvalidated network input — so without
 	// a cap any party that can put packets on our relay sockets mints one 1016 B
@@ -113,7 +113,7 @@ type rxPeerSeq struct {
 	max uint64 // highest counter seen
 	// maxAt is when `max` was seen, and `late` is measured against it.
 	//
-	// 🚨 SO `late` IS NOT "HOW LONG A MISSING PACKET TAKES TO ARRIVE." It is the
+	// SO `late` IS NOT "HOW LONG A MISSING PACKET TAKES TO ARRIVE." It is the
 	// time since the NEWEST counter arrived, which under a continuous stream is
 	// just an inter-arrival gap. Sizing anything from it is the mistake that
 	// produced "25-40 ms should catch nearly everything" when 30 ms turned out
@@ -181,7 +181,7 @@ type rxReorderStats struct {
 // downlinkReorder is measured in ReceivePacket, at the single point where
 // packets leave recvCh on their way into wireguard-go.
 //
-// 🚨 IT WAS FIRST WRITTEN AT THE PRODUCER SIDE OF recvCh AND THAT WAS WRONG, in
+// IT WAS FIRST WRITTEN AT THE PRODUCER SIDE OF recvCh AND THAT WAS WRONG, in
 // the one direction that mattered. Up to 30 inbound goroutines enter
 // enqueueRecv, take the instrument's lock, release it, and only then race for
 // the channel — so the order recorded there is the order they ARRIVED, not the
@@ -198,7 +198,7 @@ type rxReorderStats struct {
 // receive func), so this point is both correct and free of the 30-way lock
 // contention the producer side had.
 //
-// ⚠️ This therefore measures the ORDER WIREGUARD GETS. It does not separate the
+// This therefore measures the ORDER WIREGUARD GETS. It does not separate the
 // path's disorder from any our own queueing adds; doing that needs a second
 // instance at the producer side and a second 64-keypair map, which is not worth
 // the phone's memory until there is a question that needs it.
@@ -300,7 +300,7 @@ func (s *rxReorderStats) observe(pkt []byte, now time.Time) {
 // rxHistPct returns the value at the given fraction of a histogram, or -1 when
 // the histogram is empty.
 //
-// ⚠️ Nearest-rank, with the rank ROUNDED UP. Truncating instead puts p50 of
+// Nearest-rank, with the rank ROUNDED UP. Truncating instead puts p50 of
 // three samples on the smallest of them, and a diagnostic that lies on small
 // intervals is worse than none — short intervals are exactly what a burst gets.
 func rxHistPct(h []int64, total int64, frac float64) int {

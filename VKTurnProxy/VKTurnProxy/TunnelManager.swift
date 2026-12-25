@@ -54,7 +54,7 @@ struct TunnelStats: Codable {
     var captchaImageURL: String?
     var captchaSID: String?
     // Non-empty when cookie (VKAuth) auth hit an unrecoverable rejection. The
-    // main app reads it during stats polling → shows a message + stops the tunnel.
+    // main app reads it during stats polling -> shows a message + stops the tunnel.
     var authError: String?
 
     enum CodingKeys: String, CodingKey {
@@ -123,7 +123,7 @@ extension TunnelConfig {
     /// ONE builder, used by both the Connect button and the Live Activity's
     /// switch intent. They must not each assemble this by hand: the last time a
     /// value was computed in one place and not passed on, the connection cap sat
-    /// dead in a local for nineteen builds (163 → 182).
+    /// dead in a local for nineteen builds (163 -> 182).
     ///
     /// vkLink / VKAuth / forceLegacyCaptcha are GLOBAL, not per-server.
     static func make(for s: ServerProfile) -> TunnelConfig {
@@ -257,17 +257,17 @@ class TunnelManager: ObservableObject {
     /// The server the RUNNING session was started with — NOT the selected one.
     /// nil when nothing is running, and also when this app attached to a tunnel
     /// whose profile carries no identity (started by a build before this one).
-    /// → SessionServer.swift for why the two must not be the same value.
+    /// -> SessionServer.swift for why the two must not be the same value.
     @Published private(set) var sessionServer: NamedServer?
 
     /// DIRECT mode (issue #72): traffic goes around the tunnel while the VK
     /// connections stay up.
     ///
-    /// 🎯 DERIVED FROM THE PROFILE, NEVER STORED — the truth is
+    /// DERIVED FROM THE PROFILE, NEVER STORED — the truth is
     /// `includeAllNetworks == false && enforceRoutes == true` on the VPN
     /// configuration, so it cannot drift the way a second copy would.
     ///
-    /// 🚨 TWO DIFFERENT EVENTS, AND SAYING THEM IN ONE BREATH READS AS A
+    /// TWO DIFFERENT EVENTS, AND SAYING THEM IN ONE BREATH READS AS A
     /// CONTRADICTION *(it did — user-caught)*:
     ///
     ///   - **the APP restarts** while the tunnel keeps running: nothing rewrote
@@ -276,7 +276,7 @@ class TunnelManager: ObservableObject {
     ///   - **the TUNNEL is reconnected** through `connect()`: that path rebuilds
     ///     the profile with `includeAllNetworks = true`, so DIRECT ends. That is
     ///     also the recovery path if anything ever goes wrong.
-    ///   - 🚨 **and the third case, which the question above uncovered**: iOS
+    ///   - **and the third case, which the question above uncovered**: iOS
     ///     restarting the EXTENSION on its own (jetsam) does neither — the
     ///     profile still says DIRECT while `startTunnel` applies the full
     ///     routes. The extension now re-applies DIRECT at startup for exactly
@@ -286,7 +286,7 @@ class TunnelManager: ObservableObject {
     /// What went wrong with the LAST routing change, shown under the DIRECT
     /// switch itself.
     ///
-    /// 🚨 DELIBERATELY NOT THE SHARED `errorMessage`. Two reasons, both learned
+    /// DELIBERATELY NOT THE SHARED `errorMessage`. Two reasons, both learned
     /// here: that one is about connecting and is cleared by flows that have
     /// nothing to do with routing, so a routing failure could outlive its cause
     /// or be wiped by an unrelated success — and clearing it from here would
@@ -337,8 +337,8 @@ class TunnelManager: ObservableObject {
     /// Result of a pre-bootstrap WebView captcha session. Reported back
     /// to the connect() probe loop via `preBootstrapResolver`.
     enum PreBootstrapCaptchaResult {
-        case solved(token: String)  // user solved → success_token
-        case refresh                // JS posted state:limit → re-probe fresh
+        case solved(token: String)  // user solved -> success_token
+        case refresh                // JS posted state:limit -> re-probe fresh
         case dismissed              // user pressed Done / abort
     }
 
@@ -431,7 +431,7 @@ class TunnelManager: ObservableObject {
             return
         }
         errorMessage = nil
-        // 🚨 The attempt starts HERE, not when iOS first reports `.connecting`.
+        // The attempt starts HERE, not when iOS first reports `.connecting`.
         // Pre-bootstrap runs for seconds before that, and clearing the slot on
         // the line above is precisely what would let a fetch from the previous
         // death slip through its guard during the wait.
@@ -535,7 +535,7 @@ class TunnelManager: ObservableObject {
             //     When they don't, we need a human in the loop, and that
             //     loop is only viable here.
             //
-            // Loop: probe → if captcha → WebView → user solves → loop with
+            // Loop: probe -> if captcha -> WebView -> user solves -> loop with
             // the saved {sid, key, ts, attempt, token1, client_id} state.
             // On success the probe returns TURN credentials we hand to the
             // extension to seed credPool slot 0, so the first conn comes up
@@ -557,7 +557,7 @@ class TunnelManager: ObservableObject {
             // extension loads its cache on bootstrap — creds-pool.json for the
             // native pool, creds-pool-csqtt.json for csqtt's — so BOTH are deleted
             // here (main app, before startVPNTunnel) on a mode switch.
-            // 🚨 A cache that SURVIVED the reset stops the attempt: the extension
+            // A cache that SURVIVED the reset stops the attempt: the extension
             // would load it whatever the mode is.
             if let blocked = clearCredCacheIfAuthModeChanged(config: config) {
                 errorMessage = blocked
@@ -571,7 +571,7 @@ class TunnelManager: ObservableObject {
             var seedAddresses: [String] = []
 
             if config.useCookieAuth {
-                // ── VKAuth (non-anonymous cookie) pre-bootstrap ──────────────
+                // VKAuth (non-anonymous cookie) pre-bootstrap
                 // No captcha here. Ensure a valid logged-in cookie (show the
                 // login WebView if missing/expired), push it into the main-app
                 // Go runtime, then do ONE cookie-probe to validate it + seed the
@@ -615,7 +615,7 @@ class TunnelManager: ObservableObject {
                     SharedLogger.shared.log("[AppDebug] VKAuth: TURN creds via cookie path (addr=\(addr))")
                 case .cookieRejected:
                     SharedLogger.shared.log("[AppDebug] VKAuth: cookie rejected by VK — aborting")
-                    errorMessage = "VK перестал принимать сохранённую сессию. Войдите заново (Настройки → Log in to VK)."
+                    errorMessage = "VK перестал принимать сохранённую сессию. Войдите заново (Настройки -> Log in to VK)."
                     return
                 case .captcha:
                     SharedLogger.shared.log("[AppDebug] VKAuth: unexpected captcha in cookie mode — aborting")
@@ -775,7 +775,7 @@ class TunnelManager: ObservableObject {
     /// burner cred in anonymous mode, which DEANONYMISES the burner (the okcdn
     /// user-id is the account).
     ///
-    /// 🚨 Returns the reason this connect must NOT proceed, or nil. The marker
+    /// Returns the reason this connect must NOT proceed, or nil. The marker
     /// moves to the new mode only when the reset succeeded (`AuthModeCacheGuard`):
     /// a swallowed failure used to connect on the old mode's cache AND mark the
     /// mode as changed, so the next attempt skipped the clear altogether.
@@ -783,7 +783,7 @@ class TunnelManager: ObservableObject {
         let curAuthMode = config.useCookieAuth ? "cookie" : "anon"
         let last = UserDefaults.standard.string(forKey: "lastConnectAuthMode")
         let decision = AuthModeCacheGuard.run(last: last, current: curAuthMode) {
-            SharedLogger.shared.log("[AppDebug] auth mode changed (\(last ?? "?") → \(curAuthMode)) — clearing cred cache")
+            SharedLogger.shared.log("[AppDebug] auth mode changed (\(last ?? "?") -> \(curAuthMode)) — clearing cred cache")
             try BackupManager.resetTurnCache()
         }
         if let marker = decision.marker {
@@ -829,7 +829,7 @@ class TunnelManager: ObservableObject {
     /// a WebView that a background intent cannot present anyway; whether that
     /// start goes ahead unseeded is UnseededStartPolicy's call (csqtt: no, the
     /// captcha is terminal there; native: yes, as before). Usually the free
-    /// path answers in ~3s (vpn.11: 16:44:34.9 → 16:44:37.4).
+    /// path answers in ~3s (vpn.11: 16:44:34.9 -> 16:44:37.4).
     enum UIlessProbe {
         case seed(address: String, username: String, password: String, addresses: [String])
         case captcha
@@ -902,7 +902,7 @@ class TunnelManager: ObservableObject {
     ///  3. Start and return WITHOUT waiting: bootstrap can take up to 120s, far
     ///     past the intent budget, and the extension does it under the system's
     ///     watch anyway.
-    /// Why a reconnect is happening. 🚨 The log line used to say
+    /// Why a reconnect is happening. The log line used to say
     /// `live-activity: switch` unconditionally — true for the picker and FALSE
     /// for the routing repair, which can be triggered from the Advanced switch
     /// with no card involved at all. A log that names the wrong cause is worse
@@ -933,9 +933,9 @@ class TunnelManager: ObservableObject {
         // An attempt that never reaches iOS — a refused unseeded start, a failed
         // apply — leaves no mark on the gate (400), whichever way it returns.
         defer { if !attemptStartedTunnel { disconnectGate.attemptAbandoned() } }
-        SharedLogger.shared.log("[AppDebug] reconnect → \"\(server.serverName)\" "
+        SharedLogger.shared.log("[AppDebug] reconnect -> \"\(server.serverName)\" "
             + "[\(server.modeLabel)] — \(reason.rawValue)")
-        // 🚨 HOLD THE CARD FIRST. This passes through `.disconnected`, on which
+        // HOLD THE CARD FIRST. This passes through `.disconnected`, on which
         // the controller ends the Live Activity — and ending it while the app is
         // in the background is UNRECOVERABLE. It is done here rather than at each
         // call site because one call site did not do it: the DIRECT repair,
@@ -951,7 +951,7 @@ class TunnelManager: ObservableObject {
 
         ServerStore.shared.activate(serverId)
         let config = TunnelConfig.make(for: server)
-        // 🚨 A cache that SURVIVED the reset refuses the switch: the tunnel is
+        // A cache that SURVIVED the reset refuses the switch: the tunnel is
         // stopped by now and stays so, the reason in the app — as 404's refusal.
         if let blocked = clearCredCacheIfAuthModeChanged(config: config) {
             errorMessage = blocked
@@ -989,7 +989,7 @@ class TunnelManager: ObservableObject {
                 probe = .failed
             }
         }
-        // 🚨 A csqtt start the probe already knows will meet a captcha is not
+        // A csqtt start the probe already knows will meet a captcha is not
         // started: the captcha is terminal inside csqtt's extension, so the
         // start would only die a few seconds later with "csqtt cannot show it
         // here". The tunnel is stopped by now and stays so; the app says why
@@ -1041,7 +1041,7 @@ class TunnelManager: ObservableObject {
     /// seeds credPool slot 0 and saves a VK round-trip) or nil to let the
     /// extension fetch. `vkHostIPs` is what the extension's requests for
     /// credentials are dialled by (a host it lacks goes to the resolver by name)
-    /// — 🚨 with NO default: every way a start begins hands over what
+    /// — with NO default: every way a start begins hands over what
     /// preResolveHosts gave it, and a caller that has nothing says so in its
     /// own text. The extension replaces its map with this one, an empty one
     /// included.
@@ -1057,7 +1057,7 @@ class TunnelManager: ObservableObject {
             // Build proxy config JSON, seeding credPool slot 0 with the
             // pre-fetched TURN creds.
             if config.effectiveNumConnections != config.numConnections {
-                SharedLogger.shared.log("[AppDebug] cookie mode: Connections \(config.numConnections) → \(config.effectiveNumConnections) (\(config.cookieLinks.count) call link(s) × 20)")
+                SharedLogger.shared.log("[AppDebug] cookie mode: Connections \(config.numConnections) -> \(config.effectiveNumConnections) (\(config.cookieLinks.count) call link(s) × 20)")
             }
             let proxyConfig = buildProxyConfig(config: config, vkHostIPs: vkHostIPs, seededTURN: seededTURN, seedAddresses: seedAddresses)
 
@@ -1066,12 +1066,12 @@ class TunnelManager: ObservableObject {
             // allocate against, by historical convention.
             //
             // CORRECTION 2026-06-08: this used to claim serverAddress MUST
-            // match the relay or conns "recursive-route → 0.5 Mbps".
+            // match the relay or conns "recursive-route -> 0.5 Mbps".
             // EMPIRICALLY FALSE (08.06.2026/vpn.change.address.log): conns on a
             // relay != serverAddress carry full speed idle + speedtest — the
             // extension's own TURN sockets never traverse its own tunnel, so
             // serverAddress's per-IP exemption is NOT load-bearing for the data
-            // path. The "155→90 → 0.5 Mbps" anecdote below was almost certainly
+            // path. The "155->90 -> 0.5 Mbps" anecdote below was almost certainly
             // a DEAD old relay, not recursion. We keep the priority order
             // (harmless) but a mismatch does not break anything. See proxy.go
             // resolveTURNAddr + evaluated_alternatives_turn_endpoint_rotation.md.
@@ -1116,7 +1116,7 @@ class TunnelManager: ObservableObject {
                 // WHICH profile this session is running. The extension ignores
                 // both keys; they exist so that an app relaunched over a live
                 // tunnel can say what it is connected TO instead of naming
-                // whatever happens to be selected. → SessionServer.swift.
+                // whatever happens to be selected. -> SessionServer.swift.
                 "server_id": config.serverID?.uuidString ?? "",
                 "server_name": config.serverName,
                 "proxy_config": proxyConfig,
@@ -1194,8 +1194,8 @@ class TunnelManager: ObservableObject {
             // with stop reason 4 (NEUnrecoverableNetworkChange / "No
             // network available"). The first extension instance dies, iOS
             // auto-relaunches a second one ~800 ms later — visible as the
-            // cosmetic "preparing → connecting → connected → disconnecting
-            // → disconnected → connected" UI glitch.
+            // cosmetic "preparing -> connecting -> connected -> disconnecting
+            // -> disconnected -> connected" UI glitch.
             //
             // 700 ms covers the empirical 370 ms blackout with margin and
             // is unnoticeable on top of the multi-second pre-bootstrap
@@ -1205,11 +1205,11 @@ class TunnelManager: ObservableObject {
             // a handful of connect/disconnect cycles.
             try await Task.sleep(nanoseconds: 700_000_000)
 
-            // 🚨 RECORDED HERE, in the one place that starts a tunnel, and not
+            // RECORDED HERE, in the one place that starts a tunnel, and not
             // at the two call sites: `connect()` and `switchAndReconnect()` both
             // arrive here, and a guard each caller must remember is one the next
             // caller forgets (build 328's lesson, in the same file).
-            // ⚖️ If the start below throws, this is left set — harmless, because
+            // If the start below throws, this is left set — harmless, because
             // every reader gates it on a LIVE status, which a failed start never
             // reaches.
             if let id = config.serverID {
@@ -1283,7 +1283,7 @@ class TunnelManager: ObservableObject {
     /// Push the "1 s memstats ticks" switch to a RUNNING extension, so turning
     /// it on does not require a reconnect.
     ///
-    /// 🚨 That is the whole reason this exists rather than relying on the same
+    /// That is the whole reason this exists rather than relying on the same
     /// value in proxyConfig: the case worth supporting is deciding mid-session
     /// that the next few minutes deserve 1 s resolution, and reconnecting to
     /// apply it would re-ramp 30 connections over ~107 s — measuring the ramp
@@ -1311,13 +1311,13 @@ class TunnelManager: ObservableObject {
     /// Push the uplink pacer's setting to a RUNNING extension — same reasoning as
     /// the switch above: the alternative is charging a reconnect for a toggle.
     ///
-    /// 🚨 `UserDefaults.standard`, because that is what `currentConfig()` reads and
+    /// `UserDefaults.standard`, because that is what `currentConfig()` reads and
     /// what `@AppStorage` writes. Reading a different store here would give a
     /// switch that shows one thing while the tunnel does another — the split-brain
     /// shape of the re-signed-IPA App Group defect (#59), where
     /// `UserDefaults(suiteName:)` does not return nil, it just answers wrongly.
     ///
-    /// 🚨 AND IT MUST NOT BE FIRE-AND-FORGET, WHICH IS WHAT IT WAS FIRST WRITTEN AS.
+    /// AND IT MUST NOT BE FIRE-AND-FORGET, WHICH IS WHAT IT WAS FIRST WRITTEN AS.
     /// `try? session.sendProviderMessage(msg) { _ in }` swallows BOTH the send
     /// error and the extension's own `"bad"` reply. Flip the switch while the
     /// tunnel is `.connecting`, or before `manager` has finished loading, or
@@ -1327,14 +1327,14 @@ class TunnelManager: ObservableObject {
     /// old shaping until the next reconnect, which reads as *"it works,
     /// sometimes"*. *(User-caught, 2026-08-17.)*
     ///
-    /// ⇒ Deliver only when the session is actually up, believe only an explicit
+    /// => Deliver only when the session is actually up, believe only an explicit
     /// `ok`, and otherwise mark the sync PENDING so the `.connected` transition
     /// re-sends it. Every outcome is logged, because the failure this replaces was
     /// invisible.
     ///
-    /// ⚠️ Its sibling `applyMemstatsFastTicks` is deliberately left fire-and-forget:
+    /// Its sibling `applyMemstatsFastTicks` is deliberately left fire-and-forget:
     /// losing it costs log resolution, not traffic shaping.
-    /// 🚨 AND A RETRY THAT ONLY RUNS ON A FUTURE TRANSITION IS NOT A RETRY.
+    /// AND A RETRY THAT ONLY RUNS ON A FUTURE TRANSITION IS NOT A RETRY.
     /// Hanging the re-send off `.connected` alone loses it in two ordinary
     /// situations, both user-caught:
     ///
@@ -1347,7 +1347,7 @@ class TunnelManager: ObservableObject {
     ///   - **a failure while the status stays `.connected`.** There is no next
     ///     transition to wait for, so the pending flag would sit there forever.
     ///
-    /// ⇒ the setting is RE-ASSERTED at attach, `flushPendingUplinkPace()` is
+    /// => the setting is RE-ASSERTED at attach, `flushPendingUplinkPace()` is
     /// called from both the initial-connected block and the notification, and a
     /// bounded timer retries while the tunnel stays up.
     private var paceSync = UplinkPaceSync()
@@ -1365,7 +1365,7 @@ class TunnelManager: ObservableObject {
     /// The ONE place `directMode` is written, so that every surface showing it
     /// is updated by the same act that changes it.
     ///
-    /// 🚨 IT IS A FUNCTION BECAUSE THE ASYMMETRY BIT. `directMode` is
+    /// IT IS A FUNCTION BECAUSE THE ASYMMETRY BIT. `directMode` is
     /// `@Published`, so the SwiftUI switch in Advanced follows any assignment for
     /// free — while the Live Activity is a separate process that only learns
     /// through an explicit push. A correction written straight into the property
@@ -1373,7 +1373,7 @@ class TunnelManager: ObservableObject {
     /// change had come from the card did anything push afterwards. Two surfaces,
     /// one of them updating itself, is exactly how a write gets forgotten.
     ///
-    /// ⚖️ The push is not awaited here: this runs either in the foreground (the
+    /// The push is not awaited here: this runs either in the foreground (the
     /// Advanced switch) or from KVO. The Live Activity's own handler awaits its
     /// publish separately, because that path is the one that ends in suspension.
     private func adoptDirectMode(_ value: Bool) {
@@ -1387,27 +1387,27 @@ class TunnelManager: ObservableObject {
     /// DIRECT mode (issue #72): route traffic around the tunnel WITHOUT tearing
     /// it down, so the 30 VK connections — the expensive part — survive.
     ///
-    /// ✅ MEASURED ON DEVICE, 2026-08-17 (`17.08/direct.txt`), before this was a
+    /// MEASURED ON DEVICE, 2026-08-17 (`17.08/direct.txt`), before this was a
     /// feature: the TUN descriptor Go holds is unchanged across seven applies
-    /// (fd 5 → 5), the pool never rebuilds (`sock=30` throughout, zero new TURN
+    /// (fd 5 -> 5), the pool never rebuilds (`sock=30` throughout, zero new TURN
     /// allocations), the session stays `.connected`, and the TUN goes from
     /// 1176 pkt/s to **1 pkt/s** — WireGuard keepalives only — and back. The
     /// cost is one `setTunnelNetworkSettings` of ~420 ms, which the user sees
     /// as at most one lost ping.
     ///
-    /// 🚨 WHY IT HAS TO TOUCH THE PROFILE. `enforceRoutes` is what makes
+    /// WHY IT HAS TO TOUCH THE PROFILE. `enforceRoutes` is what makes
     /// `includedRoutes` binding, and Apple states it is IGNORED while
     /// `includeAllNetworks` is true — they are mutually exclusive. Routes alone
     /// cannot do this in the mode we ship, so DIRECT is
     /// `IAN=false + enforceRoutes=true` plus an empty route table.
     ///
-    /// ⚠️ AND IT TURNS THE KILL SWITCH OFF WHILE IT IS ON. `includeAllNetworks`
+    /// AND IT TURNS THE KILL SWITCH OFF WHILE IT IS ON. `includeAllNetworks`
     /// is what guarantees nothing leaks if the tunnel drops; in DIRECT that
     /// guarantee is exactly what the user is asking to suspend. The footer says
     /// so, because a switch that silently removes a protection is worse than no
     /// switch.
     ///
-    /// 🚨 WHY IT HAS TO BE THE PROFILE, after a wrong turn of mine.
+    /// WHY IT HAS TO BE THE PROFILE, after a wrong turn of mine.
     /// `enforceRoutes` is the property that makes `includedRoutes` /
     /// `excludedRoutes` binding, and Apple states it is **ignored while
     /// `includeAllNetworks` is true** — the two are mutually exclusive. So
@@ -1415,7 +1415,7 @@ class TunnelManager: ObservableObject {
     /// what carries APNs through the tunnel), and the toggle necessarily
     /// changes the profile: `IAN=false + enforceRoutes=true` on the way in.
     ///
-    /// 🚨 EXPECT A BRIEF NETWORK BLACKOUT, AND IT IS OUR OWN MEASUREMENT, not a
+    /// EXPECT A BRIEF NETWORK BLACKOUT, AND IT IS OUR OWN MEASUREMENT, not a
     /// guess: this file already records that `saveToPreferences()` with a
     /// changed `includeAllNetworks` "triggers iOS NECP rule rebuild that
     /// briefly nulls all primary interfaces (en0, pdp_ip0) for ~370 ms"
@@ -1424,11 +1424,11 @@ class TunnelManager: ObservableObject {
     /// exactly what this run is for. The status is sampled afterwards so a
     /// tunnel that dies quietly cannot look like a success.
     ///
-    /// ⚠️ Changing IAN also re-prompts iOS for VPN permission on the NEXT
+    /// Changing IAN also re-prompts iOS for VPN permission on the NEXT
     /// connect (recorded above, where the profile is built).
     /// Where a routing change was asked for.
     ///
-    /// 🚨 It is in the LOG, not just for tidiness. Both surfaces reach this one
+    /// It is in the LOG, not just for tidiness. Both surfaces reach this one
     /// function and wrote identical lines, so a round trip verified from a log
     /// could not be told apart from the Advanced switch being flipped twice —
     /// and if something ever goes wrong from the CARD specifically, the log
@@ -1441,7 +1441,7 @@ class TunnelManager: ObservableObject {
         case shortcut = "Shortcuts"
     }
 
-    /// 🚨 `from` is REQUIRED, deliberately. A defaulted parameter is a parameter
+    /// `from` is REQUIRED, deliberately. A defaulted parameter is a parameter
     /// call sites forget, and the whole point is that every call site says which
     /// surface it is — a compile error at each of them is the only thing that
     /// keeps that true as sites are added.
@@ -1480,7 +1480,7 @@ class TunnelManager: ObservableObject {
                 note("protocolConfiguration is not an NETunnelProviderProtocol — aborting")
                 return .failed("The VPN profile could not be read.")
             }
-            // 🚨 `proto` IS A CLASS, so the two assignments below mutate the very
+            // `proto` IS A CLASS, so the two assignments below mutate the very
             // object `manager.protocolConfiguration` — and `refreshDirectMode()`
             // — will read back. If the save fails, that object still carries a
             // change the system never accepted, and reading it reports the
@@ -1504,7 +1504,7 @@ class TunnelManager: ObservableObject {
             note("profile saved (\(direct ? "DIRECT" : "tunnelled")) in "
                 + "\(Int(Date().timeIntervalSince(t0) * 1000)) ms")
         } catch {
-            note("🚨 could not save the profile: \(error.localizedDescription)")
+            note("could not save the profile: \(error.localizedDescription)")
             // Fourth NE call site, and the one the harness could not see: its
             // check was scoped to `errorMessage =`, so a bare framework string
             // published as `directModeError` slipped past. saveToPreferences()
@@ -1517,7 +1517,7 @@ class TunnelManager: ObservableObject {
             return .failed(directModeError ?? "Could not switch routing.")
         }
 
-        // 🎯 THE EXTENSION ALSO WATCHES THE PROFILE ITSELF (KVO on
+        // THE EXTENSION ALSO WATCHES THE PROFILE ITSELF (KVO on
         // protocolConfiguration — measured firing on device), so the routes
         // would follow even if this message were lost. That is exactly why a
         // lost REPLY must not roll the profile back: the change may well have
@@ -1526,7 +1526,7 @@ class TunnelManager: ObservableObject {
         // the extension is ASKED what the routes actually are.
         let ack = await confirmDirectApplied(direct)
         refreshDirectMode()
-        // 🚨 THE TWO DIRECTIONS ARE NOT SYMMETRIC, which is why an unconfirmed
+        // THE TWO DIRECTIONS ARE NOT SYMMETRIC, which is why an unconfirmed
         // result cannot simply be logged:
         //
         //   Unconfirmed ON  — worst case the traffic is still TUNNELLED. The
@@ -1539,7 +1539,7 @@ class TunnelManager: ObservableObject {
         //     "tunnelled". That is unprotected traffic under a UI claiming
         //     protection, and it is the one outcome this feature must never
         //     produce. *(User-caught: `.silent` still looked like success, and
-        //     ON → OFF is where it is dangerous.)*
+        //     ON -> OFF is where it is dangerous.)*
         switch ack {
         case .applied(let actual) where actual == direct:
             // The ONLY event that resolves a routing error is a confirmation.
@@ -1548,9 +1548,9 @@ class TunnelManager: ObservableObject {
                 + (actual ? "DIRECT — traffic goes around the tunnel" : "tunnelled"))
             return .confirmed
         case .applied(let actual):
-            note("🚨 the extension reports the routes are \(actual ? "DIRECT" : "tunnelled") "
+            note("the extension reports the routes are \(actual ? "DIRECT" : "tunnelled") "
                 + "while the profile now asks for \(direct ? "DIRECT" : "tunnelled")")
-            // 🚨 BELIEVE THE EXTENSION, NOT THE PROFILE. refreshDirectMode()
+            // BELIEVE THE EXTENSION, NOT THE PROFILE. refreshDirectMode()
             // above derives the state from the saved profile — which holds what
             // was REQUESTED — so after a confirmed mismatch every surface would
             // report the change as done. On the Live Activity that is not merely
@@ -1574,7 +1574,7 @@ class TunnelManager: ObservableObject {
                 from: source)
             return .unconfirmed(directModeError ?? "Routing could not be confirmed.")
         case .silent:
-            note("⚠️ the extension did not answer, twice — the state of the routes is UNKNOWN")
+            note("the extension did not answer, twice — the state of the routes is UNKNOWN")
             await directChangeUnconfirmed(
                 wanted: direct,
                 message: direct
@@ -1600,7 +1600,7 @@ class TunnelManager: ObservableObject {
         // The source belongs on THIS line above all others: it is the one that
         // reports a possible leak, and the Live Activity path is where it is
         // most likely — that repair runs on borrowed time inside perform().
-        SharedLogger.shared.log("[App] direct: 🚨 an unconfirmed return to the tunnel may be a LEAK "
+        SharedLogger.shared.log("[App] direct: an unconfirmed return to the tunnel may be a LEAK "
             + "— reconnecting, which rebuilds the full-tunnel routes from scratch "
             + "[asked from \(source.rawValue)]")
         directModeError = message + " Reconnecting to restore it."
@@ -1698,7 +1698,7 @@ class TunnelManager: ObservableObject {
                 + "is not connected; it stays outstanding and is re-sent on .connected")
             return
         }
-        // 🚨 The revision is captured BEFORE the send and quoted back by the
+        // The revision is captured BEFORE the send and quoted back by the
         // completion, so a slow reply for an older intent cannot clear a newer
         // one. See UplinkPaceSync.
         let rev = paceSync.willSend()
@@ -1732,7 +1732,7 @@ class TunnelManager: ObservableObject {
             guard (self.manager?.connection as? NETunnelProviderSession)?.status == .connected
             else { return } // .connected will flush it
             guard self.paceSync.canRetry else {
-                SharedLogger.shared.log("[App] uplink-pace: 🚨 GIVING UP after "
+                SharedLogger.shared.log("[App] uplink-pace: GIVING UP after "
                     + "\(UplinkPaceSync.maxAttempts) attempts — the tunnel may be running a "
                     + "different pace than Settings shows. Reconnect to resync.")
                 return
@@ -1792,8 +1792,8 @@ class TunnelManager: ObservableObject {
     // We then start a Timer that periodically calls `refreshCaptchaURL()` —
     // which asks the extension for a fresh captcha URL via
     // wgRefreshCaptchaURL. The fresh URL flows back through `captchaImageURL`
-    // → SwiftUI rebind → `CaptchaWKWebView.updateUIView` reloads the same
-    // WKWebView → JS fires again → either `state:limit` (still bad, timer
+    // -> SwiftUI rebind -> `CaptchaWKWebView.updateUIView` reloads the same
+    // WKWebView -> JS fires again -> either `state:limit` (still bad, timer
     // keeps going) or `state:ready` (working captcha, we stop the timer
     // and hide the overlay).
 
@@ -1820,7 +1820,7 @@ class TunnelManager: ObservableObject {
         // which the connect() probe loop already drives.
         if preBootstrapInProgress {
             if let resolver = preBootstrapResolver {
-                debugLog("pre-bootstrap captcha: state:limit detected → re-probing with fresh session")
+                debugLog("pre-bootstrap captcha: state:limit detected -> re-probing with fresh session")
                 preBootstrapResolver = nil
                 captchaPending = false
                 captchaImageURL = nil
@@ -1950,7 +1950,7 @@ class TunnelManager: ObservableObject {
     /// one of three outcomes (see PreBootstrapCaptchaResult):
     ///   - .solved(token):  user passed the captcha; success_token captured
     ///   - .refresh:        JS detector reported state:limit (VK rate-
-    ///                      limited the current session) → connect()'s
+    ///                      limited the current session) -> connect()'s
     ///                      probe loop should iterate with a fresh probe
     ///                      instead of trying to resolve the stale URL
     ///   - .dismissed:      user pressed Done / aborted
@@ -1998,7 +1998,7 @@ class TunnelManager: ObservableObject {
     /// The tunnel's status read from the connection ITSELF, and nil when no
     /// profile is loaded.
     ///
-    /// 🚨 NOT the `@Published status` mirror. That is written at attach and then
+    /// NOT the `@Published status` mirror. That is written at attach and then
     /// only by `NEVPNStatusDidChange`, which a suspended process does not
     /// receive — so an intent waking a warm app can read a value from hours ago,
     /// and `ensureManagerLoaded` does not help because the manager is already
@@ -2012,7 +2012,7 @@ class TunnelManager: ObservableObject {
 
     /// Wait for the VPN manager, loading it only if nobody else already is.
     ///
-    /// 🚨 SINGLE-FLIGHT, not "load if nil". `init` starts an unawaited load and a
+    /// SINGLE-FLIGHT, not "load if nil". `init` starts an unawaited load and a
     /// background-launched App Intent asks immediately; the first version of this
     /// fixed that race by starting a SECOND concurrent load — two
     /// `loadAllFromPreferences` calls and two racing writes to `manager` and
@@ -2061,12 +2061,12 @@ class TunnelManager: ObservableObject {
     /// only a missing line. Three narrowings of this rule have shipped defects
     /// that a source scan could not see.
     ///
-    /// 🚨 Logging is UNCONDITIONAL. The domain and code are the data this
+    /// Logging is UNCONDITIONAL. The domain and code are the data this
     /// diagnosis exists to collect, and a gate that declines to explain an error
     /// must still record it — otherwise the one case nobody has captured (a
     /// prompt answered "Don't Allow") stays uncaptured forever.
     ///
-    /// 🚨 The os_log channel is not redundant with the file one.
+    /// The os_log channel is not redundant with the file one.
     /// `SharedLogger.shared.log` is `guard let url = fileURL else { return }` — a
     /// silent no-op when the App Group container is unavailable, which is the
     /// state of every re-signed build, i.e. the same population that hits the
@@ -2115,13 +2115,13 @@ class TunnelManager: ObservableObject {
     /// extension, having touched the profile since we loaded it — surfaced as a
     /// dead-end message the user could only answer by trying again by hand.
     ///
-    /// 🚨 `reapply` is not optional. `loadFromPreferences()` overwrites the
+    /// `reapply` is not optional. `loadFromPreferences()` overwrites the
     /// manager's in-memory properties from what is on disk, so a retry that
     /// skipped it would save back whatever iOS just handed us — silently
     /// discarding the configuration this connect exists to apply, and doing it on
     /// the success path where nothing would ever report it.
     ///
-    /// ⚖️ Exactly one retry, deliberately. A loop here is a reconnect loop
+    /// Exactly one retry, deliberately. A loop here is a reconnect loop
     /// against a condition this side cannot fix; if the second write fails the
     /// error propagates and is classified like any other.
     private static func saveReloadingIfStale(
@@ -2152,7 +2152,7 @@ class TunnelManager: ObservableObject {
     }
 
     /// Decides when a stop reason is worth asking for, and whether a late answer
-    /// still belongs to the cycle on screen. → DisconnectReason.swift for the
+    /// still belongs to the cycle on screen. -> DisconnectReason.swift for the
     /// three ordering defects it exists to prevent.
     private var disconnectGate = DisconnectReasonGate()
 
@@ -2176,7 +2176,7 @@ class TunnelManager: ObservableObject {
         if status == .connected && live.connectedAt == nil {
             live.connectedAt = Date()
         }
-        // 🚨 AND THE SESSION'S SERVER IS RECOVERED HERE, for the same reason as
+        // AND THE SESSION'S SERVER IS RECOVERED HERE, for the same reason as
         // the two blocks below: this is the only place an already-running tunnel
         // is seen. Without it, an app relaunched over a live tunnel has no idea
         // what that tunnel is running and would fall back to the selected
@@ -2187,7 +2187,7 @@ class TunnelManager: ObservableObject {
                 let name = (cfg?["server_name"] as? String) ?? ""
                 sessionServer = NamedServer(id: id, name: name)
             }
-            // ⚖️ Deliberately no `else`: a profile written by an older build
+            // Deliberately no `else`: a profile written by an older build
             // carries neither key, and leaving `sessionServer` nil is what makes
             // the caption say "server unknown" rather than guess.
         }
@@ -2197,14 +2197,14 @@ class TunnelManager: ObservableObject {
         // around itself — the same class of split-brain the pacer's re-assert
         // exists for.
         refreshDirectMode()
-        // 🚨 AND THE PACE IS RE-ASSERTED HERE, FOR THE SAME REASON AS BOTH BLOCKS
+        // AND THE PACE IS RE-ASSERTED HERE, FOR THE SAME REASON AS BOTH BLOCKS
         // AROUND IT: this is the ONLY place that sees an already-running tunnel.
         // A toggle applied to a session this app did not start would otherwise
         // never be delivered — and the case that makes it concrete is the
         // production reset, which puts UserDefaults at OFF while a tunnel started
         // by a diagnostic build is still pacing at 247. Re-asserting is idempotent;
         // not re-asserting leaves the switch and the tunnel disagreeing silently.
-        // 🚨 AND IT COVERS .connecting AND .reasserting TOO, because what matters
+        // AND IT COVERS .connecting AND .reasserting TOO, because what matters
         // here is recording the INTENT, not delivering it. Relaunch the app while
         // a tunnel started by a diagnostic build is still coming up: `paceSync` is
         // empty again, the production reset has already put UserDefaults at OFF,
@@ -2223,7 +2223,7 @@ class TunnelManager: ObservableObject {
         // Both of its other entry points miss a cold launch onto a running
         // tunnel: the switch below only runs on FUTURE transitions, and
         // willEnterForeground is not posted when an app launches — it needs a
-        // background→foreground round trip. Without this the timer never
+        // background->foreground round trip. Without this the timer never
         // started, no get_stats was ever sent, and every counter sat at "—"
         // for the whole session (build 187 screenshot) while Uptime, computed
         // locally, ticked away next to it. Force-quitting and reopening the app
@@ -2329,7 +2329,7 @@ class TunnelManager: ObservableObject {
                         self.errorMessage = "Сессия VK отклонена или истекла. Войдите заново в Настройках."
                         shared.removeObject(forKey: "vkauth_error")
                     }
-                    // 🚨 Position in this handler is NOT what gives the VKAuth
+                    // Position in this handler is NOT what gives the VKAuth
                     // branch above precedence — an async answer always lands
                     // after everything synchronous here, wherever the call sits.
                     // What defers to it is `mayPublish` requiring the message
@@ -2349,7 +2349,7 @@ class TunnelManager: ObservableObject {
                     if let g = deathGeneration, g != self.disconnectGate.generation {
                         SharedLogger.shared.log("[AppDebug] the previous session's stop (generation \(g)) is asked about under its own generation — the attempt begun since (generation \(self.disconnectGate.generation)) will not be captioned by it")
                     }
-                    // ⚖️ nil on a user-initiated Disconnect, so an ordinary stop
+                    // nil on a user-initiated Disconnect, so an ordinary stop
                     // reports nothing. Per Apple's note the error is OURS when
                     // the extension cancelled the tunnel itself, so the
                     // provider's own reason surfaces here too.
@@ -2410,12 +2410,12 @@ class TunnelManager: ObservableObject {
     /// was not running — which is precisely the case a user opens the app to
     /// have explained.
     ///
-    /// ⚠️ `.disconnected` only. `.invalid` at attach means there is no usable
+    /// `.disconnected` only. `.invalid` at attach means there is no usable
     /// configuration, not that a tunnel died, and `saveToPreferences()` passes
     /// through it routinely.
-    /// ⚠️ And it fills an EMPTY slot only: this reason may be hours old, so it
+    /// And it fills an EMPTY slot only: this reason may be hours old, so it
     /// must never displace something about the session the user is looking at.
-    /// 🚨 It captures a GENERATION like the observer path does. Without one, a
+    /// It captures a GENERATION like the observer path does. Without one, a
     /// fetch issued at attach could still be in flight while the user connects
     /// and the tunnel then dies — and its answer, describing a death from before
     /// the app launched, would publish against the new one. Checking the status
@@ -2446,7 +2446,7 @@ class TunnelManager: ObservableObject {
     /// What may be CLAIMED about the server right now — ONE copy, so the main
     /// screen, the Live Activity card and the mid-switch push cannot disagree.
     /// Three surfaces answering the same question separately is how two of them
-    /// went on naming the selected server. → SessionServer.swift.
+    /// went on naming the selected server. -> SessionServer.swift.
     var serverCaption: ServerCaption {
         let active = ServerStore.shared.activeServer
         return SessionServerLabel.caption(
@@ -2459,14 +2459,14 @@ class TunnelManager: ObservableObject {
     /// No-op below iOS 16.1 and whenever no activity is warranted; see
     /// LiveActivityController for the lifecycle.
     ///
-    /// 🚨 THE CARD NAMES THE RUNNING SESSION, NOT THE SELECTION — a change of
+    /// THE CARD NAMES THE RUNNING SESSION, NOT THE SELECTION — a change of
     /// active server that has not reconnected must not reach it. The tempting
     /// shortcut is `ServerStore.activeServer`, and it is right only while a
     /// switch REQUIRES a reconnect; a tapped connection link changes the
-    /// selection with no reconnect at all. → SessionServer.swift.
+    /// selection with no reconnect at all. -> SessionServer.swift.
     private func syncLiveActivity() {
         // The one shared rule; an empty name means NAME NOTHING, never the
-        // selection. → SessionServer.swift.
+        // selection. -> SessionServer.swift.
         LiveActivityBridge.sync(status: status,
                                 connectedAt: live.connectedAt,
                                 serverName: serverCaption.cardName)
@@ -2987,7 +2987,7 @@ class TunnelManager: ObservableObject {
         if config.useCsqtt {
             dict["use_csqtt"] = true
             dict["csqtt_password"] = config.csqttPassword
-            // Empty → the PERSISTENT fallback, never a one-shot UUID: the
+            // Empty -> the PERSISTENT fallback, never a one-shot UUID: the
             // server binds the password to whatever id connects first.
             let devID = config.csqttDeviceID.trimmingCharacters(in: .whitespacesAndNewlines)
             dict["csqtt_device_id"] = devID.isEmpty ? csqttFallbackDeviceID() : devID
@@ -3024,7 +3024,7 @@ class TunnelManager: ObservableObject {
 
     /// Resolve VK API hostnames in the main-app process, where we have a
     /// fully-populated network context (DHCP/carrier DNS, sandbox-readable
-    /// resolv.conf, working SCDynamicStore, etc.). The resulting host→IP
+    /// resolv.conf, working SCDynamicStore, etc.). The resulting host->IP
     /// map is passed to the extension via providerConfiguration so it can
     /// dial these hosts by IP — its own DNS resolution is unreliable
     /// before setTunnelNetworkSettings is called, and we deliberately
@@ -3055,7 +3055,7 @@ class TunnelManager: ObservableObject {
     /// All three fire in parallel so we see which combination works.
     nonisolated private func runCaptchaURLSessionDiagnostic(urlString: String) {
         guard let url = URL(string: urlString), let host = url.host else { return }
-        SharedLogger.shared.log("[AppDebug] [diag] starting 3-way diagnostic → \(host)")
+        SharedLogger.shared.log("[AppDebug] [diag] starting 3-way diagnostic -> \(host)")
 
         // 1. Default URLSession — same behavior as WKWebView.
         var request1 = URLRequest(url: url)
@@ -3128,7 +3128,7 @@ class TunnelManager: ObservableObject {
         case cookieRejected(message: String)
         case callUnavailable(code: Int, message: String)
         /// `message` is for the user's own screen; `log` is what may be
-        /// written to the log file. 🚫 Never the other way round: a message
+        /// written to the log file. Never the other way round: a message
         /// can carry a service's own words (a WorkSpace refusal has quoted
         /// the session key back), and the log file is what users send us.
         case error(message: String, log: String)
@@ -3371,10 +3371,10 @@ class TunnelManager: ObservableObject {
             ?? "1.1.1.1"
         let v4 = probeSourceV4(dest: v4Dest, port: 443)
         let v6 = probeSourceV6(dest: "2606:4700:4700::1111", port: 443)
-        SharedLogger.shared.log("[AppDebug] src-probe: IPv4→\(v4Dest):443 source=\(v4) | IPv6→[2606:4700:4700::1111]:443 source=\(v6)")
+        SharedLogger.shared.log("[AppDebug] src-probe: IPv4->\(v4Dest):443 source=\(v4) | IPv6->[2606:4700:4700::1111]:443 source=\(v6)")
     }
 
-    /// UDP4 connect (no packets) → the local IPv4 source the kernel selects for
+    /// UDP4 connect (no packets) -> the local IPv4 source the kernel selects for
     /// `dest`, or "connect-errno=N(...)" (49 = EADDRNOTAVAIL = no IPv4 source).
     nonisolated private func probeSourceV4(dest: String, port: UInt16) -> String {
         let fd = socket(AF_INET, SOCK_DGRAM, 0)
@@ -3443,7 +3443,7 @@ class TunnelManager: ObservableObject {
                 request.setValue(host, forHTTPHeaderField: "Host")
                 request.timeoutInterval = 5
                 let session = URLSession(configuration: .ephemeral)
-                SharedLogger.shared.log("[AppDebug] [diag] reachability ping → \(host) @ \(ip)")
+                SharedLogger.shared.log("[AppDebug] [diag] reachability ping -> \(host) @ \(ip)")
                 let task = session.dataTask(with: request) { _, response, error in
                     if let error = error as NSError? {
                         SharedLogger.shared.log("[AppDebug] [diag] \(host) @ \(ip): FAIL \(error.domain) code=\(error.code) — \(error.localizedDescription)")
@@ -3544,7 +3544,7 @@ struct TunnelConfig {
     // the same cred. Blackhole rate (~58%) and shape rate (~12-17%) are
     // unchanged between transports — those mechanisms operate on the
     // forwarded UDP payload, not on the control channel. Switching to
-    // TCP-control client↔relay leg restores pool stability without
+    // TCP-control client<->relay leg restores pool stability without
     // architectural churn (no need for connsPerSlot=2 / pool=18 etc).
     // Bonus: some ISP whitelists drop UDP entirely but pass TCP, so this
     // also helps for that class of restricted networks.
@@ -3552,14 +3552,14 @@ struct TunnelConfig {
     // forceLegacyCaptcha: on-device captcha-test toggle (build 149) — skip the
     // captcha-free VK Calls path so the legacy captchaNotRobot.* solver runs.
     // Settings › Advanced › Diagnostics since build 212; before that it was
-    // reachable only by hand-editing a backup. Default false → no production
+    // reachable only by hand-editing a backup. Default false -> no production
     // effect.
     var forceLegacyCaptcha: Bool = false
     // uplinkSynthMbit / uplinkSynthSec: the paced synthetic uplink in
     // pkg/proxy/synth.go — a diagnostic that splits the ~19 Mbit/s upload
     // ceiling into "above SendPacket" vs "at or below it". No UI: set them by
-    // hand in a backup, like forceLegacyCaptcha before build 212. Zero → off,
-    // which is the shipped state. 🚨 The answer is server1's ΣUP, not the
+    // hand in a backup, like forceLegacyCaptcha before build 212. Zero -> off,
+    // which is the shipped state. The answer is server1's ΣUP, not the
     // phone's own line, and the server must run with -uplink-reseq=0.
     var uplinkSynthMbit: Double = 0
     var uplinkSynthSec: Int = 0
@@ -3627,7 +3627,7 @@ extension TunnelConfig {
 
     /// Ceiling on the Connections slider in anonymous mode.
     ///
-    /// 🚨 A CEILING, NOT A DEFAULT. The shipped default stays 30
+    /// A CEILING, NOT A DEFAULT. The shipped default stays 30
     /// (`TunnelConfig.numConnections`) — decided 2026-08-09 after the N=60
     /// runs. 60 is offered to whoever wants it and is not what a fresh
     /// install gets: jetsam is peak-sensitive, the evidence for 60 is a
@@ -3635,7 +3635,7 @@ extension TunnelConfig {
     /// doubles between N=50 and N=60 (below). Do not re-propose raising the
     /// default without a multi-hour soak at the target N.
     ///
-    /// ⚠️ AND IT IS A MEMORY BUDGET, NOT A VK LIMIT. VK issues the allocations
+    /// AND IT IS A MEMORY BUDGET, NOT A VK LIMIT. VK issues the allocations
     /// happily — 50 on a single relay was verified 2026-08-08 with zero 486,
     /// and throughput scales linearly (59.3 / 79.1 / 98.6 Mbit/s offered at
     /// N=30/40/50, 103 at N=60). What bounds this is the Network Extension's
@@ -3644,7 +3644,7 @@ extension TunnelConfig {
     /// Measured peak phys_footprint — the exact number iOS jetsam evaluates,
     /// read via task_info(TASK_VM_INFO) and logged as `rss=`:
     ///
-    ///   N=30 → 26.6 MB   N=40 → 32.9 MB   N=50 → 33.4 MB   N=60 → 33.8 MB
+    ///   N=30 -> 26.6 MB   N=40 -> 32.9 MB   N=50 -> 33.4 MB   N=60 -> 33.8 MB
     ///
     /// The growth is not linear in N, and the flat step from 40 upward is not
     /// luck: Go's `sys` saturates at ~37 MB because GOMEMLIMIT is 35, so the
@@ -3654,7 +3654,7 @@ extension TunnelConfig {
     /// peak is 16.8 MB at N=40, 50 AND 60), which tracks traffic, not
     /// connection count.
     ///
-    /// 🚨 And raising it trades headroom for a ceiling that may not be reachable
+    /// And raising it trades headroom for a ceiling that may not be reachable
     /// anyway: the far end frequently fails to feed even 50 conns — the pacer
     /// bound only ~25% of ticks in the 2026-08-08 evening runs. Before raising
     /// it again, run the target N and check TWO numbers in the memstats line —
@@ -3662,7 +3662,7 @@ extension TunnelConfig {
     /// GC is safe; 42-45 MB or a clear jump in GC means GOMEMLIMIT is binding,
     /// and the question becomes that limit rather than this one.
     ///
-    /// ⚠️ READ THE GC NUMBER ONLY OVER LOADED TICKS. A whole-run average is
+    /// READ THE GC NUMBER ONLY OVER LOADED TICKS. A whole-run average is
     /// diluted by idle ones and hides the trend: 10.7/tick at N=60 becomes
     /// 54.4 restricted to ticks carrying >20k packets, and the in-burst series
     /// 25.6 / 29.7 / 46.9 / 54.4 at N=30/40/50/60 rises monotonically —

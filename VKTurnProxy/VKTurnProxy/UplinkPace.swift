@@ -12,17 +12,17 @@
 // burster touches and only those. That is a bucket running dry, and a bucket is
 // what answers it. Full mechanism: pkg/proxy/uplinkpace.go.
 //
-// ✅ WHAT IT BUYS, AND WHAT IT COSTS — both measured on this phone, on 30
+// WHAT IT BUYS, AND WHAT IT COSTS — both measured on this phone, on 30
 // connections, under real bidirectional traffic (`16.08.2026/udptest2`, ten
 // alternating speedtests with the pacer toggled live seven times):
 //
-//   - upload 30.3 → 46.6 Mbit/s (+54%, the two ranges do not overlap);
-//   - uplink loss 2.04% → 0.059%, and 0.0046% in the rate sweep the next run;
+//   - upload 30.3 -> 46.6 Mbit/s (+54%, the two ranges do not overlap);
+//   - uplink loss 2.04% -> 0.059%, and 0.0046% in the rate sweep the next run;
 //   - download, idle ping and loaded-DOWNLOAD ping ALL unchanged — the effect is
 //     direction-specific, which is an internal control in every run;
-//   - loaded-UPLOAD ping 228 → 289 ms. That is the whole price.
+//   - loaded-UPLOAD ping 228 -> 289 ms. That is the whole price.
 //
-// 🎯 WHY 247 AND NOT A DIAL. The sweep (`16.08.2026/udptest3`, 13 arms with
+// WHY 247 AND NOT A DIAL. The sweep (`16.08.2026/udptest3`, 13 arms with
 // `off` between every rate) separated loss perfectly and with no overlap: OFF
 // 1.906% · **247 0.0046%** · 260 0.486% · 270 0.898%. The reason is not a
 // gradient but a THRESHOLD — 247 KiB/s is 97.6% of the ~253 KiB/s knee, 260 is
@@ -32,11 +32,11 @@
 // are settings that give the effect back, and exposing them here would be
 // offering the user two measured losers.
 //
-// 🚫 AND THE BURST IS NOT A DIAL EITHER. 2 KiB against 16 KiB bought nothing on
+// AND THE BURST IS NOT A DIAL EITHER. 2 KiB against 16 KiB bought nothing on
 // loss and cost 10.5% of goodput on TCP; on UDP it cut loss 36× and cost 15.4%.
 // We ship TCP. 16 KiB is settled — pkg/proxy/uplinkpace.go carries the argument.
 //
-// ⚠️ WHY IT SHIPS DEFAULT OFF. The registered gate had four criteria and this
+// WHY IT SHIPS DEFAULT OFF. The registered gate had four criteria and this
 // passes three: loss, goodput and no cross-talk. Loaded-upload latency fails it
 // on an absolute threshold — though the calibration says the failure is not one
 // a user would feel (the induced uplink delay is ~135-152 ms against the ~469 ms
@@ -57,7 +57,7 @@ enum UplinkPace {
     /// The bucket's capacity. Settled, and deliberately not a setting.
     static let burstKiB = 16
 
-    /// 🚨 AN Int KEY, AND THE TYPE IS LOAD-BEARING. `UserDefaults.integer(forKey:)`
+    /// AN Int KEY, AND THE TYPE IS LOAD-BEARING. `UserDefaults.integer(forKey:)`
     /// on a value that was written as a Bool returns 1, which as a rate means
     /// **1 KiB/s** — a bucket 247× too strict, which throttles the uplink to a
     /// crawl while looking like a setting the user chose. That is why the retired
@@ -70,7 +70,7 @@ enum UplinkPace {
     /// the same defect that once ran a removed chunking picker for three days.
     static let retiredBoolKey = "uplinkPaceOn"
 
-    /// 🚨 THE MARKER FOR THE PRODUCTION RESET, AND IT IS DELIBERATELY A NEW NAME.
+    /// THE MARKER FOR THE PRODUCTION RESET, AND IT IS DELIBERATELY A NEW NAME.
     /// A marker set by a diagnostic build cannot guard a production reset: the
     /// device that most needs resetting is exactly the one that ran those builds
     /// and already has their marker. Reusing one is how a guard passes for the
@@ -88,7 +88,7 @@ enum UplinkPace {
 
     static func isOn(in d: UserDefaults = .standard) -> Bool { stored(in: d) != off }
 
-    /// 🚨 REMOVING A UI DOES NOT REMOVE THE STATE IT WROTE — the lesson this
+    /// REMOVING A UI DOES NOT REMOVE THE STATE IT WROTE — the lesson this
     /// project paid three days of measurements for. The 296-298 builds shipped a
     /// Bool switch that defaulted to ON *for testing*, and a device that ran them
     /// still carries `uplinkPaceOn = true`. Production must come up OFF, so the
@@ -96,18 +96,18 @@ enum UplinkPace {
     /// silently make the shipped default a lie on exactly the devices that
     /// measured it.
     ///
-    /// 🚨 AND THERE ARE **TWO** DIAGNOSTIC REPRESENTATIONS TO UNDO, NOT ONE.
+    /// AND THERE ARE **TWO** DIAGNOSTIC REPRESENTATIONS TO UNDO, NOT ONE.
     /// Builds 299-302 wrote **this very key** as a rate — the sweep's picker stored
     /// 247 / 260 / 270 under `uplinkPaceKiB`. Clearing only the Bool leaves that
     /// value in place, and `stored()` turns any non-zero into 247, so the one
     /// device that ran the rate sweep would enter production with the pacer ON
     /// while the setting claims to ship off. *(User-caught, 2026-08-17.)*
     ///
-    /// ⇒ Both representations are zeroed exactly ONCE, behind a marker no
+    /// => Both representations are zeroed exactly ONCE, behind a marker no
     /// diagnostic build has ever set. After it, the user's choice is theirs and
     /// survives every launch — this must never become a switch that resets itself.
     ///
-    /// ⚠️ It deliberately does not READ the old values to decide anything: carrying
+    /// It deliberately does not READ the old values to decide anything: carrying
     /// `true` or `247` across would make "default OFF" a lie on precisely the
     /// devices that measured the feature.
     @discardableResult

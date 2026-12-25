@@ -12,14 +12,14 @@ import (
 
 // The cold-start target is ceil(N/10) bounded by the pool — for the anonymous
 // pool the old inverse ceil(size/4) gave the same number, for the cookie pool
-// (2 × links slots) it did not: 3 links, 30 conns ⇒ 6 slots ⇒ 2 where three
+// (2 × links slots) it did not: 3 links, 30 conns => 6 slots => 2 where three
 // (call, relay) buckets are needed (vpn.vkauth.srtp.wifi.lte.0.log, 20/50 for
 // 1m24s after a switch). Sabotage seen red: the inverse restored in get().
 func TestColdStartTargetIsCeilConnsOverTenBoundedByThePool(t *testing.T) {
 	for _, tc := range []struct{ conns, size, want int }{
-		{30, 12, 3}, // anonymous: N=30 ⇒ 12 slots
-		{30, 6, 3},  // cookie: 3 links ⇒ 6 slots — the old inverse said 2
-		{30, 2, 2},  // cookie: 1 link ⇒ 2 slots ⇒ 20 seats, the target is the pool
+		{30, 12, 3}, // anonymous: N=30 => 12 slots
+		{30, 6, 3},  // cookie: 3 links => 6 slots — the old inverse said 2
+		{30, 2, 2},  // cookie: 1 link => 2 slots => 20 seats, the target is the pool
 		{20, 4, 2},
 		{60, 24, 6},
 		{5, 2, 1},

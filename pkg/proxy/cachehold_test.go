@@ -563,7 +563,7 @@ func seedAsPlaced(cp *credPool) (size int, user string, relays []string, usedAgo
 
 // The app picks its seed from the WHOLE cache file; the pool loads only the
 // entries whose slot it still has. With Connections lowered between two starts
-// (thirty → ten: twelve slots → four) the app's pick can lie beyond the new
+// (thirty -> ten: twelve slots -> four) the app's pick can lie beyond the new
 // pool — slot 4, free over TCP, where slots 0–3 are still on their clocks. The
 // pool left that entry out and then placed the seed bare: one relay of the two
 // VK named with it (nothing to fail over to), and no last use (the next file

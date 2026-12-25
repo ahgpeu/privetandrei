@@ -143,7 +143,7 @@ func main() {
 		}))
 	}
 
-	// ── credentials and the allocation ───────────────────────────────────
+	// credentials and the allocation
 	t0 := time.Now()
 	creds, err := proxy.GetVKCreds(linkID, nil, "", "", 0, 0, "", "")
 	if err != nil {
@@ -159,7 +159,7 @@ func main() {
 	defer relay.Close()
 	say("turn: allocated and permitted in %d ms (%s to the relay)", time.Since(t0).Milliseconds(), *turnTransport)
 
-	// ── keys ─────────────────────────────────────────────────────────────
+	// keys
 	wrapKey, err := csqtt25.WrapKey(link.Password)
 	if err != nil {
 		fail("%v", err)
@@ -208,7 +208,7 @@ func main() {
 	s := &session{relay: relay.Conn, peer: peer, wrapper: wrapper, recv: recvC, inbound: make(chan []byte, 512), reasm: csqtt25.NewReassembler()}
 	go s.readLoop(split.Media())
 
-	// ── GETCONF ──────────────────────────────────────────────────────────
+	// GETCONF
 	generation := uint64(time.Now().UnixMilli())
 	salt := randomHex(16)
 	req := csqtt25.ConfigRequest("9000", link.Password, generation, salt, 1, *workers)
@@ -250,7 +250,7 @@ func main() {
 		fail("the WRONG keys were accepted — the refused arm was not refused")
 	}
 
-	// ── READY, GETWORKERS ────────────────────────────────────────────────
+	// READY, GETWORKERS
 	t0 = time.Now()
 	if err := s.send([]byte(csqtt25.ReadyRequest)); err != nil {
 		fail("READY send: %s", scrub(err.Error()))
@@ -270,7 +270,7 @@ func main() {
 		}
 	}
 
-	// ── raw IP through the tunnel ────────────────────────────────────────
+	// raw IP through the tunnel
 	dst := append(net.IP(nil), src...)
 	dst[3] = 1
 	if *pingTarget != "" {
@@ -340,7 +340,7 @@ func main() {
 		s.idle(ctx, *stay)
 	}
 
-	// ── DISCONNECT ───────────────────────────────────────────────────────
+	// DISCONNECT
 	t0 = time.Now()
 	if err := s.send([]byte(csqtt25.DisconnectRequest(link.Password, salt))); err == nil {
 		if p := s.waitFor(context.Background(), 2*time.Second, func(p []byte) bool {
@@ -358,7 +358,7 @@ func main() {
 	}
 }
 
-// ─── session ─────────────────────────────────────────────────────────────
+// session
 
 type session struct {
 	relay   net.PacketConn
@@ -530,7 +530,7 @@ func (s *session) stats() {
 		s.sent.Load(), s.rx.Load(), s.nonRTP.Load(), s.unwrapErr.Load(), s.control.Load(), s.data.Load(), s.fragsIn.Load(), strings.Join(parts, " "), strings.Join(kinds, " "))
 }
 
-// ─── packets ─────────────────────────────────────────────────────────────
+// packets
 
 func ipHeader(pkt []byte, proto byte, src, dst net.IP, id uint16) {
 	pkt[0] = 0x45
@@ -633,7 +633,7 @@ func checksum(b []byte) uint16 {
 	return ^uint16(sum)
 }
 
-// ─── keeping addresses and secrets out of the output ─────────────────────
+// keeping addresses and secrets out of the output
 
 func isPrivate(ip net.IP) bool { return ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() }
 

@@ -186,7 +186,7 @@ targets:
       - framework: ../WireGuardBridge/build/WireGuardTURN.xcframework
       - sdk: NetworkExtension.framework
 
-  # ─── Live Activity / widget extension (GitHub issue #64) ──────────────────
+  # Live Activity / widget extension (GitHub issue #64)
   # Stage 1 is display-only: connection state + active server name on the Lock
   # Screen and in the Dynamic Island. Deliberately NOT part of the app target's
   # iOS 15.0 floor — ActivityKit with staleDate is 16.2+, so this target overrides the

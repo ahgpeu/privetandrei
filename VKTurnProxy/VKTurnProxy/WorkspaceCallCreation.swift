@@ -11,13 +11,13 @@
 // From there on nothing is new: the tunnel joins that link as a guest, like
 // any other WorkSpace link.
 //
-// 🚨 The link is read a SECOND time here, by the list's own rule
+// The link is read a SECOND time here, by the list's own rule
 // (CallListRules.callLink): Go's reader has taken it already, and a link the
 // two readers do not agree on would sit in the field as a line the app skips.
 // So one that this side does not read as a WorkSpace call link is refused in
 // words and never written.
 //
-// 🚨 A press that added NO link must not look like one that did. The line
+// A press that added NO link must not look like one that did. The line
 // under the control was drawn alike for both — small and grey, in the place
 // where the last creation's "Call created…" stood — and a press with no network
 // came back as a line nobody saw, with nothing in the log (2026-12-08). So an
@@ -25,7 +25,7 @@
 // network's own failure is said in words before the library's text, and both
 // the press and its outcome are lines of the log (`pressLogLine`, `logLine`).
 //
-// 🚫 The LOG never carries the library's text of a failure. That text may be
+// The LOG never carries the library's text of a failure. That text may be
 // the service's own — a refusal's message has quoted the session key back —
 // and the log file is what a user exports and sends. The screen shows it (it
 // is the user's own screen); the log gets the library's `log` words for the
@@ -86,9 +86,9 @@ enum WorkspaceCallCreation {
 
     /// The log's line of what a press came to, on ONE line. A created call, a
     /// captcha and a link already in the list are said as on the screen —
-    /// words of this file. 🚫 A failure is NOT: the screen's line carries the
+    /// words of this file. A failure is NOT: the screen's line carries the
     /// library's text, which may be the service's; the log gets this file's
-    /// words and the library's `log` words. 🚫 Never the link — no line here
+    /// words and the library's `log` words. Never the link — no line here
     /// carries it.
     static func logLine(_ outcome: Outcome, _ applied: Applied) -> String {
         let said: String

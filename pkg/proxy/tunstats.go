@@ -11,7 +11,7 @@ import (
 
 // IS WIREGUARD-GO STARVED, OR SLOW? — the one question left about the uplink.
 //
-// 🎯 WHY THIS EXISTS. By 2026-08-10 the ~19-22 Mbit/s upload ceiling is known to
+// WHY THIS EXISTS. By 2026-08-10 the ~19-22 Mbit/s upload ceiling is known to
 // sit ABOVE SendPacket (the in-app synthetic pushed 61.2 Mbit/s through the same
 // 30 allocations with zero blocked sends) and to be BYTE-bound, not per-packet
 // (alternating MTU 1000/1400 moved the packet rate 1.30x and the byte rate not
@@ -22,28 +22,28 @@ import (
 // DOWNLINK moves 103 Mbit/s through that very shape on this very device. So the
 // code does not explain 22 versus 103, and guessing from source is exhausted.
 //
-// THE MEASUREMENT. RoutineReadFromTUN is a loop: Read → process → Read. Time
+// THE MEASUREMENT. RoutineReadFromTUN is a loop: Read -> process -> Read. Time
 // both halves and the ambiguity dissolves:
 //
-//	~100% inside Read   ⇒ wireguard-go is STARVED. iOS is not handing us packets
+//	~100% inside Read   => wireguard-go is STARVED. iOS is not handing us packets
 //	                      any faster, so the ceiling is above it — iOS's packet
 //	                      flow, or the inner TCP that feeds it.
-//	a real share OUTSIDE ⇒ wireguard-go is SLOW, and the gap is its own
+//	a real share OUTSIDE => wireguard-go is SLOW, and the gap is its own
 //	                      processing: the peer lookup, staging, and the two
 //	                      blocking channel sends in SendStagedPackets, which
 //	                      stall when the encryption or outbound queues fill.
 //
-// 🚨 THIS IS THE SAME TRICK THAT SETTLED sendCh IN BUILD 224, and for the same
+// THIS IS THE SAME TRICK THAT SETTLED sendCh IN BUILD 224, and for the same
 // reason. Depth could not distinguish "the queue is deep because the producer is
 // bursty" from "the queue is deep because the drain is slow"; only WAITING could.
 // Here, likewise, a packet rate cannot distinguish starved from slow.
 //
-// ⚠️ MEMORY SAYS "DO NOT BUILD THE tun.Device WRAPPER", and that verdict was
+// MEMORY SAYS "DO NOT BUILD THE tun.Device WRAPPER", and that verdict was
 // right FOR ITS QUESTION: the wrapper was proposed to test per-packet cost, and
 // per-packet cost has since been refuted twice. This wrapper does not measure
 // that. It measures where the loop's time goes, which nothing has done.
 //
-// ⚠️ THE FRACTION IS MEANINGLESS AT IDLE. With no traffic, Read blocks forever
+// THE FRACTION IS MEANINGLESS AT IDLE. With no traffic, Read blocks forever
 // and reads 100% — starved, trivially and uninterestingly. Only loaded intervals
 // say anything, which is why the packet and byte rates are printed beside it:
 // a reader can see at a glance whether the interval carried any load at all.
@@ -51,7 +51,7 @@ type statsTUN struct {
 	tun.Device
 }
 
-// 🚨🚨 AND THE SHARE IS THE WRONG SHAPE FOR THE NEXT QUESTION — build 237.
+// AND THE SHARE IS THE WRONG SHAPE FOR THE NEXT QUESTION — build 237.
 //
 // `tun-read=99.0%/333µs` says wireguard-go waits ~99% of its loop and that the
 // MEAN wait per read is 333 µs. At 2948 pkt/s the mean inter-packet interval is
@@ -64,20 +64,20 @@ type statsTUN struct {
 // Reads = 3000; total wait ≈ 792 + 200 = 992 ms; mean = 331 µs — the SAME number
 // as a second with no stall at all. A fifth of the interval is invisible.
 //
-// 🚨 That is this project's own recurring error, third instance: an average over
-// a window that mixes phases (sendCh depth vs blocked time, build 223 → 224; the
+// That is this project's own recurring error, third instance: an average over
+// a window that mixes phases (sendCh depth vs blocked time, build 223 -> 224; the
 // 60 s conn-stats share; the `late`-vs-depth trap). Percentiles do not rescue it
 // either — one 200 ms stall among 3000 reads is the 99.97th percentile, so even
 // p99 would be the ordinary inter-packet gap.
 //
-// ⇒ What answers it is STALL ACCOUNTING: how many waits exceeded a threshold far
+// => What answers it is STALL ACCOUNTING: how many waits exceeded a threshold far
 // above the normal gap, how much of the interval they consumed, and the longest
 // one. That is directly comparable to the DEAD TIME measured at the inner
 // receiver on server2 (8.3% of flow-time at 8 flows rising to 25.6% at 64), and
 // it is measured HERE, on the phone, at the sender — the position the 08-11
 // `bytes_in_flight` reading was retracted for getting wrong.
 //
-// ⚠️ THE THRESHOLD IS A COMPROMISE AND MUST BE READ WITH tun-pps BESIDE IT. At
+// THE THRESHOLD IS A COMPROMISE AND MUST BE READ WITH tun-pps BESIDE IT. At
 // 3000 pkt/s the ordinary gap is 333 µs and 20 ms is sixty times that; at 100
 // pkt/s the ordinary gap is 10 ms and the counter starts catching normal
 // behaviour. So this field means what it says only on LOADED intervals — the
@@ -111,7 +111,7 @@ func (t *statsTUN) Read(bufs [][]byte, sizes []int, offset int) (int, error) {
 	start := time.Now()
 	// The gap is the time since the PREVIOUS Read returned — i.e. everything
 	// wireguard-go did with the last packet before coming back for the next one.
-	// ⚠️ Skipped on the first call, where there is no previous return and the
+	// Skipped on the first call, where there is no previous return and the
 	// "gap" would be the whole time since process start.
 	if prev := tunLastRet.Load(); prev != 0 {
 		if gap := start.UnixNano() - prev; gap > 0 {
@@ -149,7 +149,7 @@ func (t *statsTUN) Read(bufs [][]byte, sizes []int, offset int) (int, error) {
 // window. Returns "" when the wrapper is not installed, so an un-wrapped build
 // prints nothing rather than a row of zeroes that could pass for a measurement.
 //
-// ⚠️ It measures its OWN window from the previous call rather than taking the
+// It measures its OWN window from the previous call rather than taking the
 // tick interval as an argument: the memstats loop switches between 10 s and 1 s
 // cadences on an alloc spike, and a rate divided by the wrong interval is the
 // wrong-window error this project has made repeatedly.
@@ -186,7 +186,7 @@ func tunReadSummary() string {
 		rate = float64(bytes) * 8 / window.Seconds() / 1e6
 		pps = float64(pkts) / window.Seconds()
 	}
-	// 🚨 The SHARE is the answer and the rates are what make it readable: at idle
+	// The SHARE is the answer and the rates are what make it readable: at idle
 	// the share is trivially ~100% because Read blocks on nothing arriving, so a
 	// share without a load figure beside it says nothing at all.
 	return fmt.Sprintf(" tun-read=%.1f%%/%s tun-gap=%s tun-pps=%.0f tun-mbit=%.1f%s",
@@ -199,12 +199,12 @@ func tunReadSummary() string {
 // a row of zeroes, because "0" here is the finding and it has to be visibly
 // absent rather than quietly typed.
 //
-// 🚨 THE SHARE IS COMPUTED AGAINST THE SUMMARY'S OWN WINDOW, the same one the
+// THE SHARE IS COMPUTED AGAINST THE SUMMARY'S OWN WINDOW, the same one the
 // rates use, and NOT against a tick interval passed in from outside. The memstats
 // cadence switches between 10 s and 1 s, and a duration divided by the wrong
 // interval is the wrong-window error this file's header already warns about.
 //
-// ⚠️ Read it as "the phone had nothing for us for this long, in chunks", i.e. the
+// Read it as "the phone had nothing for us for this long, in chunks", i.e. the
 // sender-side twin of the DEAD TIME measured at the inner receiver. It does NOT
 // say why: a stalled sender and an iOS scheduler that simply did not run us look
 // identical from here. What it does settle is WHERE — above the extension.

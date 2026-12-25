@@ -9,7 +9,7 @@ import (
 
 // A PACED SYNTHETIC UPLINK, for one question and one question only.
 //
-// 🎯 THE QUESTION. As of 2026-08-10 the tunnel's upload sits at a shared ceiling
+// THE QUESTION. As of 2026-08-10 the tunnel's upload sits at a shared ceiling
 // of ~19 Mbit/s and every candidate on the NETWORK side is eliminated: the relay
 // path carries 59.4 Mbit/s (`turn_srtp_test`, 30 allocations, same WiFi, same
 // minute), delivery is 99.98%, each allocation runs at 21-30% of its policer,
@@ -23,25 +23,25 @@ import (
 // relay — and bypasses everything above it: the TUN read path, wireguard-go's
 // crypto, and the inner TCP.
 //
-//	ΣUP at server1 ≈ 50-60  ⇒ the ceiling is ABOVE SendPacket: WireGuard or the
+//	ΣUP at server1 ≈ 50-60  => the ceiling is ABOVE SendPacket: WireGuard or the
 //	                          inner TCP. Everything below is exonerated.
-//	ΣUP at server1 ≈ 19     ⇒ the ceiling is AT OR BELOW SendPacket: our
+//	ΣUP at server1 ≈ 19     => the ceiling is AT OR BELOW SendPacket: our
 //	                          transport, or the phone's socket layer.
 //
 // Either answer halves the remaining search space, which nothing measured so far
 // has done.
 //
-// 🚨 READ THE RESULT AT THE SERVER, NOT HERE. This side can only report what it
+// READ THE RESULT AT THE SERVER, NOT HERE. This side can only report what it
 // OFFERED. That is the same trap as the server's own DOWN counter, which counts
 // after conn.Write and was published as throughput once already. The delivered
 // figure is server1's `ΣUP` in conn-stats.
 //
-// ⚠️ RUN IT WITH `-uplink-reseq=0`. The packets carry a WireGuard transport
+// RUN IT WITH `-uplink-reseq=0`. The packets carry a WireGuard transport
 // header with a synthetic receiver index so server1's reorder.go measures their
 // displacement for free — but a resequencer would then hold them, which both
 // distorts this measurement and pollutes its own.
 //
-// ⚠️ AND KEEP THE PHONE OTHERWISE IDLE. This adds to the real uplink rather than
+// AND KEEP THE PHONE OTHERWISE IDLE. This adds to the real uplink rather than
 // replacing it; anything else the phone is doing lands in the same ΣUP.
 const (
 	// synthPktSize matches a real WireGuard transport packet at the shipped
@@ -67,7 +67,7 @@ const (
 	synthMaxMbit = 200.0
 	synthMaxSec  = 120
 
-	// 🚨 HOW LONG TO WAIT FOR THE POOL, AND WHY IT IS NOT A NUMBER.
+	// HOW LONG TO WAIT FOR THE POOL, AND WHY IT IS NOT A NUMBER.
 	//
 	// The first version of this file used a flat 90 s, picked by eyeballing the
 	// code. The 30-connection ramp of that day took **106.8 s by construction** —
@@ -87,7 +87,7 @@ const (
 	// device run for a 10% shortfall. Below this the run is genuinely
 	// uninterpretable and is skipped.
 	//
-	// ⚠️ Whatever it runs with, the COUNT goes in both the START and DONE lines,
+	// Whatever it runs with, the COUNT goes in both the START and DONE lines,
 	// so a partial run can never be mistaken for a full one after the fact.
 	synthMinPoolFrac = 0.9
 )
@@ -127,7 +127,7 @@ func (p *Proxy) runUplinkSynthLoop(ctx context.Context) {
 		burst = 1
 	}
 	log.Printf("uplink-synth: START — target %.1f Mbit/s for %ds over %d of %d conns "+
-		"(%.0f pkt/s of %d B, bursts of %d every %s). 🚨 The number that matters "+
+		"(%.0f pkt/s of %d B, bursts of %d every %s). The number that matters "+
 		"is ΣUP in server1's conn-stats, NOT this side's; run the server with "+
 		"-uplink-reseq=0 and keep the phone otherwise idle.",
 		mbit, secs, got, want, pktPerSec, synthPktSize, burst, synthTick)
@@ -168,7 +168,7 @@ func (p *Proxy) runUplinkSynthLoop(ctx context.Context) {
 	elapsed := time.Since(start)
 	offered := float64(sent) * synthPktSize * 8 / elapsed.Seconds() / 1e6
 	log.Printf("uplink-synth: DONE — OFFERED %d packets, %.1f MiB, %.1f Mbit/s over %s "+
-		"across %d of %d conns (%d sends blocked on sendCh). ⚠️ This is what we "+
+		"across %d of %d conns (%d sends blocked on sendCh). This is what we "+
 		"offered, not what arrived: read ΣUP at server1 for the answer.",
 		sent, float64(sent)*synthPktSize/(1<<20), offered, elapsed.Round(time.Millisecond),
 		got, want, blocked)
@@ -197,7 +197,7 @@ func (p *Proxy) waitForConns(ctx context.Context, want int32) (int32, bool) {
 		}
 		if time.Now().After(deadline) {
 			if n >= need {
-				// ⚠️ Runs, but the count rides in every line from here on, so
+				// Runs, but the count rides in every line from here on, so
 				// the number can never be read later as if the pool were full.
 				log.Printf("uplink-synth: %d of %d conns after %s — running anyway, "+
 					"the fan-out under test is present; the count is in the START "+

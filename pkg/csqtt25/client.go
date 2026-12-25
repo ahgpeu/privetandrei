@@ -703,7 +703,7 @@ func (w *worker) endSetup() {
 	}
 }
 
-// ─── a worker ────────────────────────────────────────────────────────────
+// a worker
 
 func (w *worker) send(plain []byte) error {
 	w.mu.Lock()
@@ -751,7 +751,7 @@ func (w *worker) send(plain []byte) error {
 // and nothing more; and a write that failed because this session's socket is
 // being given back failed because of the close.
 //
-// 🚫 The bound's expiry is os.ErrDeadlineExceeded and nothing else: a
+// The bound's expiry is os.ErrDeadlineExceeded and nothing else: a
 // net.Error's Timeout() is also true of the kernel's ETIMEDOUT, which is the
 // connection gone, and of EAGAIN, which is nothing.
 func (w *worker) failedWrite(err error, bound time.Duration) {

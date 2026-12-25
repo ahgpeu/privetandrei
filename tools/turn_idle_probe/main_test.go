@@ -18,7 +18,7 @@ import (
 // Sabotage seen red: the padding ignored.
 func TestReadFrameSkipsTheChannelDataPadding(t *testing.T) {
 	var stream bytes.Buffer
-	for _, payload := range [][]byte{[]byte("12345"), []byte("1234"), []byte("1")} { // 5 → 8, 4 → 4, 1 → 4
+	for _, payload := range [][]byte{[]byte("12345"), []byte("1234"), []byte("1")} { // 5 -> 8, 4 -> 4, 1 -> 4
 		hdr := make([]byte, 4)
 		binary.BigEndian.PutUint16(hdr[0:2], firstChannel)
 		binary.BigEndian.PutUint16(hdr[2:4], uint16(len(payload)))

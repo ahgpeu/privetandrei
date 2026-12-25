@@ -6,7 +6,7 @@ package main
 
 // macOS: the DNS of every enabled network service set with networksetup —
 // wg-quick's darwin way — and put back as it was (a list, or "Empty": DHCP's).
-// 🚨 networksetup's setting PERSISTS across a reboot: the state file carries
+// networksetup's setting PERSISTS across a reboot: the state file carries
 // the undo, and a start after a crash (or -cleanup) puts it back.
 //
 // The network's own servers: /etc/resolv.conf before anything changes, then

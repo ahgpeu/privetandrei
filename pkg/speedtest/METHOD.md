@@ -4,25 +4,25 @@
 
 ```
 speedtest-go v1.7.11+fork.5 / vkturn-method.5
-                        │                 │
-                        │                 └── THIS file: how the wrapper measures
-                        └── ../../third_party/speedtest-go/FORK.md: what we
+                        |                 |
+                        |                 `-- THIS file: how the wrapper measures
+                        `-- ../../third_party/speedtest-go/FORK.md: what we
                             changed inside the engine
 ```
 
-🚨 **THE FORK REVISION ALONE WAS NOT ENOUGH, and four builds proved it.** Builds
+**THE FORK REVISION ALONE WAS NOT ENOUGH, and four builds proved it.** Builds
 315 through 318 all reported `+vkturn.5` because the fork did not move — while
 the wrapper changed what "8 threads" means, what the connection count counts,
 and whether a phase was primed at all. Results from those builds cannot go in
 one series, and the label said they could.
 
-⇒ **Bump the number below whenever a change alters what a number MEANS**: the
+**Bump the number below whenever a change alters what a number MEANS**: the
 load offered, the window it is averaged over, the connections it runs on, or the
 conditions under which a figure is published. Do not bump it for wording, UI, or
 tests. `TestEngineVersionNamesEveryMethodRevision` fails if the constant and the
 sections here disagree.
 
-⚠️ **A revision boundary is not a "this got better" marker — it is a "do not
+**A revision boundary is not a "this got better" marker — it is a "do not
 compare across this line" marker.** That is why the reasons below are written as
 what was WRONG with the numbers before it.
 
@@ -115,11 +115,11 @@ number.
 so the one endpoint this field exists for — Frankfurt's 307 host, which confirms
 NOTHING — came out as exactly 0.000 and was therefore treated as *not measured*:
 it printed on no line, showed on no screen and warned nowhere. `ConfirmedKnown`
-now carries presence, and the ratio carries only the value. ⚠️ This is a
+now carries presence, and the ratio carries only the value. This is a
 REPORTING fix, not a measurement one — no figure changes, a hidden one appears —
 so it is part of Method 6 rather than a revision of its own.
 
-⇒ **Do not compare a `confirmed` figure across this line**: before Method 6 a
+**Do not compare a `confirmed` figure across this line**: before Method 6 a
 download's is meaningless and an upload's warning is thread-count noise.
 
 ## Method 7 — the measurement window closes on its own timer
@@ -149,9 +149,9 @@ byte counter and the timestamp are taken THERE. What happens afterwards is
 reported as **`cleanup_sec`** — which also makes it the first measurement of how
 long the engine takes to stop.
 
-⇒ **Do not compare a research-mode figure across this line.** Before Method 7 an
+**Do not compare a research-mode figure across this line.** Before Method 7 an
 arm's window is whatever its workers allowed; after it, the window is the one
-that was asked for. ⚠️ The 60-allocation T16 and T32 means from
+that was asked for. The 60-allocation T16 and T32 means from
 `20.08/speedtest0` are indicative for that reason, not final.
 
 ## Method 8 — the window's boundary stops racing the engine, and the last field changes scope
@@ -164,7 +164,7 @@ the warm-up sample returned, so it inherited that timer's scheduling delay and
 was biased to lose. A lost sample fell back to the phase's own end: the
 pre-Method-7 variable window, wearing a fixed window's label, in silence.
 
-⇒ the engine is now given `warm-up + requested + 2s`, so the window closes while
+the engine is now given `warm-up + requested + 2s`, so the window closes while
 it is still pushing; both boundaries are absolute, anchored on the phase start;
 and a window that was asked for and NOT closed says so in a warning instead of
 falling back quietly.
@@ -184,7 +184,7 @@ follows, so nothing may call them *cancelled*, *refused* or *never confirmed*;
 the log, the screen and the warning all say *held in flight at the cutoff* /
 *had been confirmed when the window closed*.
 
-⇒ **Do not compare a research figure from Method 7 with one from Method 8**: a
+**Do not compare a research figure from Method 7 with one from Method 8**: a
 Method 7 run cannot be known to have enforced its window.
 
 ## Method 9 — everything that describes the window is sampled at the window's edge
@@ -206,16 +206,16 @@ it.**
   it contained the guard: a constant we chose, reported as the engine taking its
   time.
 
-⇒ one closure now samples bytes, backlog, the engine's rate and both connection
+one closure now samples bytes, backlog, the engine's rate and both connection
 counters **at the same instant**, and the boundary sample is what the result is
 built from. The tail is split into `guard_sec` (asked for) and `cleanup_sec`
 (the unwinding beyond the engine's own deadline), so **warm-up + window + guard +
 cleanup == actual** exactly.
 
-⚙️ And the guard shrank from **2 s to 500 ms**: it only has to cover the skew
+And the guard shrank from **2 s to 500 ms**: it only has to cover the skew
 between two timers armed from the same clock, and everything beyond that is
 unmeasured traffic on the link under test.
 
-⇒ **Do not compare a research figure across this line**: before Method 9 the
+**Do not compare a research figure across this line**: before Method 9 the
 `engine` column and the connection counts of a research run include time the
 window deliberately excluded.

@@ -139,7 +139,7 @@ func TestGrowLoopHoldsWhileACaptchaIsPending(t *testing.T) {
 	at := polls()
 	for i := 1; i < len(at); i++ {
 		if gap := at[i].Sub(at[i-1]); gap < pace.slow-3*time.Millisecond {
-			t.Fatalf("held polls %d→%d are %s apart — a held tick must wait the slow interval (%s)", i-1, i, gap, pace.slow)
+			t.Fatalf("held polls %d->%d are %s apart — a held tick must wait the slow interval (%s)", i-1, i, gap, pace.slow)
 		}
 	}
 

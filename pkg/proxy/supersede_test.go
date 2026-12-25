@@ -114,7 +114,7 @@ func TestARotationNamesTheGroupItLeaves(t *testing.T) {
 }
 
 // THE REVIEW'S CASE. Path-ups in a cascade inside the debounce: A is at the
-// server, then A → B → C before any connection of B ever came up. The server
+// server, then A -> B -> C before any connection of B ever came up. The server
 // knows nothing of B; the sentinel behind C's hellos must name A — the group
 // the server HAS — and not B, or A lives on until the backstop with the
 // keepalive repeating into it.
@@ -124,9 +124,9 @@ func TestACascadeOfRotationsNamesTheGroupTheServerHas(t *testing.T) {
 	a := append([]byte(nil), p.groupHelloBytes()...)
 	p.sendGroupHello(&recorder{}, -1, 0) // A announced
 
-	p.rotateGroupHello() // → B, no session comes up
+	p.rotateGroupHello() // -> B, no session comes up
 	b := append([]byte(nil), p.groupHelloBytes()...)
-	p.rotateGroupHello() // → C
+	p.rotateGroupHello() // -> C
 	c := append([]byte(nil), p.groupHelloBytes()...)
 
 	w := &recorder{}
@@ -150,7 +150,7 @@ func TestACascadeOfRotationsNamesTheGroupTheServerHas(t *testing.T) {
 }
 
 // Two announced groups left in a row are BOTH named until each has had its
-// sends: A announced → B announced (and A named once) → C: the hellos of C name
+// sends: A announced -> B announced (and A named once) -> C: the hellos of C name
 // B and, until its count is full, A too.
 func TestEveryAnnouncedGroupLeftIsNamedUntilItsSends(t *testing.T) {
 	p := &Proxy{}
@@ -303,7 +303,7 @@ func TestALateHelloOfAnOldGroupDoesNotUnannounceTheNewOne(t *testing.T) {
 	a := append([]byte(nil), p.groupHelloBytes()...)
 	var b []byte
 	w := &hookedRecorder{hook: func() {
-		p.rotateGroupHello() // A → B while A's hello is in flight
+		p.rotateGroupHello() // A -> B while A's hello is in flight
 		b = append([]byte(nil), p.groupHelloBytes()...)
 		p.sendGroupHello(&recorder{}, -1, 0) // a session of B announces B, whole
 	}}
@@ -311,7 +311,7 @@ func TestALateHelloOfAnOldGroupDoesNotUnannounceTheNewOne(t *testing.T) {
 	if bytes.Equal(b, a) || len(b) == 0 {
 		t.Fatal("fixture: the rotation inside the write did not happen")
 	}
-	p.rotateGroupHello() // B → C: B was announced and must be named
+	p.rotateGroupHello() // B -> C: B was announced and must be named
 	c := append([]byte(nil), p.groupHelloBytes()...)
 	w2 := &recorder{}
 	p.sendGroupHello(w2, -1, 0)
@@ -338,11 +338,11 @@ func TestALateHelloAnnouncesItsOwnGroupOnly(t *testing.T) {
 	a := append([]byte(nil), p.groupHelloBytes()...)
 	var b []byte
 	w := &hookedRecorder{hook: func() {
-		p.rotateGroupHello() // A → B while A's hello is in flight; nobody announces B
+		p.rotateGroupHello() // A -> B while A's hello is in flight; nobody announces B
 		b = append([]byte(nil), p.groupHelloBytes()...)
 	}}
 	p.sendGroupHello(w, -1, 0)
-	p.rotateGroupHello() // B → C
+	p.rotateGroupHello() // B -> C
 	w2 := &recorder{}
 	p.sendGroupHello(w2, -1, 0)
 	ids := sentinels(t, w2.pkts)
@@ -404,7 +404,7 @@ func TestASelfSupersedeIsNeverWrittenAndSpendsNothing(t *testing.T) {
 		}(ws[i])
 	}
 	entered.Wait()       // the three are inside their hello's write: each loaded A
-	p.rotateGroupHello() // → B
+	p.rotateGroupHello() // -> B
 	b := append([]byte(nil), p.groupHelloBytes()...)
 	close(gate) // the three hellos of A complete after the rotation
 	done.Wait()

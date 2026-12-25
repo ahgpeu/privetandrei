@@ -176,7 +176,7 @@ func TestCsqtt25DialRelayHandsItsTURNClientTheEar(t *testing.T) {
 	}
 }
 
-// 🚨 The real stack, over TCP and over UDP: the dial's ear knows the relay the
+// The real stack, over TCP and over UDP: the dial's ear knows the relay the
 // dial returned — so the line pion would say ends THIS stream: a read parked on the stream's
 // conn ends, a write fails, the owner's word is said once, and the close is the
 // ordinary close (over UDP the relay is asked about the deallocate and its

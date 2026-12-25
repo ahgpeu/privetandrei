@@ -64,7 +64,7 @@ func TestAPathChangeStartsEveryWorkerOverUnderANewIdentity(t *testing.T) {
 	})
 	gen1, salt1 := oneIdentity(t, "after the change", srv.identities(), 3)
 	if gen1 <= gen0 || salt1 == salt0 {
-		t.Fatalf("the identity after a path change: generation moved %d → %d (want later), the salt changed: %v", gen0, gen1, salt1 != salt0)
+		t.Fatalf("the identity after a path change: generation moved %d -> %d (want later), the salt changed: %v", gen0, gen1, salt1 != salt0)
 	}
 	if st := c.Stats(); st.PathChanges != 1 {
 		t.Fatalf("path changes counted: %d, want 1", st.PathChanges)

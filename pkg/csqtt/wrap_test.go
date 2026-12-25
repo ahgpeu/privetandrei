@@ -164,10 +164,10 @@ func TestConsecutiveWrapsDifferAndAdvanceSequence(t *testing.T) {
 		t.Fatal("identical ciphertext for consecutive packets")
 	}
 	if seqA, seqB := uint16(a[2])<<8|uint16(a[3]), uint16(b[2])<<8|uint16(b[3]); seqB != seqA+1 {
-		t.Fatalf("sequence did not advance: %d → %d", seqA, seqB)
+		t.Fatalf("sequence did not advance: %d -> %d", seqA, seqB)
 	}
 	if tA, tB := uint16(a[21])<<8|uint16(a[22]), uint16(b[21])<<8|uint16(b[22]); tB != tA+1 {
-		t.Fatalf("transport-cc sequence did not advance: %d → %d", tA, tB)
+		t.Fatalf("transport-cc sequence did not advance: %d -> %d", tA, tB)
 	}
 }
 

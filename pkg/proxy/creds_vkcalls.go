@@ -17,7 +17,7 @@ package proxy
 // a working PoW + WebView captcha solver (captcha_pow.go) and VK has been
 // periodically updating detection rules — each update would temporarily
 // reduce our solve rate (e.g. ~2026-05-08/09 update dropped success 88%
-// → 6%, fixed by build 85 on 2026-05-11 back to 55%). The 2026-05-15 update
+// -> 6%, fixed by build 85 on 2026-05-11 back to 55%). The 2026-05-15 update
 // was the first one we couldn't recover from in the HTTP layer (proven
 // empirically dead-end across 11 phases + 3-platform test: iOS extension,
 // Mac standalone, FreeBSD VPS — all return BOT 100%).
@@ -27,7 +27,7 @@ package proxy
 // 2026-05-17. Not because it's a new endpoint VK forgot to gate, but because
 // VK treats VK Connect's anonymous tokens as already-trusted identity.
 //
-// 🚨 EXPECT VK TO ADD A CAPTCHA GATE HERE EVENTUALLY (weeks-to-months) —
+// EXPECT VK TO ADD A CAPTCHA GATE HERE EVENTUALLY (weeks-to-months) —
 // the same arms-race pattern. When that happens, the legacy captcha solver
 // (captcha_pow.go) and WebView fallback in creds.go still cover the case
 // via GetVKCreds's auto-fallback chain. Do NOT delete legacy code — and
@@ -95,7 +95,7 @@ func getVKCredsViaVKCallsPath(linkID string) (*TURNCreds, error) {
 	// exercise a real captcha + observe what VK serves (slider vs checkbox).
 	// Two triggers: VK_SKIP_VKCALLS=1 env (standalone tools/captcha_test on
 	// Mac), or SetForceLegacyCaptcha(true) (iOS, from the undocumented backup
-	// `forceLegacyCaptcha` field). Both default off → no effect in production.
+	// `forceLegacyCaptcha` field). Both default off -> no effect in production.
 	if forceLegacyCaptcha.Load() || os.Getenv("VK_SKIP_VKCALLS") == "1" {
 		return nil, fmt.Errorf("vkcalls skipped (force legacy captcha for on-device test)")
 	}
@@ -133,7 +133,7 @@ func getVKCredsViaVKCallsPath(linkID string) (*TURNCreds, error) {
 	anonymTokenEnc := neturl.QueryEscape(anonymToken)
 	log.Printf("vkcalls: step1 OK, anonymous_token (%d chars)", len(anonymToken))
 
-	// Step 2: get call preview → user_id + secret JWT.
+	// Step 2: get call preview -> user_id + secret JWT.
 	step2URL := fmt.Sprintf(
 		"https://%s/method/messages.getCallPreview?v=%s&anonymous_token=%s&device_id=%s&extended=1&fields=first_name,last_name,photo_200&lang=en&link=%s",
 		vkCallsAPIHost, vkCallsAPIVersion, anonymTokenEnc, deviceID, linkURL,
@@ -164,7 +164,7 @@ func getVKCredsViaVKCallsPath(linkID string) (*TURNCreds, error) {
 	}
 	log.Printf("vkcalls: step2 OK, user_id=%s, secret (%d chars)", userIDStr, len(secret))
 
-	// Step 3: getAnonymCallToken → OK anonymToken (32-char hex).
+	// Step 3: getAnonymCallToken -> OK anonymToken (32-char hex).
 	// THIS IS THE GATE THAT FORCED-CAPTCHA'd our legacy client_ids.
 	// VK Connect (8093730) passes here without captcha.
 	step3URL := fmt.Sprintf(
@@ -193,7 +193,7 @@ func getVKCredsViaVKCallsPath(linkID string) (*TURNCreds, error) {
 	}
 	log.Printf("vkcalls: step3 OK, OK anonymToken (%d chars)", len(okAnonymToken))
 
-	// Step 4: OK auth.anonymLogin → session_key.
+	// Step 4: OK auth.anonymLogin -> session_key.
 	// Endpoint and application_key match legacy step 3 (creds.go:543).
 	//
 	// 2026-05-19: removed `client_type:"SDK_JS"` from session_data after
@@ -209,7 +209,7 @@ func getVKCredsViaVKCallsPath(linkID string) (*TURNCreds, error) {
 	// the SDK_JS variant. No behavioral change on the cred-fetch side; the
 	// motivation is reducing one bot-signal data point in case VK ever
 	// fingerprints session_data shape against announced UA.
-	// client_version bumped 1.1 → "1.0.1" (string, matching VK Calls iOS).
+	// client_version bumped 1.1 -> "1.0.1" (string, matching VK Calls iOS).
 	okDeviceID := uuid.New().String()
 	step4URL := "https://calls.okcdn.ru/fb.do?session_data=" +
 		neturl.QueryEscape(fmt.Sprintf(
@@ -226,7 +226,7 @@ func getVKCredsViaVKCallsPath(linkID string) (*TURNCreds, error) {
 	}
 	log.Printf("vkcalls: step4 OK, OK session_key (%d chars)", len(sessionKey))
 
-	// Step 5: vchat.joinConversationByLink → TURN credentials.
+	// Step 5: vchat.joinConversationByLink -> TURN credentials.
 	// IDENTICAL to legacy step 4 (creds.go:553) — same OK endpoint, same
 	// param shape. Only difference: anonymToken comes from new step 3 path.
 	step5URL := fmt.Sprintf(
@@ -264,7 +264,7 @@ func getVKCredsViaVKCallsPath(linkID string) (*TURNCreds, error) {
 // --- Helpers (duplicated from getVKCredsWithClientID closures for isolation) ---
 
 // vkCallsPost issues one bodiless POST of the VK Calls flow through the
-// current session client and parses the JSON answer. 🚨 A NETWORK-CLASS
+// current session client and parses the JSON answer. A NETWORK-CLASS
 // failure — a timeout, a dead socket, a reset — is retried ONCE on a fresh
 // client: the client pools HTTP/2 connections across mints, and a connection
 // dialled on an interface the phone has since lost fails every request on it
@@ -392,7 +392,7 @@ func (e *transportError) Unwrap() error { return e.err }
 // VK's — what a fresh connection may fix. VK's own answers (a captcha, an
 // error object, a body that does not parse) are not.
 //
-// 🚫 The kinds are read ONLY in an error the transport returned
+// The kinds are read ONLY in an error the transport returned
 // (transportError), never in an error's text at large. A decode error quotes
 // the first 200 characters of the answer's body, and an error page may say
 // any of these words: a well-formed 502 reading "connection reset by peer
@@ -508,7 +508,7 @@ func parseTURNAddressesFromResp(resp map[string]interface{}) []string {
 // Used for compact error messages from large JSON bodies.
 // truncate caps s at n BYTES for a log line, cutting only on a rune boundary.
 //
-// 🚨 The rune-boundary back-off is the whole point. `s[:n]` cuts wherever byte
+// The rune-boundary back-off is the whole point. `s[:n]` cuts wherever byte
 // n lands, and everything routed through here is REMOTE text that is not
 // ASCII: on 2026-08-20 a VK error response carrying the name "Русл|ан" was cut
 // inside the "а" (0xD0 0xB0) and left a lone 0xD0 in vpn.log. One such byte is
@@ -521,14 +521,14 @@ func parseTURNAddressesFromResp(resp map[string]interface{}) []string {
 // The cap stays in BYTES (it exists to bound the log line), so this backs off
 // at most 3 bytes rather than converting to runes.
 func truncate(s string, n int) string {
-	// 🚨 REPAIR FIRST, THEN CUT. Cutting on a rune boundary only guarantees
+	// REPAIR FIRST, THEN CUT. Cutting on a rune boundary only guarantees
 	// that WE do not create an invalid sequence; it does nothing about input
 	// that arrives invalid already, and everything routed here is a network
 	// body we do not control (a truncated response, a binary payload, an
 	// encoding VK never promised). Passing those bytes through is the same
 	// defect one step upstream, and ONE of them anywhere in vpn.log was enough
 	// to cost a whole sweep.
-	// ⚖️ ToValidUTF8 is a no-op on valid input, so the common path is unchanged.
+	// ToValidUTF8 is a no-op on valid input, so the common path is unchanged.
 	s = strings.ToValidUTF8(s, "\uFFFD")
 	if len(s) <= n {
 		return s

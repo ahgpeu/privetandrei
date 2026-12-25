@@ -13,47 +13,47 @@ func ipv4UDPPorts(payloadLen int, sport, dport uint16) []byte {
 
 func TestClassifyByLengthAndKind(t *testing.T) {
 	if got := Classify(ipv4TCP(100, 0x18, 1, 2)); got != ClassSmall {
-		t.Fatalf("140 B TCP data → %v, want Small", got)
+		t.Fatalf("140 B TCP data -> %v, want Small", got)
 	}
 	// The boundaries themselves: 164 is the last Small, 1000 the first Bulk.
 	if got := Classify(ipv4TCP(124, 0x18, 1, 2)); got != ClassSmall {
-		t.Fatalf("164 B → %v, want Small", got)
+		t.Fatalf("164 B -> %v, want Small", got)
 	}
 	if got := Classify(ipv4TCP(125, 0x18, 1, 2)); got != ClassMedium {
-		t.Fatalf("165 B → %v, want Medium", got)
+		t.Fatalf("165 B -> %v, want Medium", got)
 	}
 	if got := Classify(ipv4TCP(959, 0x18, 1, 2)); got != ClassMedium {
-		t.Fatalf("999 B → %v, want Medium", got)
+		t.Fatalf("999 B -> %v, want Medium", got)
 	}
 	if got := Classify(ipv4TCP(960, 0x18, 1, 2)); got != ClassBulk {
-		t.Fatalf("1000 B → %v, want Bulk", got)
+		t.Fatalf("1000 B -> %v, want Bulk", got)
 	}
 	if got := Classify(ipv4TCP(300, 0x18, 1, 2)); got != ClassMedium {
-		t.Fatalf("340 B TCP data → %v, want Medium", got)
+		t.Fatalf("340 B TCP data -> %v, want Medium", got)
 	}
 	if got := Classify(ipv4TCP(1260, 0x18, 1, 2)); got != ClassBulk {
-		t.Fatalf("1300 B TCP data → %v, want Bulk", got)
+		t.Fatalf("1300 B TCP data -> %v, want Bulk", got)
 	}
 	// Control-like packets are Small whatever their length.
 	if got := Classify(ipv4TCP(0, 0x10, 1, 2)); got != ClassSmall {
-		t.Fatalf("bare ACK → %v, want Small", got)
+		t.Fatalf("bare ACK -> %v, want Small", got)
 	}
 	if got := Classify(ipv4UDPPorts(600, 40000, 53)); got != ClassSmall {
-		t.Fatalf("628 B DNS → %v, want Small", got)
+		t.Fatalf("628 B DNS -> %v, want Small", got)
 	}
 	if got := Classify(ipv4UDPPorts(600, 53, 40000)); got != ClassSmall {
-		t.Fatalf("628 B DNS reply → %v, want Small", got)
+		t.Fatalf("628 B DNS reply -> %v, want Small", got)
 	}
 	if got := Classify(ipv4UDPPorts(600, 40000, 443)); got != ClassMedium {
-		t.Fatalf("628 B QUIC → %v, want Medium", got)
+		t.Fatalf("628 B QUIC -> %v, want Medium", got)
 	}
 	icmp := ipv4UDP(500)
 	icmp[9] = 1
 	if got := Classify(icmp); got != ClassSmall {
-		t.Fatalf("528 B ICMP → %v, want Small", got)
+		t.Fatalf("528 B ICMP -> %v, want Small", got)
 	}
 	if got := Classify(ipv4UDPPorts(1200, 40000, 443)); got != ClassBulk {
-		t.Fatalf("1228 B UDP → %v, want Bulk", got)
+		t.Fatalf("1228 B UDP -> %v, want Bulk", got)
 	}
 }
 
@@ -69,14 +69,14 @@ func TestStriperChunksPerClassIndependently(t *testing.T) {
 	for i, w := range bulk {
 		want := (i/DefaultChunks[ClassBulk] + 1) % 3
 		if w != want {
-			t.Fatalf("bulk pick %d → worker %d, want %d", i, w, want)
+			t.Fatalf("bulk pick %d -> worker %d, want %d", i, w, want)
 		}
 	}
 	// Small cursor is untouched by the bulk run: its first chunk goes to
-	// worker 1 (cursor starts at 0 with nothing remaining → advances).
+	// worker 1 (cursor starts at 0 with nothing remaining -> advances).
 	for i := 0; i < DefaultChunks[ClassSmall]; i++ {
 		if w := s.Pick(ClassSmall, all); w != 1 {
-			t.Fatalf("small pick %d → worker %d, want 1", i, w)
+			t.Fatalf("small pick %d -> worker %d, want 1", i, w)
 		}
 	}
 	if w := s.Pick(ClassSmall, all); w != 2 {

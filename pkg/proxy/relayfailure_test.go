@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-// 2026-11-08, the user's 3-hour run on 478 (Nov 8 §620): at a Wi-Fi → LTE switch
+// 2026-11-08, the user's 3-hour run on 478 (Nov 8 §620): at a Wi-Fi -> LTE switch
 // the new path passed nothing for ≈18 s. Every connection's attempt on the own
 // relay timed out (8 s); the attempts on VK's relay began AFTER those had given
 // up and were answered once the path came alive — and that answer marked the
@@ -232,8 +232,8 @@ func TestASingleRelayComesBackAfterAnUnconfirmedTimeout(t *testing.T) {
 	}
 }
 
-// Finding 2: ETIMEDOUT through the relay leg's chain (net.OpError →
-// os.SyscallError → errno) is the kernel's give-up — silence — and takes no
+// Finding 2: ETIMEDOUT through the relay leg's chain (net.OpError ->
+// os.SyscallError -> errno) is the kernel's give-up — silence — and takes no
 // evidence from before the attempt began.
 func TestETIMEDOUTIsSilenceThroughTheRelayLeg(t *testing.T) {
 	cp, _, clock := relayPool(t, "", relayA)

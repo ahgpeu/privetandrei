@@ -23,7 +23,7 @@ func resetPace() {
 	}
 }
 
-// 🚫 OFF IS BYTE-FOR-BYTE THE PRODUCTION BEHAVIOUR. The lever must not change
+// OFF IS BYTE-FOR-BYTE THE PRODUCTION BEHAVIOUR. The lever must not change
 // anything by existing: no reservation, no bucket, no line in the log.
 //
 // SABOTAGE SEEN TO FAIL: drop the `!st.on()` half of pacesWriter's guard so an
@@ -42,7 +42,7 @@ func TestPaceOffReservesNothingAndSaysNothing(t *testing.T) {
 	}
 }
 
-// 🚫 PRODUCTION HAS NO CONTROL GROUP: every writer is paced, or none is. On the
+// PRODUCTION HAS NO CONTROL GROUP: every writer is paced, or none is. On the
 // diagnostic branch a `groupBOnly` selector kept the synthetic's own writers
 // unpaced as an in-run control; shipping that flag would have meant shipping a
 // value whose only correct setting is `false`.
@@ -86,7 +86,7 @@ func TestAWriterBeyondTheTableIsNotPaced(t *testing.T) {
 	}
 }
 
-// 🎯 THE BUCKET'S ARITHMETIC, and the property that makes the long-run rate
+// THE BUCKET'S ARITHMETIC, and the property that makes the long-run rate
 // EXACT rather than merely bounded: tokens go NEGATIVE, so a packet that
 // overdraws delays the next one by precisely its excess.
 //
@@ -124,7 +124,7 @@ func TestRefundReturnsTheUnusedReservation(t *testing.T) {
 	}
 }
 
-// 🚨 A RATE CHANGE MUST REACH THE BUCKETS THAT ALREADY EXIST. Without the
+// A RATE CHANGE MUST REACH THE BUCKETS THAT ALREADY EXIST. Without the
 // generation check a live arm would apply only to connections opened after it —
 // i.e. to none, since the pool is up before the run starts, and the arm would
 // silently be a control.
@@ -152,7 +152,7 @@ func TestARateChangeRebuildsTheBuckets(t *testing.T) {
 	}
 }
 
-// 🚨 THE ARM'S VERDICT IS NOT THE TICK'S, AND CONFLATING THEM WAS THE DEFECT.
+// THE ARM'S VERDICT IS NOT THE TICK'S, AND CONFLATING THEM WAS THE DEFECT.
 // `paceSummary` clears its counters on every memstats tick, so a zero there is a
 // QUIET TEN SECONDS — one tick can read zero while the pacer worked in the
 // others, and the tail after a switch is cleared silently because the state is
@@ -183,7 +183,7 @@ func TestTheArmVerdictShoutsWhenTheBucketNeverEmptied(t *testing.T) {
 	if tick := paceSummary(); strings.Contains(tick, "never had to hold anything back") {
 		t.Fatalf("the per-tick line covers ten seconds and must not judge the arm: %q", tick)
 	}
-	SetUplinkPace(PaceOff, 0) // ends the generation → prints its verdict
+	SetUplinkPace(PaceOff, 0) // ends the generation -> prints its verdict
 
 	out := buf.String()
 	if !strings.Contains(out, "uplink-pace END") {
@@ -225,7 +225,7 @@ func TestTheArmVerdictReportsMeasuredWaitAndEngagement(t *testing.T) {
 	if !strings.Contains(out, "ENGAGED") || strings.Contains(out, "never had to hold anything back") {
 		t.Fatalf("a bucket this small must certify the arm as engaged: %q", out)
 	}
-	// 🚨 AND `total` MUST BE THE MEASURED TIME, NOT A COPY OF `planned`. Checking
+	// AND `total` MUST BE THE MEASURED TIME, NOT A COPY OF `planned`. Checking
 	// only that both FIELDS exist is a test that cannot fail — it was, and the
 	// sabotage that reports `planned` in both slots ran straight through it. A
 	// real sleep always overshoots its request, so measured > planned strictly;
@@ -246,7 +246,7 @@ func TestTheArmVerdictReportsMeasuredWaitAndEngagement(t *testing.T) {
 	}
 }
 
-// 🚨🚨 THE GENERATION BOUNDARY, AND IT IS A REAL RACE THE FIRST VERSION HAD. A
+// THE GENERATION BOUNDARY, AND IT IS A REAL RACE THE FIRST VERSION HAD. A
 // writer counts its `waited` BEFORE it sleeps and files its time AFTER. With the
 // counters in globals and the setter reading them before publishing the new
 // state, a writer asleep across the switch produced `waited=1 total=0s` — and
@@ -254,7 +254,7 @@ func TestTheArmVerdictReportsMeasuredWaitAndEngagement(t *testing.T) {
 // verdict would have understated the dose, silently, in exactly the arms where
 // the pacer worked hardest.
 //
-// ⇒ The counters belong to the STATE, the setter publishes FIRST and then drains
+// => The counters belong to the STATE, the setter publishes FIRST and then drains
 // on `inflight`. This test builds the interleave directly: a writer parked in a
 // long wait, the pacer turned off underneath it.
 //
@@ -308,7 +308,7 @@ func TestAWaitStraddlingTheSwitchIsNotLostFromTheVerdict(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unparseable total %q", m[2])
 	}
-	// 🚨 THE POINT: a counted wait with zero time is the defect. The writer was
+	// THE POINT: a counted wait with zero time is the defect. The writer was
 	// asleep for at least the 150 ms above before the switch.
 	if total < 100*time.Millisecond {
 		t.Fatalf("waited=%s but total=%v — the time filed after the switch was lost, "+
@@ -316,7 +316,7 @@ func TestAWaitStraddlingTheSwitchIsNotLostFromTheVerdict(t *testing.T) {
 	}
 }
 
-// 🚨 THE RESERVATION HAPPENS BEFORE THE DEQUEUE — the whole correctness
+// THE RESERVATION HAPPENS BEFORE THE DEQUEUE — the whole correctness
 // argument, and it is a property of the CALL SITE, not of this file. A writer
 // that dequeues first and then waits holds a packet where work-stealing cannot
 // see it: the run-20 pathology.
@@ -331,7 +331,7 @@ func TestReservationPrecedesTheDequeue(t *testing.T) {
 		t.Fatalf("reading proxy.go: %v", err)
 	}
 	s := string(src)
-	// 🚨 EVERY WRITER LOOP, NOT JUST THE ONE. The first version anchored on the
+	// EVERY WRITER LOOP, NOT JUST THE ONE. The first version anchored on the
 	// FIRST `p.paceReserve(connIdx)` it found, so it passed while three of the
 	// four writers were unwired — and a mode whose writer has no bucket looks
 	// exactly like a bucket that never had to wait (`waited=0` renders as "NEVER

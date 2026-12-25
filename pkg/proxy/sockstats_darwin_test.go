@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// 🚨 THE TEST THAT MATTERS: does the getsockopt actually return anything?
+// THE TEST THAT MATTERS: does the getsockopt actually return anything?
 // Everything else here is bookkeeping — this is the one that fails if
 // TCP_CONNECTION_INFO is the wrong constant, the wrong level, or the struct is
 // the wrong shape, and it fails on the Mac in a second rather than on the phone

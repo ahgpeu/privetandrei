@@ -3,19 +3,19 @@
 // Package csqtt implements the CSQTT wire protocol (github.com/amurcanov/csqtt,
 // revision CSQTT-WIRE-3) so this client can reach a csqtt server over VK TURN.
 //
-// 🚨 CLEAN ROOM. That repository is PolyForm-Noncommercial, which is not
+// CLEAN ROOM. That repository is PolyForm-Noncommercial, which is not
 // GPL-compatible. Nothing in this package is ported from it: every constant,
 // format and behaviour comes from our own specification,
 // reference_csqtt_protocol_v3.md, written from studying the protocol, and the
 // tests pin the contract with the vectors that repository PUBLISHES (a key
 // derivation and one bit-exact GETCONF datagram). Facts, not code.
 //
-// The stack, outermost first: VK TURN (UDP) → this RTP-shaped obfuscation →
+// The stack, outermost first: VK TURN (UDP) -> this RTP-shaped obfuscation ->
 // plaintext, which is either a control string (GETCONF/TUNCONF/…, see
 // control.go) or a raw IP packet from the TUN, TCP packets carrying a CQF1
 // flow frame (frame.go). There is no DTLS and no WireGuard inside.
 //
-// ⚠️ Security shape, stated once: the whole session is protected by ONE key
+// Security shape, stated once: the whole session is protected by ONE key
 // derived from the password — no key exchange, no forward secrecy. That is
 // the protocol; it is not ours to fix here, and the UI must say so.
 package csqtt

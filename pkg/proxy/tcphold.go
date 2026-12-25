@@ -66,7 +66,7 @@ package proxy
 //     the cooldown benches the RELAY as well, and its moment goes into the
 //     file as the clock's did (noteRelayRefusedLocked).
 //
-// 🚫 Not 2.2 s — the relay's second (seatcool.go) is what a close that REACHED
+// Not 2.2 s — the relay's second (seatcool.go) is what a close that REACHED
 // the relay owes. Where the old path was lost the seats are still held then,
 // the Allocate is refused, and a refusal outside this file's window benches
 // the slot for eleven minutes.
@@ -143,13 +143,13 @@ func (cp *credPool) relayClockHold(at time.Time) time.Duration {
 // start at 121 s. (And what this clock bars is ASKED for meanwhile, a seat at a
 // time: fileask.go.)
 //
-// 🚫 A stamp of a REFUSAL is another thing (relay_refused_at, cookie mode): a
+// A stamp of a REFUSAL is another thing (relay_refused_at, cookie mode): a
 // 486 that was saturation is the account's quota on that relay — held, it may
 // be, by another device — and nothing the relay's TCP does ends it. It keeps
 // the ten minutes, and is recorded as a quota cooldown: no ask of the relay
 // overcomes it (pathask.go).
 //
-// 🚫 And a stamp is not laundered through a save: a pool over TCP that loaded
+// And a stamp is not laundered through a save: a pool over TCP that loaded
 // a file of another leg holds those stamps ten minutes and writes them back —
 // the file it writes names no leg while it carries one that still bars
 // (carriesAnotherLegsStampLocked), or the next pool would cut a UDP process's stamps to
@@ -191,7 +191,7 @@ func (cp *credPool) noteFileStampLocked(at time.Time) {
 // Anonymous mode: asked of the entries that ARE in the pool. An entry's clock
 // (availableAt — its own and each relay's) is written by the load and by a
 // seed taking its twin's, by nothing else: a clock still ahead IS such a
-// stamp. 🚫 Not a moment kept apart from the entries: it outlived the entry —
+// stamp. Not a moment kept apart from the entries: it outlived the entry —
 // one left beyond a smaller pool, one the seed displaced with no slot to move
 // to — and the file named no leg, its every stamp the pool's own, the next
 // start ten minutes behind a use over TCP (the user's reviews of 0a7a6bd and
@@ -327,10 +327,10 @@ func (cp *credPool) noteRelaysInUseLocked(at time.Time) {
 
 // benchRelayLocked (cookie mode over TCP): the relay slot's credential was
 // refused on is benched until `until` — whatever credential of the identity
-// is placed on it meanwhile waits (relayClockLocked). 🚫 Never shortened: a
+// is placed on it meanwhile waits (relayClockLocked). Never shortened: a
 // step inside a window does not cut an eleven-minute cooldown down, nor a
 // short cooldown a long one. Over UDP the clock itself carries a refusal
-// (every lease's end moves it) and nothing is benched here. 🚫 And never in
+// (every lease's end moves it) and nothing is benched here. And never in
 // anonymous mode: there every credential is its own identity, and a bench of
 // the RELAY's would be one identity's refusal answered to another — a 486
 // inside the other's window saw the foreign eleven minutes and left its own
@@ -419,7 +419,7 @@ func (cp *credPool) relayClockLocked(relay string, now time.Time) time.Time {
 // IS a 486 the pool was told of, so the session's total carries it; it says
 // that the relay still holds the old seats, nothing about the credential's
 // quota or the relay's will — the breaker's freshness test does not see it and
-// the slot is benched for tcpNotLetGoStep, not for minutes. 🚫 A longer mark
+// the slot is benched for tcpNotLetGoStep, not for minutes. A longer mark
 // already standing on those seats is never shortened by it. In cookie mode the
 // step benches the RELAY too — the slot's refill would otherwise drop it — and
 // what stands is asked of the slot that serves the relay now (servingLocked).

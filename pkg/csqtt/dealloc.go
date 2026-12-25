@@ -23,7 +23,7 @@ package csqtt
 // (Relay.Deallocate) and the worker tells its lease (Credential.OutOfReach):
 // what to do with the seat is the POOL's to decide.
 //
-// 🚫 Never over TCP: nothing is gained there, and a stuck write is what the
+// Never over TCP: nothing is gained there, and a stuck write is what the
 // close's write budget exists for.
 //
 // This is a SECOND INSTANCE of pkg/proxy's confirmed deallocate (dealloc.go

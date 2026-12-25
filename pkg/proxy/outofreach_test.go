@@ -205,11 +205,11 @@ func TestAllocLifeHearsWhatPionSays(t *testing.T) {
 		}
 		l.heardDebug("Initial lifetime: 600 seconds")
 		if d := time.Until(l.expiry(now)); d < 599*time.Second || d > 601*time.Second+lifeSlack {
-			t.Errorf("Initial lifetime: 600 seconds → expires in %s", d)
+			t.Errorf("Initial lifetime: 600 seconds -> expires in %s", d)
 		}
 		l.heardDebug("Updated lifetime: 3600 seconds")
 		if d := time.Until(l.expiry(now)); d < 3599*time.Second || d > 3601*time.Second+lifeSlack {
-			t.Errorf("Updated lifetime: 3600 seconds → expires in %s", d)
+			t.Errorf("Updated lifetime: 3600 seconds -> expires in %s", d)
 		}
 		for _, other := range []string{"Refresh timer 1 expired", "lifetime: 5 seconds", "Updated lifetime: 0 seconds", "Updated lifetime: x seconds",
 			"Send refresh request (dontWait=true)", "Refresh request sent", "No permission to refresh"} {

@@ -46,7 +46,7 @@ func resetTunStats() {
 	tunStallMax.Store(0)
 }
 
-// 🎯🎯 THE TEST THAT JUSTIFIES THE FIELD, and the one to run before deleting it
+// THE TEST THAT JUSTIFIES THE FIELD, and the one to run before deleting it
 // as redundant: it stages the exact arithmetic from tunStallNsThreshold's comment
 // and shows the MEAN cannot see what the stall accounting can.
 //
@@ -125,7 +125,7 @@ func TestShortWaitsAreNotStalls(t *testing.T) {
 	}
 }
 
-// 🎯 THE WHOLE POINT: the instrument must separate STARVED from SLOW. If it
+// THE WHOLE POINT: the instrument must separate STARVED from SLOW. If it
 // cannot, it answers nothing and should not be shipped — the sendCh depth
 // counter looked fine for two days and could not make this same distinction.
 func TestTunStatsSeparatesStarvedFromSlow(t *testing.T) {

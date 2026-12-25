@@ -13,7 +13,7 @@ package proxy
 // pins each destination to the physical gateway the moment it is dialled
 // (tools/vk-turn-proxy-console).
 //
-// 🚨 EVERY socket the proxy opens toward a remote goes through it: the TURN
+// EVERY socket the proxy opens toward a remote goes through it: the TURN
 // control connection of runTURN and of setupSRTPSession on both transports,
 // the VK session clients (vkDiagDialer) and the browser-TLS transport
 // (browserDialer). A new dial site without it is a leak that shows only in the

@@ -28,7 +28,7 @@ package proxy
 //     slot is not benched, the freshness test of the refusal breaker does not
 //     see it, and whoever parks meanwhile is woken when the second is over.
 //
-// 🚫 A lease whose session gave NO allocation back — none was made, or the relay
+// A lease whose session gave NO allocation back — none was made, or the relay
 // is known to hold none (a 437; a TCP relay that had already dropped the
 // connection: the deallocate's write fails) — is released at once: cooling it
 // would hold seats nobody holds. When this side cannot tell (an unanswered
@@ -139,7 +139,7 @@ func (g *gaveBack) take() (time.Time, bool) {
 //     holds the seat until its own TCP gives the connection up — seconds to
 //     two minutes, measured — and that case is the path change's to cover
 //     (tcphold.go), not this note's;
-//   - 🚫 a 437 over UDP is NOT "the relay holds nothing" (430 read it so, and the
+//   - a 437 over UDP is NOT "the relay holds nothing" (430 read it so, and the
 //     field refuted it the same day): it says that THIS SOCKET has no
 //     allocation. If the mapping changed the allocation lives on, out of reach,
 //     and holds its seat until it expires — noteOutOfReach; and the session says
@@ -214,7 +214,7 @@ var wallClock = func() time.Time { return time.Now().Round(0) }
 // holdSeatUntil releases a lease whose allocation is OUT OF REACH (its deallocate
 // answered 437): the seat stays counted — the relay may hold it under another
 // mapping — until `until`, the wall-clock moment the allocation can have expired
-// at the latest. 🚫 No give-back is noted: a 486 behind it is not the relay's
+// at the latest. No give-back is noted: a 486 behind it is not the relay's
 // second, and benches the slot as any other.
 func (cp *credPool) holdSeatUntil(slot int, creds *TURNCreds, addr string, until time.Time) {
 	cp.holdSeat(slot, creds, addr, until, "its deallocate was answered 437")

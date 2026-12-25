@@ -9,10 +9,10 @@ enum ConnectionReport {
     static let connected = "Connected"
     static let disconnected = "Disconnected"
 
-    /// 🚨 `.connected` AND `.reasserting` read as connected; `.connecting`,
+    /// `.connected` AND `.reasserting` read as connected; `.connecting`,
     /// `.disconnecting` and `.invalid` do not.
     ///
-    /// ⚖️ WHAT "Connected" CLAIMS, precisely: a tunnel SESSION EXISTS. It does
+    /// WHAT "Connected" CLAIMS, precisely: a tunnel SESSION EXISTS. It does
     /// not claim a confirmed datapath — `.reasserting` is a live session
     /// re-establishing its path, and packets may not be crossing it at the
     /// instant this is read. Those are different questions and the two-value

@@ -6,14 +6,14 @@ package proxy
 // Capture step (in the amurcanov harness repo):
 //   AB_NO_HEADER_ORDER=1 DUMP_SLIDER=1 VK_LINK=<id> ./amurcanov-iptest.macos \
 //       -test.run TestIPReputation -test.v
-//   → VK serves a slider, amurcanov's v2 solver cracks it (log: "slider attempt
+//   -> VK serves a slider, amurcanov's v2 solver cracks it (log: "slider attempt
 //     1 (guess #N)" = the winning index), and DUMP_SLIDER writes the same
 //     puzzle to /tmp/slider_puzzle.json.
 //
 // Then here:
 //   go test -run TestSliderPortAgainstRealPuzzle -v ./pkg/proxy/
-//   → our ported ranking runs on the SAME puzzle. Our #1 candidate.Index should
-//     equal amurcanov's winning index N (same algorithm ⇒ same top pick),
+//   -> our ported ranking runs on the SAME puzzle. Our #1 candidate.Index should
+//     equal amurcanov's winning index N (same algorithm => same top pick),
 //     proving the port is a faithful transcription.
 
 import (

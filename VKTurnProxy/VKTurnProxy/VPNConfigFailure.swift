@@ -29,7 +29,7 @@
 //     NEConfigurationError 6,8,10,11,12,20,21   -> NEVPNError 5  configurationReadWriteFailed
 //     NEConfigurationError 13-19                -> NEVPNError 6  configurationUnknown
 //
-// 🎯 So the classification needs only PUBLIC constants. Matching the internal
+// So the classification needs only PUBLIC constants. Matching the internal
 // code 10 would be the wrong design even though we now know the number: it is
 // unexported, undocumented, and if Apple ever renumbers it the match fails
 // SILENTLY — losing the diagnosis for exactly the population that has no App
@@ -37,7 +37,7 @@
 //
 // The direction to fail in
 // ------------------------
-// 🚨 Attach by default; remove only on a positive match against a documented,
+// Attach by default; remove only on a positive match against a documented,
 // public code. A false positive lands in the ENTITLED branch, which by
 // construction never accuses the signature — it costs the reader three dead-end
 // leads. A false negative is silent and unrecoverable in-app. When a new iOS
@@ -130,7 +130,7 @@ enum VPNConfigFailure {
     /// one reload as well — this is also the pair WireGuard-apple guards on in
     /// `startActivation`.
     ///
-    /// 🚨 Retrying the SAME write cannot fix either: what must change is the
+    /// Retrying the SAME write cannot fix either: what must change is the
     /// generation we are writing against, which is why the caller reloads before
     /// trying again.
     static func isStaleConfiguration(_ error: NSError) -> Bool {

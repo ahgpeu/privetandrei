@@ -11,10 +11,10 @@ package main
 // host. This file is that peer and the probe's way of asking it:
 //
 //	probe (a socket of its OWN — a different NAT mapping than any arm's)
-//	   ── ask: "send to <relayed ip:port>", HMAC over a shared token ──▶ peer
-//	   ◀── ack (only an ask that was honoured is answered) ──
-//	peer ── 3 small datagrams, from its LISTENING socket ──▶ relayed address
-//	relay ── ChannelData / Data indication ──▶ the arm, through the old mapping
+//	   -- ask: "send to <relayed ip:port>", HMAC over a shared token --> peer
+//	   <-- ack (only an ask that was honoured is answered) --
+//	peer -- 3 small datagrams, from its LISTENING socket --> relayed address
+//	relay -- ChannelData / Data indication --> the arm, through the old mapping
 //
 // What travels through the relay is SHAPED AS RTP (version 2, payload type 100
 // — what the production transport's packets look like): with a bare payload
@@ -309,7 +309,7 @@ func (p *peerServer) handle(b []byte, from *net.UDPAddr) {
 				defer func() { <-p.senders }()
 				p.send(nonce, dst, count, rtp)
 			}()
-			log.Printf("peer: an ask from %s honoured → %d datagram(s) (%s) to %s:%d", maskIP(from.IP), count,
+			log.Printf("peer: an ask from %s honoured -> %d datagram(s) (%s) to %s:%d", maskIP(from.IP), count,
 				map[bool]string{true: "rtp-shaped", false: "plain"}[rtp], maskIP(dst.IP), dst.Port)
 		default:
 			p.refuse("all senders busy")

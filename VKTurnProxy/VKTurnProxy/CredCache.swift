@@ -36,7 +36,7 @@ struct CredCacheEntry: Codable {
     let username: String
     let password: String
     let last_used_at: Int64?
-    /// Relay → the last moment a seat of this credential on THAT relay was
+    /// Relay -> the last moment a seat of this credential on THAT relay was
     /// held (Unix seconds) — Go's `used_on`, 2026-10-31: VK's quota is per
     /// (identity, relay), so the pool keeps the history per relay and asks
     /// the clock of the relay a slot dials. HERE for the same reason as
@@ -62,7 +62,7 @@ struct CredCacheFile: Codable {
     let saved_at: Int64
     let mode: String?
     let creds: [CredCacheEntry]
-    /// Cookie mode's quota clocks: relay → the last moment a lease on it ended
+    /// Cookie mode's quota clocks: relay -> the last moment a lease on it ended
     /// (Unix seconds) — Go's `relay_used_at`, 2026-10-20. The clock belongs to
     /// the RELAY (one account, one quota of ten per relay), not to a slot, so it
     /// lives beside the entries and outlives the slots that were dropped. HERE
@@ -80,7 +80,7 @@ struct CredCacheFile: Codable {
     /// reason as `mode`: BackupManager encodes this struct into the backup and
     /// back into creds-pool.json on a restore.
     let relay_leg: String?
-    /// Cookie mode: relay → the last 486 on it that was saturation (Unix
+    /// Cookie mode: relay -> the last 486 on it that was saturation (Unix
     /// seconds) — Go's `relay_refused_at`, 2026-12-14. The pool tells a refusal
     /// (ten minutes whatever the leg: the account's quota, which another device
     /// may hold) from a use. Carried here for the backup round trip; the seed
@@ -127,7 +127,7 @@ enum CredCache {
     /// extension to seed slot 0 and open the first DTLS+TURN session."
     /// vpn.wifi.7.log on 2026-05-02 showed why that's wrong:
     ///
-    ///   - User did Disconnect → immediate Connect
+    ///   - User did Disconnect -> immediate Connect
     ///   - All slots loaded from disk were either within their
     ///     saturation cooldown (recent active conns, ~1m22s ago) or
     ///     close to expiry. Slot 1 had 6m17s left — passed the old 60s
@@ -168,7 +168,7 @@ enum CredCache {
     ///
     /// vpn.wifi.9.log on 2026-05-01 showed the failure mode this fixes:
     /// reconnect 6 minutes after disconnect entered an infinite
-    /// preparing → connecting → disconnecting loop because the only
+    /// preparing -> connecting -> disconnecting loop because the only
     /// persisted slot was reused with VK's lingering allocations.
     static let saturationCooldown: TimeInterval = 600
 

@@ -3,7 +3,7 @@
 #
 #   ./tools/test.sh
 #
-# 🚨 WHY THIS FILE EXISTS. The suites live in three places that no single command
+# WHY THIS FILE EXISTS. The suites live in three places that no single command
 # reaches:
 #
 #   1. pkg/... and the rest of the root module   — `go test ./...`
@@ -22,7 +22,7 @@ RACE=${RACE:-1}
 fail=0
 run() {
     echo
-    echo "══ $1"
+    echo "== $1"
     shift
     if "$@"; then
         echo "   PASS"
@@ -32,7 +32,7 @@ run() {
     fi
 }
 
-# 🚨 THE GATE JUDGES go.mod AND go.sum, IT DOES NOT WRITE THEM. Every go command
+# THE GATE JUDGES go.mod AND go.sum, IT DOES NOT WRITE THEM. Every go command
 # below that loads a module graph carries -mod=readonly ON ITS COMMAND LINE. It
 # is the go command's default — and so is a GOFLAGS=-mod=mod in the caller's
 # environment, which wins over the built-in one: a `go test` then updates the
@@ -43,7 +43,7 @@ readonly_mod=-mod=readonly
 goflags=(-count=1 "$readonly_mod")
 [ "$RACE" = "1" ] && goflags+=(-race)
 
-# 🚨 A PACKAGE'S TIME LIMIT IS SAID HERE, NOT LEFT TO THE go COMMAND. Left alone,
+# A PACKAGE'S TIME LIMIT IS SAID HERE, NOT LEFT TO THE go COMMAND. Left alone,
 # `go test` ends a package's test binary after ten minutes, and pkg/proxy under
 # the race detector with the slow tests on runs for almost nine: a few more
 # tests and the gate would go red on a panic that names no failing test. The
@@ -51,14 +51,14 @@ goflags=(-count=1 "$readonly_mod")
 # wants its tests looked at, not the number raised.
 goflags+=(-timeout=15m)
 
-# 🚨 THE GATE RUNS THE SLOW TESTS TOO. A test that waits for a library's own
+# THE GATE RUNS THE SLOW TESTS TOO. A test that waits for a library's own
 # timer (pion refreshes a permission every 120 s) skips itself unless VKTP_SLOW is
 # set, so that a bare `go test` stays quick -- and a test that only a human or a
 # sabotage runner ever switches on is a test the gate cannot see. It costs this
 # script about two minutes. VKTP_SLOW= ./tools/test.sh leaves them out.
 export VKTP_SLOW=${VKTP_SLOW-1}
 
-# 🚨 MAKE THE MACHINE READY, DO NOT ASSUME IT IS. The fork's
+# MAKE THE MACHINE READY, DO NOT ASSUME IT IS. The fork's
 # TestForkDivergesFromUpstreamExactlyHere diffs the vendored tree against
 # PRISTINE upstream, which it reads from the module cache. On a clean checkout
 # that cache is cold and the test t.Fatals -- correctly, because a guard that
@@ -71,7 +71,7 @@ export VKTP_SLOW=${VKTP_SLOW-1}
 # public sumdb (this repo's go.sum has no showwin entry, again because of the
 # replace).
 #
-# 🚨 FETCHED FROM A MODULE OF ITS OWN. Run in the repository root, `go mod
+# FETCHED FROM A MODULE OF ITS OWN. Run in the repository root, `go mod
 # download` loads the root go.mod first and writes it back cleaned up — a
 # requirement listed twice loses its second line — BEFORE the tidy step below
 # reads the file: the gate then repairs what it is about to judge, and passes.
@@ -106,7 +106,7 @@ else
     fail=1
 fi
 
-# 🚨 go.mod AND go.sum OF BOTH MODULES ARE TIDY, AND THIS IS WHERE IT IS ASKED.
+# go.mod AND go.sum OF BOTH MODULES ARE TIDY, AND THIS IS WHERE IT IS ASKED.
 # `go mod tidy -diff` writes nothing and fails where a tidy would change a
 # line. The bridge's files had drifted for months and nobody could have known:
 # its tidy did not even run (the patched GOROOT under build/ lies inside that
@@ -141,7 +141,7 @@ run "go.mod and go.sum — tidy in the root module and in WireGuardBridge" \
 run "root module — go test ${goflags[*]} ./..." \
     go test "${goflags[@]}" ./...
 
-# 🚨 The fork's guards include TestForkDivergesFromUpstreamExactlyHere, which
+# The fork's guards include TestForkDivergesFromUpstreamExactlyHere, which
 # needs pristine upstream in the module cache. It FATALS rather than skipping if
 # it is cold — a guard that skips itself is a guard that is green everywhere it
 # has not been set up.
@@ -153,7 +153,7 @@ run "vendored fork — separate module, not reached by the root ./..." \
 # to the SERVER repo, vk-turn-proxy, with its own tools/test.sh and release
 # build; the client never imports either.)
 
-# 🚨 A FOURTH place since stage 5: the Go bridge is its own module (its go.mod
+# A FOURTH place since stage 5: the Go bridge is its own module (its go.mod
 # replaces the root module with `..`), so the root ./... never sees
 # csqtt_bridge_test.go — the descriptor-ownership, pump and cleanup checks. Built
 # with the same tag the xcframework is.

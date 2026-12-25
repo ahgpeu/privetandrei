@@ -72,7 +72,7 @@ func TestCsqtt25RelayPutsTheWriteDeadlineOnTheControlSocket(t *testing.T) {
 	}
 }
 
-// 🚨 Clearing the deadline while the allocation is being closed leaves the
+// Clearing the deadline while the allocation is being closed leaves the
 // close's own budget in place: the deallocate that the close writes must not
 // be left unbounded on a socket that is stuck.
 func TestCsqtt25RelayClearingTheDeadlineUnderACloseKeepsTheClosesBudget(t *testing.T) {
@@ -191,7 +191,7 @@ func relayTURN(t *testing.T, transport string) string {
 	return ln.Addr().String()
 }
 
-// 🚨 The real stack, over TCP (what the app ships on) and over UDP: the
+// The real stack, over TCP (what the app ships on) and over UDP: the
 // bridge's own dial allocates, says so the moment the relay accepts, carries a
 // datagram to the server's address through the relay — and a write deadline
 // set on the conn it hands out is REAL: with one already past the write fails
@@ -354,7 +354,7 @@ func (d *deallocOnClose) Close() error {
 	return nil
 }
 
-// 🚨 The clearing and the close do not take turns. A clearing that has looked
+// The clearing and the close do not take turns. A clearing that has looked
 // — no close under way — and reaches the socket only AFTER the close has set
 // its deadline there must not leave the socket without one: the deallocate
 // would wait on a relay that takes no bytes for ever, and with it the
@@ -442,7 +442,7 @@ func blackHole(t *testing.T, transport string) string {
 	return ln.Addr().String()
 }
 
-// 🚨 A dial ends with its context: a path change does not wait for a relay
+// A dial ends with its context: a path change does not wait for a relay
 // that will not answer on the path that is gone. Left alone, an Allocate
 // nobody answers runs pion's whole ladder of repeats — tens of seconds.
 func TestCsqtt25DialRelayIsEndedByItsContext(t *testing.T) {
@@ -570,7 +570,7 @@ func newPermTap(t *testing.T, relay string) *permTap {
 	}
 	p := &permTap{front: front, back: back}
 	var client atomic.Pointer[net.UDPAddr]
-	go func() { // client → relay
+	go func() { // client -> relay
 		buf := make([]byte, 2048)
 		for {
 			n, from, err := front.ReadFromUDP(buf)
@@ -585,7 +585,7 @@ func newPermTap(t *testing.T, relay string) *permTap {
 			_, _ = back.Write(buf[:n])
 		}
 	}()
-	go func() { // relay → client
+	go func() { // relay -> client
 		buf := make([]byte, 2048)
 		for {
 			n, err := back.Read(buf)
@@ -601,7 +601,7 @@ func newPermTap(t *testing.T, relay string) *permTap {
 	return p
 }
 
-// 🚨 The first write through a fresh allocation waits in PION, not in the
+// The first write through a fresh allocation waits in PION, not in the
 // socket: pion v5.0.2's Client.CreatePermission is a bare transaction the
 // relayed conn does not learn of, so that write asks for a permission of its
 // own and waits for the relay's answer — through pion's whole ladder of

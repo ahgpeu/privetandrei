@@ -36,7 +36,7 @@ func stageNames(st []csqtt25.Stage) (names []string, sum time.Duration) {
 	return names, sum
 }
 
-// 🚨 The real stack: the conn the dial hands the engine says what the dial was
+// The real stack: the conn the dial hands the engine says what the dial was
 // made of — the connect over TCP, the allocation, the permission, in that
 // order, adding up to the dial — and, once the dialer has said it, the wait for
 // the credential in front of them.

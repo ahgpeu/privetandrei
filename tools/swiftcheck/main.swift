@@ -3,7 +3,7 @@
 //
 //   ./tools/swiftcheck/run.sh          (from the repository root)
 //
-// 🚨 THE COMMAND LIVES IN run.sh, NOT HERE. A compile line written into a comment
+// THE COMMAND LIVES IN run.sh, NOT HERE. A compile line written into a comment
 // goes stale the first time a section adds a source, and then the *documented* way
 // to run the harness is broken while the harness itself is fine. One copy, and it
 // is executable so it cannot drift silently.
@@ -11,7 +11,7 @@
 // (the file is named main.swift because Swift allows top-level code in that one
 // file only, and a multi-file compile rejects it anywhere else)
 //
-// 🚨 WHY IT IS NOT AN XCTest. The app has no test target, and adding one touches
+// WHY IT IS NOT AN XCTest. The app has no test target, and adding one touches
 // the scheme that `install.sh` and `release.sh` drive — not something to change in
 // the middle of a measurement series. The types it asserts about depend on
 // Foundation alone, so they compile standalone, and this file is the whole
@@ -19,22 +19,22 @@
 //
 // WHAT IT GUARDS, and every one of these fails SILENTLY on a device:
 //
-//   • the two retirements of state that removed UIs left behind — each must fire,
+//   - the two retirements of state that removed UIs left behind — each must fire,
 //     must fire exactly ONCE (so the user's own later choice survives), must not
 //     fire on a clean install, and must cover EVERY representation the diagnostic
 //     builds wrote (the pacer had two: a Bool and a rate);
-//   • the pacer's setting reads back as the one shipped rate, and OFF stays off;
-//   • the two ENDS of the live-toggle message agree — a mismatch there is the
+//   - the pacer's setting reads back as the one shipped rate, and OFF stays off;
+//   - the two ENDS of the live-toggle message agree — a mismatch there is the
 //     worst failure mode in the feature, because the toggle then does nothing on
 //     a running tunnel and works perfectly after the next reconnect;
-//   • the pacer's @AppStorage key is not observed by the navigation HOST, which
+//   - the pacer's @AppStorage key is not observed by the navigation HOST, which
 //     is how build 177 and issue #65 popped a pushed screen;
-//   • EACH retirement is actually CALLED at launch, and ordered before the first
+//   - EACH retirement is actually CALLED at launch, and ordered before the first
 //     reader of its keys. Guarding the function and not its call site is the shape
 //     that once bought a green suite and an empty log;
-//   • the chunking machinery stays removed — it cannot coexist with a pacer that
+//   - the chunking machinery stays removed — it cannot coexist with a pacer that
 //     reserves once per dequeue;
-//   • the live-toggle bookkeeping: an intent is outstanding before it is sent, a
+//   - the live-toggle bookkeeping: an intent is outstanding before it is sent, a
 //     LATE acknowledgement cannot clear a newer one, silence is not success, and
 //     the retry is bounded. The delivery itself needs a live
 //     NETunnelProviderSession and cannot be tested — so everything decidable
@@ -74,12 +74,12 @@ func source(_ path: String) -> String {
 
 /// `source()` with `//` line comments removed.
 ///
-/// 🚨 A source scan that reads PROSE tests the documentation, not the code —
+/// A source scan that reads PROSE tests the documentation, not the code —
 /// this project has had a guard go red on a correct tree for exactly that
 /// reason. Section 38 scans for the strict `String(contentsOf` call, and the
 /// comment explaining why that call was removed names it, so the scan has to
 /// see the code alone.
-/// ⚠️ Naive by design: it also cuts inside a string literal containing `//`
+/// Naive by design: it also cuts inside a string literal containing `//`
 /// (a URL, say). None of the scans below depend on one.
 func codeWithoutComments(_ path: String) -> String {
     source(path)
@@ -91,7 +91,7 @@ func codeWithoutComments(_ path: String) -> String {
         .joined(separator: "\n")
 }
 
-/// Do these snippets appear in this order? 🚨 Only meaningful beside a COUNT:
+/// Do these snippets appear in this order? Only meaningful beside a COUNT:
 /// a forward scan is satisfied by a duplicate between two markers.
 /// Defined ONCE — it had been copied into three `do` blocks, which is the
 /// second anchor problem in a different dress.
@@ -106,7 +106,7 @@ func inOrder(_ body: String, _ steps: [String]) -> Bool {
 
 print("UplinkPace — the production reset, and the shipped rate")
 
-// 5. 🚨 TWO DIAGNOSTIC REPRESENTATIONS, NOT ONE. Builds 296-298 wrote the Bool
+// 5. TWO DIAGNOSTIC REPRESENTATIONS, NOT ONE. Builds 296-298 wrote the Bool
 //    `uplinkPaceOn` (defaulting to ON for measurement) and 299-302 wrote RATES
 //    into `uplinkPaceKiB` itself. Both must be zeroed, and neither may be carried
 //    over: migrating either would make the shipped default a lie on exactly the
@@ -122,11 +122,11 @@ do {
     check(d.object(forKey: UplinkPace.retiredBoolKey) == nil,
           "and it is REMOVED, so it cannot outlive its own meaning")
     check(UplinkPace.stored(in: d) == UplinkPace.off,
-          "🚨 the pacer comes up OFF — the retired ON must NOT be carried into the new key")
+          "the pacer comes up OFF — the retired ON must NOT be carried into the new key")
     check(logged.count == 1, "the retirement is announced")
 }
 
-// 5b. 🚨 AND THE REPRESENTATION THE FIRST PORT MISSED: a device that ran the RATE
+// 5b. AND THE REPRESENTATION THE FIRST PORT MISSED: a device that ran the RATE
 //     SWEEP (builds 299-302) has no Bool at all — it has 247/260/270 sitting in
 //     the production key itself. Clearing only the Bool returns early there, and
 //     `stored()` turns whatever is left into 247, so the one device that measured
@@ -140,7 +140,7 @@ do {
 
     check(fired, "a diagnostic RATE is reset even with no retired Bool present")
     check(UplinkPace.stored(in: d) == UplinkPace.off,
-          "🚨 the sweep device comes up OFF — this is the case the first port shipped wrong")
+          "the sweep device comes up OFF — this is the case the first port shipped wrong")
     check(logged.count == 1 && logged[0].contains("270"),
           "and the reset names the rate it removed")
 }
@@ -220,10 +220,10 @@ do {
     s.intend()
     check(s.isPending, "an intent is outstanding the moment it is made, before any send")
     _ = s.willSend()
-    check(s.isPending, "🚨 and SENDING does not clear it — only an acknowledgement does")
+    check(s.isPending, "and SENDING does not clear it — only an acknowledgement does")
 }
 
-// 15a. 🚨🚨 THE MONOTONIC ACKNOWLEDGEMENT, AND THE FIRST VERSION OF THIS TEST DID
+// 15a. THE MONOTONIC ACKNOWLEDGEMENT, AND THE FIRST VERSION OF THIS TEST DID
 //      NOT DEFEND IT. It ran ack(rev1) while rev2 was outstanding and asserted
 //      "still pending" — which stays true under the sabotage it NAMED (dropping
 //      the `revision > acknowledgedRevision` comparison leaves acked = 1 < 2), so
@@ -248,9 +248,9 @@ do {
 
     s.acknowledge(revision: rev1, ok: true)          // ...and rev1 finally answers
     check(s.acknowledgedRevision == rev2,
-          "🚨 a late ok for rev \(rev1) must not roll the mark back from rev \(rev2)")
+          "a late ok for rev \(rev1) must not roll the mark back from rev \(rev2)")
     check(!s.isPending,
-          "🚨 and it must not re-open a delivery that already happened")
+          "and it must not re-open a delivery that already happened")
 }
 
 // 15b. THE OTHER HALF OF THE SAME RACE: while a NEWER intent is outstanding — its
@@ -269,7 +269,7 @@ do {
 
     s.acknowledge(revision: rev1, ok: true)
     check(s.isPending,
-          "🚨 a late ok for rev \(rev1) leaves rev \(rev2) outstanding — the extension "
+          "a late ok for rev \(rev1) leaves rev \(rev2) outstanding — the extension "
           + "is still on the old value")
     s.acknowledge(revision: rev2, ok: true)
     check(!s.isPending, "and the reply for the newest revision does clear it")
@@ -300,7 +300,7 @@ do {
 
 print("The live-toggle message — both ends of it")
 
-// 10. 🚨 THE WORST FAILURE MODE IN THE FEATURE, and the one no unit test can
+// 10. THE WORST FAILURE MODE IN THE FEATURE, and the one no unit test can
 //     reach: `TunnelManager` and `PacketTunnelProvider` are different PROCESSES
 //     and do not compile together. If the sender's format and the receiver's
 //     parser disagree, the toggle silently does nothing on a running tunnel —
@@ -376,7 +376,7 @@ do {
           "a malformed message is refused rather than half-applied")
 }
 
-// 17b. 🚨 AND THE BOOKKEEPING IS WORTH NOTHING IF NOBODY DRIVES IT. Two call
+// 17b. AND THE BOOKKEEPING IS WORTH NOTHING IF NOBODY DRIVES IT. Two call
 //      sites decide whether an outstanding intent is ever delivered, and BOTH
 //      were missing in the first version: the cold-attach block (the only place
 //      that sees a tunnel this app did not start — `NEVPNStatusDidChange` fires
@@ -395,7 +395,7 @@ do {
         let lead = String(tm[..<call.lowerBound].suffix(220))
         for state in [".connected", ".connecting", ".reasserting"] {
             check(lead.contains(state),
-                  "🚨 the attach re-assert covers \(state) — an app relaunched while the old "
+                  "the attach re-assert covers \(state) — an app relaunched while the old "
                   + "tunnel is still coming up would otherwise create no intent at all")
         }
     } else {
@@ -416,7 +416,7 @@ do {
 
 print("The SwiftUI pop rule, and the launch-time calls")
 
-// 11. 🚨 THE KEY MUST NOT BE OBSERVED BY THE NAVIGATION HOST. ContentView hosts
+// 11. THE KEY MUST NOT BE OBSERVED BY THE NAVIGATION HOST. ContentView hosts
 //     the NavigationView, so any @AppStorage it declares re-renders it on write —
 //     and re-rendering the host tears down whatever is pushed. That is the exact
 //     cause of build 177 and GitHub #65, and an unused declaration still counts,
@@ -428,10 +428,10 @@ do {
     check(advanced.contains("@AppStorage(UplinkPace.key)"),
           "the pacer's key is declared on the pushed screen that owns the switch")
     check(!content.contains("UplinkPace.key") && !content.contains("uplinkPaceKiB"),
-          "🚨 and NOT in ContentView, which hosts the NavigationView")
+          "and NOT in ContentView, which hosts the NavigationView")
 }
 
-// 12. 🚨 THE RETIREMENTS MUST BE CALLED, AT LAUNCH, AND **EACH** OF THEM MUST BE
+// 12. THE RETIREMENTS MUST BE CALLED, AT LAUNCH, AND **EACH** OF THEM MUST BE
 //     ORDERED — the first version of this section compared only the FIRST call
 //     against the reader, so moving either of the others below it left the suite
 //     green while the commit message claimed otherwise. A loop over the calls that
@@ -453,7 +453,7 @@ do {
     }
 }
 
-// 13. 🚫 THE CHUNKING MACHINERY MUST STAY REMOVED ON THE SWIFT SIDE TOO. It was
+// 13. THE CHUNKING MACHINERY MUST STAY REMOVED ON THE SWIFT SIDE TOO. It was
 //     deleted because packets 2..K of a chunk were written after a SINGLE pace
 //     reservation, so the bucket metered one packet in K while reporting ENGAGED.
 //     The Go guard covers the core; this one covers the config the app builds.
@@ -467,7 +467,7 @@ do {
 
 print("DirectRouteSync — one apply at a time, last intent wins")
 
-// 18. 🚨🚨 THE DEFECT THIS TYPE EXISTS FOR, AND IT IS THE ONE A FLAG CANNOT SEE.
+// 18. THE DEFECT THIS TYPE EXISTS FOR, AND IT IS THE ONE A FLAG CANNOT SEE.
 //     Build 308-309 kept a single `routesAreDirect` Bool, read at the top of the
 //     applier and written in its completion. Everything between is a window in
 //     which the flag still reads the OLD value, so an OFF arriving while ON is in
@@ -481,7 +481,7 @@ print("DirectRouteSync — one apply at a time, last intent wins")
 //     arrived meanwhile — so the queued OFF is never applied and the machine
 //     settles at ON with the profile saying OFF.
 //
-//     ⚠️ AND THE SABOTAGE I FIRST WROTE HERE DOES NOT REDDEN THIS SECTION: with
+//     AND THE SABOTAGE I FIRST WROTE HERE DOES NOT REDDEN THIS SECTION: with
 //     the `guard inFlight == nil` dropped, `intend(false)` still returns nil
 //     because at that instant `desired == applied == false`, so every assertion
 //     below stays green. That guard is what section 19 tests; this one tests the
@@ -499,15 +499,15 @@ do {
     check(s.inFlight == true, "and the running apply is still the old one")
 
     let queued = s.finish(ok: true)
-    check(queued == false, "🚨 the LATE completion hands the queued flip straight on")
+    check(queued == false, "the LATE completion hands the queued flip straight on")
     check(s.applied == true, "the routes are momentarily what the finished apply left")
 
     check(s.finish(ok: true) == nil, "and when that one lands there is nothing owed")
     check(s.applied == false && s.isSettled,
-          "🚨 ON in flight → OFF → late ON completion ends at OFF, which is the whole point")
+          "ON in flight -> OFF -> late ON completion ends at OFF, which is the whole point")
 }
 
-// 19. 🚨 ONE TAP, TWO PATHS, ONE APPLY. DIRECT is delivered by KVO on the profile
+// 19. ONE TAP, TWO PATHS, ONE APPLY. DIRECT is delivered by KVO on the profile
 //     AND by the `set_direct:` message, which normally carry the SAME state. With
 //     the old flag both passed the guard while the first apply was in flight, so a
 //     single toggle started two concurrent `setTunnelNetworkSettings`.
@@ -517,7 +517,7 @@ do {
 do {
     var s = DirectRouteSync(applied: false)
     check(s.intend(true) == true, "the first path starts the apply")
-    check(s.intend(true) == nil, "🚨 the second path with the SAME state starts nothing")
+    check(s.intend(true) == nil, "the second path with the SAME state starts nothing")
     check(s.finish(ok: true) == nil, "and the single completion settles it")
     check(s.applied == true && s.isSettled, "routes DIRECT, nothing outstanding")
 }
@@ -535,21 +535,21 @@ do {
 
     // Count the applies the machine actually STARTS, driving it exactly as the
     // provider does: `intend` returns the first, every `finish` returns the next.
-    // ⚠️ The first version of this loop counted them by hand and was one short —
+    // The first version of this loop counted them by hand and was one short —
     // my arithmetic, not the code's, which is why the expectation prints the
     // value it got. (Same slip as build 284's; the fix is the same.)
     var started = 0
     var next = s.intend(true)
     while next != nil {
         started += 1
-        check(s.applied == false, "🚨 a FAILED apply never moves `applied`")
+        check(s.applied == false, "a FAILED apply never moves `applied`")
         next = s.finish(ok: false)
     }
 
     check(started == DirectRouteSync.maxAttempts,
           "a failing apply is retried and STOPS at maxAttempts "
           + "(\(DirectRouteSync.maxAttempts)); started \(started)")
-    check(s.isStuck, "🚨 and it SAYS it is stuck — the old code failed silently")
+    check(s.isStuck, "and it SAYS it is stuck — the old code failed silently")
     check(!s.isSettled, "a stuck machine is not a settled one")
     check(s.desired == true && s.applied == false,
           "the intent stays unmet rather than being forgotten")
@@ -564,12 +564,12 @@ do {
     var s = DirectRouteSync(applied: false)
     _ = s.intend(true)
     check(s.desired == true && s.applied == false,
-          "🚨 mid-flight the two disagree, and only `applied` describes the routes")
+          "mid-flight the two disagree, and only `applied` describes the routes")
     _ = s.finish(ok: false)
     check(s.applied == false, "a failure keeps them disagreeing rather than papering over it")
 }
 
-// 22. 🚨 THE STARTUP MODE IS A CONSTRUCTOR ARGUMENT, NOT A SECOND APPLY. iOS can
+// 22. THE STARTUP MODE IS A CONSTRUCTOR ARGUMENT, NOT A SECOND APPLY. iOS can
 //     restart the extension alone, and 309 then applied FULL routes, declared the
 //     tunnel ready and re-applied DIRECT — a second ~420 ms
 //     `setTunnelNetworkSettings`, a window of tunnelled traffic the user believed
@@ -591,16 +591,16 @@ do {
           "and so does the get_direct form with extra fields")
     check(DirectRouteSync.parseReply("direct=1 want=0 busy=1") == true,
           "the APPLIED field is the one read, not want")
-    check(DirectRouteSync.parseReply("ok") == nil, "🚨 the old 'ok' reply is not a state")
+    check(DirectRouteSync.parseReply("ok") == nil, "the old 'ok' reply is not a state")
     check(DirectRouteSync.parseReply("") == nil && DirectRouteSync.parseReply(nil) == nil,
           "and silence is not a state either")
     check(DirectRouteSync.parseReply("direct=yes") == nil, "a malformed value is refused, not guessed")
 }
 
-// 24. 🚨 AN UNCONFIRMED ROUTING CHANGE MUST REACH THE SCREEN, AND ONLY A
+// 24. AN UNCONFIRMED ROUTING CHANGE MUST REACH THE SCREEN, AND ONLY A
 //     CONFIRMATION MAY CLEAR IT. This is the two-part-hookup trap: a `@Published`
 //     nobody renders is a green suite and a silent failure, and the dangerous
-//     half is ON → OFF, where an unconfirmed result leaves traffic possibly
+//     half is ON -> OFF, where an unconfirmed result leaves traffic possibly
 //     outside a tunnel the UI says is carrying it.
 //
 //     FOUR SABOTAGES, EACH RUN AND EACH REDDENING EXACTLY ONE CHECK:
@@ -611,7 +611,7 @@ do {
 //          reconnect too, which ends the DIRECT the user just asked for;
 //       d. replace the `switchAndReconnect` call — an unconfirmed OFF would be
 //          reported and left alone, which is the leak this section exists for.
-//     ⚠️ The comment first named a fifth that reddens NOTHING ("clear
+//     The comment first named a fifth that reddens NOTHING ("clear
 //     directModeError in the .silent branch"): no check here reads that branch.
 //     Predicting a sabotage is not running one — see the twelfth instance in
 //     feedback_tests_must_be_seen_to_fail.
@@ -620,23 +620,22 @@ do {
     let tm = source("VKTurnProxy/VKTurnProxy/TunnelManager.swift")
 
     check(adv.contains("tunnel.directModeError"),
-          "🚨 the DIRECT switch RENDERS its own error — a @Published nobody shows is not a report")
+          "the DIRECT switch RENDERS its own error — a @Published nobody shows is not a report")
     check(tm.contains("@Published private(set) var directModeError"),
           "and routing has its OWN error field, not the shared errorMessage")
     check(!tm.contains("errorMessage = \"Could not switch routing"),
-          "🚨 routing failures no longer write to the shared errorMessage, which unrelated flows clear")
+          "routing failures no longer write to the shared errorMessage, which unrelated flows clear")
 
     // The reconnect fallback exists and is reached only for the unsafe direction.
     let fn = tm.range(of: "private func directChangeUnconfirmed")
     check(fn != nil, "the unconfirmed-change handler exists")
     let body = fn.map { String(tm[$0.lowerBound...].prefix(1400)) } ?? ""
     check(body.contains("guard !direct else { return }"),
-          "🚨 an unconfirmed ON is left to the user — it cannot leak, and a reconnect would end DIRECT")
+          "an unconfirmed ON is left to the user — it cannot leak, and a reconnect would end DIRECT")
     check(body.contains("switchAndReconnect"),
-          "🚨 but an unconfirmed OFF REBUILDS the tunnel — the only repair that cannot itself be unconfirmed")
+          "but an unconfirmed OFF REBUILDS the tunnel — the only repair that cannot itself be unconfirmed")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // 25. THE RESULT IS RENDERED FROM THE RUN, NOT FROM THE SCREEN'S CONTROLS.
 //
 //     The knobs are @AppStorage bindings that keep living after Run is pressed,
@@ -655,11 +654,11 @@ do {
     let view = source("VKTurnProxy/VKTurnProxy/SpeedTestView.swift")
 
     check(runner.contains("private(set) var startedRun: SpeedTestRunConfig?"),
-          "🚨 the runner records the config the run STARTED with")
+          "the runner records the config the run STARTED with")
     check(result.contains("run.ranDownload") && result.contains("run.ranUpload"),
-          "🚨 the result picks its rows from the RUN, not from the live Direction binding")
+          "the result picks its rows from the RUN, not from the live Direction binding")
     check(!result.contains("@AppStorage"),
-          "🚨 the result view owns no live bindings at all")
+          "the result view owns no live bindings at all")
     check(view.contains("SpeedTestResultView(run:"),
           "and the screen passes the recorded run into it")
 
@@ -670,7 +669,6 @@ do {
           "a download-only run reports one direction, whatever the picker says later")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // 26. THE PATH LABEL DESCRIBES THE WHOLE RUN, NOT ITS FIRST INSTANT.
 //
 //     DIRECT is a LIVE route switch (~420 ms) and the runner deliberately
@@ -684,11 +682,11 @@ do {
 //       b. `record` appending unconditionally — a stable run reports a change.
 do {
     check(SpeedTestPath.current(connected: false, directMode: false) == .vpnOff,
-          "no tunnel ⇒ VPN off")
+          "no tunnel => VPN off")
     check(SpeedTestPath.current(connected: true, directMode: false) == .throughVPN,
-          "connected, not DIRECT ⇒ through the tunnel")
+          "connected, not DIRECT => through the tunnel")
     check(SpeedTestPath.current(connected: true, directMode: true) == .directMode,
-          "🚨 DIRECT is labelled, never refused — measuring without the tunnel is the arm users want")
+          "DIRECT is labelled, never refused — measuring without the tunnel is the arm users want")
 
     var stable = SpeedTestPathTrace(.throughVPN)
     stable.record(.throughVPN)
@@ -699,9 +697,9 @@ do {
     var moved = SpeedTestPathTrace(.throughVPN)
     moved.record(.directMode)
     check(!moved.isAttributable,
-          "🚨 a run whose route changed is NOT attributable to either path")
+          "a run whose route changed is NOT attributable to either path")
     check(moved.label.contains("CHANGED"),
-          "🚨 and the result says so instead of picking one of them")
+          "and the result says so instead of picking one of them")
 
     var andBack = SpeedTestPathTrace(.throughVPN)
     andBack.record(.directMode)
@@ -710,7 +708,6 @@ do {
           "returning to the first path is two changes, not zero — the run still spanned both")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // 27. THE SERVER LIST IS DESCRIBED BY THE PATH IT WAS FETCHED ON.
 //
 //     Ookla builds the list from the apparent IP, so it is "near your exit" with
@@ -731,30 +728,29 @@ do {
           "a fresh list names the exit's neighbourhood")
     check(list.header(now: .vpnOff).contains("before the route changed"),
           "a stale list says so")
-    // 🚨 THE DISCRIMINATING CASE, and the reason this check exists at all: the
+    // THE DISCRIMINATING CASE, and the reason this check exists at all: the
     // rows were fetched through the tunnel, we are now looking at them with the
     // tunnel off, and the header must still describe THE ROWS — near the EXIT —
     // not where the device is now. An earlier version of this section only
     // asserted the "before the route changed" suffix, which comes from isStale;
     // it stayed GREEN when header() was rewired to branch on `now`.
     check(list.header(now: .vpnOff).contains("near your EXIT"),
-          "🚨 a stale header describes the ROWS' neighbourhood, not the current one")
+          "a stale header describes the ROWS' neighbourhood, not the current one")
     check(SpeedTestServerList(servers: [], fetchedOn: .vpnOff)
             .header(now: .throughVPN).contains("near you")
           && !SpeedTestServerList(servers: [], fetchedOn: .vpnOff)
             .header(now: .throughVPN).contains("EXIT"),
-          "🚨 and the same the other way round — a list fetched off-VPN never claims the exit")
+          "and the same the other way round — a list fetched off-VPN never claims the exit")
     check(list.staleNotice(now: .vpnOff) != nil && list.staleNotice(now: .throughVPN) == nil,
           "the notice appears only when the rows and the route disagree")
     check(list.staleNotice(now: .vpnOff)?.contains("pinned server is unaffected") == true,
-          "🚨 and it does NOT clear the pin — pinning one id across tunnel states is the " +
+          "and it does NOT clear the pin — pinning one id across tunnel states is the " +
           "only thing that makes a VPN-on/off pair comparable")
     check(picker.contains("runner.serverList?.header(now: livePath)"),
-          "🚨 the picker asks the LIST for its header instead of computing one from the live state")
+          "the picker asks the LIST for its header instead of computing one from the live state")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// 28. 🚨 THE Go↔Swift WIRE CONTRACT, WHICH FAILS ASYMMETRICALLY.
+// 28. THE Go<->Swift WIRE CONTRACT, WHICH FAILS ASYMMETRICALLY.
 //
 //     A field Go sends and Swift ignores is silent and harmless. A non-Optional
 //     Swift CodingKey for a field Go does NOT send is FATAL: the synthesized
@@ -768,7 +764,7 @@ do {
 //       b. add a bogus `case ghost = "ghost"` key — "sent by Go" reddens.
 do {
     let goSrc = source("pkg/speedtest/speedtest.go")
-    // 🚨 The Swift wire types moved to their own file so the harness could
+    // The Swift wire types moved to their own file so the harness could
     // COMPILE them; a scan still pointed at the runner would find no CodingKeys
     // and report every Go field as undecoded — on a correct tree. Read both.
     let swiftSrc = source("VKTurnProxy/VKTurnProxy/SpeedTestWire.swift")
@@ -778,7 +774,7 @@ do {
     // literals: a `"` cannot appear inside one.
     func goTags(after marker: String) -> Set<String> {
         guard let start = goSrc.range(of: marker) else {
-            check(false, "🚨 anchor \(marker) missing from the Go source — every check below would be vacuous")
+            check(false, "anchor \(marker) missing from the Go source — every check below would be vacuous")
             return []
         }
         var body = String(goSrc[start.upperBound...])
@@ -820,15 +816,14 @@ do {
     let goAll = phaseTags.union(progressTags)
     let undecoded = goAll.subtracting(swiftKeys)
     check(undecoded.isEmpty,
-          "🚨 every field Go sends is decoded by Swift (missing: \(undecoded.sorted()))")
+          "every field Go sends is decoded by Swift (missing: \(undecoded.sorted()))")
 
     // And nothing Swift insists on may be absent from Go.
     let unknown = swiftKeys.subtracting(goAll)
     check(unknown.isEmpty,
-          "🚨 Swift decodes nothing Go does not send — a key Go dropped throws and freezes the screen (extra: \(unknown.sorted()))")
+          "Swift decodes nothing Go does not send — a key Go dropped throws and freezes the screen (extra: \(unknown.sorted()))")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // 29. THE SPEED TEST'S KEYS ARE NOT OBSERVED BY THE NAVIGATION HOST.
 //
 //     An unused @AppStorage is still SUBSCRIBED, so declaring one of these in
@@ -837,12 +832,11 @@ do {
 do {
     let content = source("VKTurnProxy/VKTurnProxy/ContentView.swift")
     check(!content.contains("speedTest"),
-          "🚨 no speedTest @AppStorage key is declared in the NavigationView host")
+          "no speedTest @AppStorage key is declared in the NavigationView host")
     check(content.contains("SpeedTestView(tunnel: tunnel)"),
           "and the screen is reached from MainNavigationLinks, which does not observe the tunnel")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // 30. A POLL THAT CANNOT BE READ MUST SAY SO, NOT FREEZE.
 //
 //     The decode used to be `try?` with a bare `return`: a wire mismatch left the
@@ -851,18 +845,17 @@ do {
 do {
     let runner = source("VKTurnProxy/VKTurnProxy/SpeedTestRunner.swift")
     check(!runner.contains("try? JSONDecoder().decode(SpeedTestProgress.self"),
-          "🚨 the progress decode is not silently discarded")
+          "the progress decode is not silently discarded")
     check(runner.contains("stopPolling()"),
           "and there is one place that stops the timer")
     let poll = runner.range(of: "private func poll()")
     let body = poll.map { String(runner[$0.lowerBound...].prefix(1400)) } ?? ""
     check(body.contains("catch"),
-          "🚨 a decode failure is caught")
+          "a decode failure is caught")
     check(body.contains("built from different versions"),
-          "🚨 and reported as what it is — the app and the engine disagreeing about the wire")
+          "and reported as what it is — the app and the engine disagreeing about the wire")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // 31. AUTOMATIC SERVER SELECTION IS ANNOUNCED, AND IT SHOUTS ONLY WHEN IT MOVED.
 //
 //     Ookla selects from the apparent IP. Three runs on an unchanged path,
@@ -870,7 +863,7 @@ do {
 //     screen, pressing Run twice and comparing, can silently compare two
 //     different servers.
 //
-//     🚫 It deliberately does NOT warn on every automatic run: `auto` is the
+//     It deliberately does NOT warn on every automatic run: `auto` is the
 //     default, most people will never pin anything, and painting every result
 //     orange teaches them that orange means nothing. The loud case is the one
 //     that actually cost them a comparison.
@@ -891,7 +884,7 @@ do {
     // First automatic run: a quiet note, not a warning.
     let first = SpeedTestServerChoice.of(pinnedID: "", ranOn: "31309", previous: nil)
     check(first == .automatic && first.note != nil && !first.isWarning,
-          "🚫 the first automatic run explains itself QUIETLY — orange on every run trains " +
+          "the first automatic run explains itself QUIETLY — orange on every run trains " +
           "people to ignore orange")
 
     // Automatic, same server as before: still quiet.
@@ -902,9 +895,9 @@ do {
     // Automatic, and it MOVED — the case that cost a comparison.
     let moved = SpeedTestServerChoice.of(pinnedID: "", ranOn: "69521", previous: "31309")
     check(moved == .automaticMoved(from: "31309", to: "69521"),
-          "🚨 a moved automatic selection is recognised as such")
+          "a moved automatic selection is recognised as such")
     check(moved.isWarning,
-          "🚨 and it is the ONE case that warns — two runs on different servers are not comparable")
+          "and it is the ONE case that warns — two runs on different servers are not comparable")
     check(moved.note?.contains("31309") == true && moved.note?.contains("69521") == true,
           "the warning names both servers, so the user can see what changed")
 
@@ -916,23 +909,22 @@ do {
     check(result.contains("previousServerID"),
           "the result view is given the previous run's server — without it 'moved' is unanswerable")
     check(result.contains("serverChoice.isWarning"),
-          "🚨 and it renders the two cases differently, which is the whole point of the split")
+          "and it renders the two cases differently, which is the whole point of the split")
 
-    // 🚨 The engine string names the METHODOLOGY; only the app build names the
+    // The engine string names the METHODOLOGY; only the app build names the
     // BINARY. Two builds can share every number in the engine string, so a
     // result without this cannot be traced to the code that produced it.
     check(result.contains("app build"),
-          "🚨 the result carries the app build, not only the engine version")
+          "the result carries the app build, not only the engine version")
     check(result.contains("CFBundleVersion"),
           "and it reads it from the bundle rather than duplicating a constant")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // 32. THE BASELINE IS THE LAST SUCCESSFUL *AUTOMATIC* RUN, AND A REFUSED START
 //     IS NOT A RESULT.
 //
 //     Two false readings were live:
-//       - a PINNED run set the baseline, so pin 31309 → unpin → run auto → the
+//       - a PINNED run set the baseline, so pin 31309 -> unpin -> run auto -> the
 //         screen accused automatic selection of moving when the USER had moved
 //         the pin;
 //       - a run that errored or was stopped set it too, though it produced
@@ -954,25 +946,24 @@ do {
     check(SpeedTestServerChoice.updatesBaseline(state: "done", wasAutomatic: true, ranOn: "31309"),
           "a successful automatic run becomes the baseline")
     check(!SpeedTestServerChoice.updatesBaseline(state: "done", wasAutomatic: false, ranOn: "31309"),
-          "🚨 a PINNED run does not — the user moving their own pin is not automatic selection moving")
+          "a PINNED run does not — the user moving their own pin is not automatic selection moving")
     check(!SpeedTestServerChoice.updatesBaseline(state: "error", wasAutomatic: true, ranOn: "31309"),
-          "🚨 a stopped or failed run does not — it produced nothing to compare against")
+          "a stopped or failed run does not — it produced nothing to compare against")
     check(!SpeedTestServerChoice.updatesBaseline(state: "done", wasAutomatic: true, ranOn: ""),
           "and a run that never reached a server has no id to offer")
 
     // A refused start must reach the user through `refusal`, not through a
     // fabricated result.
     check(runner.contains("refusal = startError"),
-          "🚨 a start failure is reported as a REFUSAL, which is rendered whether or not a " +
+          "a start failure is reported as a REFUSAL, which is rendered whether or not a " +
           "previous run exists")
     check(!runner.contains("p.error = startError"),
-          "🚨 and it no longer fabricates a progress object, which the result section either " +
+          "and it no longer fabricates a progress object, which the result section either " +
           "hides entirely or attributes to the PREVIOUS run")
     check(runner.contains("lastAutomaticServerID"),
           "the baseline is named for what it holds")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // 33. THE PICKER CAN REACH A SERVER THE NEARBY LIST DOES NOT CONTAIN.
 //
 //     The nearby list is built from the APPARENT IP. Measured: a user in Funchal
@@ -996,17 +987,17 @@ do {
     let measured = SpeedTestServer(id: "31551", name: "Funchal", sponsor: "MEO",
                                    country: "Portugal", host: "h:8080",
                                    distanceKm: 1186, latencyMs: 0.8)
-    // 🚨 THIS CHECK USED TO ACCEPT "0 ms" — the exact rendering that later turned
+    // THIS CHECK USED TO ACCEPT "0 ms" — the exact rendering that later turned
     // out to be the defect: a real 0.3 ms printed as 0 and became
     // indistinguishable from "not measured". An assertion loose enough to pass
     // on the broken output is not a guard. It now demands the VALUE.
     check(measured.proximity.contains("0.8 ms"),
-          "🚨 a sub-millisecond latency is shown WITH its decimal, not rounded to 0 ms")
+          "a sub-millisecond latency is shown WITH its decimal, not rounded to 0 ms")
     check(SpeedTestServer(id: "1", name: "n", sponsor: "s", country: "c", host: "h",
                           distanceKm: 10, latencyMs: 24).proximity.contains("24 ms"),
           "and an ordinary latency keeps whole milliseconds")
     check(measured.proximity.contains("est."),
-          "🚨 and the distance is labelled an ESTIMATE — Ookla computes it from where it " +
+          "and the distance is labelled an ESTIMATE — Ookla computes it from where it " +
           "believes you are, which was measured wrong by 1186 km")
 
     // A lookup by id performs no ping, so there is no latency to show.
@@ -1014,20 +1005,19 @@ do {
                                country: "Portugal", host: "h:8080",
                                distanceKm: 975, latencyMs: 0)
     check(!byID.proximity.contains("ms"),
-          "🚨 an unmeasured latency is OMITTED, never printed as 0 ms — that would read as " +
+          "an unmeasured latency is OMITTED, never printed as 0 ms — that would read as " +
           "sub-millisecond, which is exactly the value this server really has and would be " +
           "true by accident")
 
     check(runner.contains("wgSpeedtestFindServers"),
-          "🚨 the runner can ask OOKLA, not only filter the rows it holds")
+          "the runner can ask OOKLA, not only filter the rows it holds")
     check(picker.contains("runner.searchServers(query)"),
-          "🚨 and the picker offers it — otherwise a server outside the nearby list is " +
+          "and the picker offers it — otherwise a server outside the nearby list is " +
           "unreachable however it is spelled")
     check(picker.contains("NOT necessarily near you"),
           "search results are kept apart from the nearby list and say so")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // 34. THE SEARCH HAS ITS OWN STATE, AND IT IS ONE VALUE.
 //
 //     Three defects, all from splitting one thing into several:
@@ -1057,7 +1047,7 @@ do {
         query: "Funchal",
         list: SpeedTestServerList(servers: [], fetchedOn: .throughVPN))
     check(found.query == "Funchal",
-          "🚨 results carry the query they answer — the heading cannot describe another search")
+          "results carry the query they answer — the heading cannot describe another search")
     check(SpeedTestSearchState.searching(query: "Funchal").isSearching,
           "a search in flight is distinguishable from one that finished")
     check(SpeedTestSearchState.idle.query == nil,
@@ -1066,13 +1056,13 @@ do {
           "a failure names the query that failed, so 'Search again' retries THAT one")
 
     check(runner.contains("searchGeneration"),
-          "🚨 a generation counter exists — otherwise a slow search resurrects itself after Clear")
+          "a generation counter exists — otherwise a slow search resurrects itself after Clear")
     check(runner.contains("generation == self.searchGeneration"),
-          "🚨 and the completion is DROPPED unless it is the current one")
+          "and the completion is DROPPED unless it is the current one")
     let clear = runner.range(of: "func clearSearch()")
     let clearBody = clear.map { String(runner[$0.lowerBound...].prefix(220)) } ?? ""
     check(clearBody.contains("searchGeneration += 1"),
-          "🚨 clearing bumps it too — a search in flight when the user clears must not come back")
+          "clearing bumps it too — a search in flight when the user clears must not come back")
 
     // The two operations do not share their failure channel.
     // Scoped to searchServers: loadServers legitimately writes serversError, and
@@ -1082,18 +1072,17 @@ do {
     let searchBody = fn.map { String(runner[$0.lowerBound...].prefix(2000)) } ?? ""
     check(!searchBody.isEmpty, "searchServers was found — otherwise the check below is vacuous")
     check(!searchBody.contains("serversError"),
-          "🚨 the search does not write the NEARBY list's error, which would blank a good list")
+          "the search does not write the NEARBY list's error, which would blank a good list")
     check(!searchBody.contains("serversLoading"),
-          "🚨 nor its loading flag, which would hide the list behind the wrong spinner")
+          "nor its loading flag, which would hide the list behind the wrong spinner")
     // Fragment only: the source contains a string interpolation, which cannot be
     // written literally here without becoming one.
     check(picker.contains("Search for ") && picker.contains("failed:"),
           "and the search reports its own failure, naming its own query")
     check(picker.contains("runner.searchServers(query)"),
-          "🚨 'Search again' retries the SEARCH, not the nearby-list fetch")
+          "'Search again' retries the SEARCH, not the nearby-list fetch")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // 35. A LATENCY BELONGS TO THE PATH IT WAS MEASURED ON.
 //
 //     Latency is now the number the picker leads with and tells people to choose
@@ -1101,7 +1090,7 @@ do {
 //     through the tunnel kept showing its latencies after a switch to DIRECT,
 //     where they describe a route no longer in use.
 //
-//     🎯 The search reuses SpeedTestServerList rather than growing its own
+//     The search reuses SpeedTestServerList rather than growing its own
 //     staleness rule: a second copy of a rule is how two copies drift apart, and
 //     this project has paid for that more than once.
 //
@@ -1124,7 +1113,7 @@ do {
     check(onVPN.latencyNotice(now: .throughVPN) == nil,
           "on the same route the latencies stand and nothing is said")
     check(onVPN.latencyNotice(now: .directMode) != nil,
-          "🚨 after the route changes the latencies are disclaimed — they describe the old path")
+          "after the route changes the latencies are disclaimed — they describe the old path")
     check(onVPN.latencyNotice(now: .directMode)?.contains("Through VPN") == true,
           "and the notice names the route they WERE measured on")
 
@@ -1135,7 +1124,7 @@ do {
             .latencyNotice(now: .vpnOff) == nil,
           "a list with no measured latency says nothing about latency")
 
-    // 🚨 ONE GUARD FOR BOTH FETCHES. Go allows one activity at a time; this side
+    // ONE GUARD FOR BOTH FETCHES. Go allows one activity at a time; this side
     // used two separate flags and could start both, whereupon Go's `busy:`
     // refusal replaced a perfectly good nearby list with an error this side had
     // caused. The two are triggered from different places, so only a shared
@@ -1144,24 +1133,23 @@ do {
     // Sabotage run: restore `guard !serversLoading` in loadServers — the first
     // check reddens, the second stays green.
     check(runner.contains("var isFetchingServers: Bool { serversLoading || search.isSearching }"),
-          "🚨 one predicate covers the nearby fetch AND the search")
+          "one predicate covers the nearby fetch AND the search")
     let loadFn = runner.range(of: "func loadServers()")
     let loadBody = loadFn.map { String(runner[$0.lowerBound...].prefix(400)) } ?? ""
     check(loadBody.contains("guard !isFetchingServers"),
-          "🚨 and the nearby fetch takes it — otherwise it starts on top of a running search")
+          "and the nearby fetch takes it — otherwise it starts on top of a running search")
     let searchFn = runner.range(of: "func searchServers(")
     let searchGuard = searchFn.map { String(runner[$0.lowerBound...].prefix(300)) } ?? ""
     check(searchGuard.contains("!isFetchingServers"),
           "as does the search")
 
     check(runner.contains("let fetchedOn = Self.currentPath()"),
-          "🚨 the search records the path at the START — recording it at completion would " +
+          "the search records the path at the START — recording it at completion would " +
           "stamp results with the route the user had already switched to")
     check(picker.contains("list.latencyNotice(now: livePath)"),
-          "🚨 and the SEARCH results carry the notice too, not only the nearby list")
+          "and the SEARCH results carry the notice too, not only the nearby list")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // 36. DIRECT FROM THE LIVE ACTIVITY (build 326).
 //
 //     The point of the button is to step around the VPN for one site and back
@@ -1195,11 +1183,11 @@ do {
     let widget = source("VKTurnProxy/VKTurnProxyWidget/VPNLiveActivity.swift")
 
     check(attrs.contains("var direct: Bool?"),
-          "🚨 the routing state on the wire is OPTIONAL — a non-Optional Bool breaks every card " +
+          "the routing state on the wire is OPTIONAL — a non-Optional Bool breaks every card " +
           "started by an older build, and no one can refresh it")
     check(intents.contains("case setDirect(Bool)") && intents.contains("struct SetDirectIntent"),
           "the action and its intent exist")
-    // 🚨 SCOPED TO THE CASE BODY, AND IT CHECKS FOR THE ESCAPE TOO. A first
+    // SCOPED TO THE CASE BODY, AND IT CHECKS FOR THE ESCAPE TOO. A first
     // version asserted only that the string "await ...setDirectMode" appeared
     // anywhere — which `Task { await ... }` satisfies perfectly, and that is
     // exactly the defect: a Task detaches the work from perform(), the app is
@@ -1210,19 +1198,19 @@ do {
     let caseBody = caseStart.map { String(controller[$0.lowerBound...].prefix(1400)) } ?? ""
     check(!caseBody.isEmpty, "the .setDirect case was found — otherwise the checks below are vacuous")
     check(caseBody.contains("await TunnelManager.shared.setDirectMode"),
-          "🚨 the handler AWAITS the change — perform() ends and the app is suspended, so an " +
+          "the handler AWAITS the change — perform() ends and the app is suspended, so an " +
           "un-awaited flip leaves the card describing the old routing")
     check(!caseBody.contains("Task {"),
-          "🚨 and it does not hand the work to a detached Task, which outlives perform() only " +
+          "and it does not hand the work to a detached Task, which outlives perform() only " +
           "by luck — the app is suspended the moment it returns")
 
-    // 🚨 EVERY SURFACE NAMES ITSELF IN THE LOG. Both reach one function and used
+    // EVERY SURFACE NAMES ITSELF IN THE LOG. Both reach one function and used
     // to write identical lines, so a round trip verified from a log could not be
     // told apart from the Advanced switch being flipped twice — and a failure
     // that only happens from the CARD would not say so. The parameter is
     // REQUIRED rather than defaulted: a default is what a new call site forgets.
     check(tunnel.contains("from source: DirectChangeSource"),
-          "🚨 the routing change carries WHERE it was asked from")
+          "the routing change carries WHERE it was asked from")
     // Fragment only: the real line contains a string interpolation, which cannot
     // be written literally here without becoming one — and `source` is this
     // harness's own file-reading function, so it compiles into nonsense.
@@ -1233,23 +1221,23 @@ do {
     check(source("VKTurnProxy/VKTurnProxy/AdvancedView.swift").contains("from: .advancedSwitch"),
           "and so does the Advanced switch")
 
-    // 🚨 AWAITING THE WORK AND DETACHING ITS LAST STEP IS NOT AWAITING. The
+    // AWAITING THE WORK AND DETACHING ITS LAST STEP IS NOT AWAITING. The
     // routing change was awaited and the card update handed to a Task, so
     // perform() returned and the app was suspended with the publish possibly
     // never happening — the operation succeeds and the user sees no evidence.
     check(caseBody.contains("await refreshNowAndWait()"),
-          "🚨 the handler waits for the CARD too, not only the routing change")
+          "the handler waits for the CARD too, not only the routing change")
     check(controller.contains("await publishChain.wait()"),
           "and that wait reaches the chain that holds ActivityKit's own update — and, since 405, the card's end")
 
-    // 🚨 A reconnect passes through .disconnected, on which the card is ENDED —
+    // A reconnect passes through .disconnected, on which the card is ENDED —
     // unrecoverably, while the app is in the background. The DIRECT repair
     // reconnects precisely when a card is on screen showing routing, and it did
     // not hold it. The hold belongs INSIDE switchAndReconnect: a guard every
     // caller must remember is one the next caller forgets.
     check(controller.contains("func holdThroughReconnect()"),
           "the card can be held across a deliberate reconnect")
-    // 🚨 The body is taken up to the NEXT method, not as a fixed prefix. It used
+    // The body is taken up to the NEXT method, not as a fixed prefix. It used
     // to be `.prefix(900)`, and adding three lines near the top pushed the anchor
     // out of the window — a guard that goes red because something ELSE was
     // inserted is one people learn to silence.
@@ -1260,17 +1248,17 @@ do {
         return rest
     } ?? ""
     check(switchBody.contains("holdThroughReconnect()"),
-          "🚨 and switchAndReconnect holds it ITSELF, so every caller is covered — including " +
+          "and switchAndReconnect holds it ITSELF, so every caller is covered — including " +
           "the DIRECT repair, which was not")
 
     // The line that reports a possible leak is the one that most needs a source.
     let unconfirmed = tunnel.range(of: "an unconfirmed return to the tunnel may be a LEAK")
     let leakLine = unconfirmed.map { String(tunnel[$0.lowerBound...].prefix(400)) } ?? ""
     check(leakLine.contains("[asked from "),
-          "🚨 the LEAK warning names where the change was asked from — the Live Activity path " +
+          "the LEAK warning names where the change was asked from — the Live Activity path " +
           "is both the likeliest and the one running on borrowed time")
 
-    // 🚨 THE EXTENSION'S CONFIRMATION BEATS THE PROFILE. refreshDirectMode
+    // THE EXTENSION'S CONFIRMATION BEATS THE PROFILE. refreshDirectMode
     // derives the state from the SAVED profile, which holds what was REQUESTED —
     // so after a confirmed mismatch the card's button offered to undo a change
     // that demonstrably had not happened, when what the user needs is to retry
@@ -1280,9 +1268,9 @@ do {
     let mismatchBody = mismatch.map { String(tunnel[$0.lowerBound...].prefix(1400)) } ?? ""
     check(!mismatchBody.isEmpty, "the mismatch branch was found — otherwise the check below is vacuous")
     check(mismatchBody.contains("adoptDirectMode(actual)"),
-          "🚨 a confirmed mismatch adopts what the EXTENSION reports, not what the profile asked for")
+          "a confirmed mismatch adopts what the EXTENSION reports, not what the profile asked for")
 
-    // 🚨 ONE WRITER, AND IT PUSHES. `directMode` is @Published, so the SwiftUI
+    // ONE WRITER, AND IT PUSHES. `directMode` is @Published, so the SwiftUI
     // switch follows any assignment for free while the Live Activity — another
     // process — only learns through an explicit push. A correction written
     // straight into the property therefore fixed the switch and left the CARD
@@ -1294,26 +1282,26 @@ do {
         $0.contains("directMode = ") && !$0.contains("var directMode")
     }.count
     check(writes == 1,
-          "🚨 `directMode` is assigned in exactly ONE place, found \(writes) — every write must " +
+          "`directMode` is assigned in exactly ONE place, found \(writes) — every write must " +
           "go through adoptDirectMode or a surface is left behind")
     let adopt = tunnel.range(of: "private func adoptDirectMode(")
     let adoptBody = adopt.map { String(tunnel[$0.lowerBound...].prefix(400)) } ?? ""
     check(adoptBody.contains("refreshNow()"),
-          "🚨 and that one place pushes the card, so the correction reaches BOTH surfaces " +
+          "and that one place pushes the card, so the correction reaches BOTH surfaces " +
           "however the change was started")
 
-    // 🚨 PUBLISHES ARE CHAINED. Overwriting the handle let two race, so an older
+    // PUBLISHES ARE CHAINED. Overwriting the handle let two race, so an older
     // state could land last — and awaiting the newest handle returned while the
     // older Task was still pending, which made the wait prove nothing.
     check(source("VKTurnProxy/VKTurnProxy/PublishChain.swift").contains("await previous?.value")
           && controller.contains("publishChain.append {"),
-          "🚨 each publish waits for the one before it, so ActivityKit gets them in order — the chain lives in PublishChain and the controller appends to it")
+          "each publish waits for the one before it, so ActivityKit gets them in order — the chain lives in PublishChain and the controller appends to it")
 
     // A log that names the wrong cause is worse than one that names none.
     check(tunnel.contains("enum ReconnectReason"),
           "a reconnect declares why it is happening")
-    check(!tunnel.contains("live-activity: switch →"),
-          "🚨 and no longer claims the Live Activity did it — the routing repair reconnects " +
+    check(!tunnel.contains("live-activity: switch ->"),
+          "and no longer claims the Live Activity did it — the routing repair reconnects " +
           "from the Advanced switch too, with no card involved")
     check(controller.contains("state.direct = TunnelManager.shared.directMode"),
           "the app reads it and puts it on the wire — the widget is another process and " +
@@ -1325,7 +1313,7 @@ do {
     let refresh = tunnel.range(of: "func refreshDirectMode()")
     let refreshBody = refresh.map { String(tunnel[$0.lowerBound...].prefix(400)) } ?? ""
     check(refreshBody.contains("adoptDirectMode("),
-          "🚨 a routing change goes through the single writer, which is what pushes the card — " +
+          "a routing change goes through the single writer, which is what pushes the card — " +
           "the tunnel's status does not move on a DIRECT flip, so nothing else would")
 
     // Rule (b) of the widget's own header: three buttons, and the region clips
@@ -1335,17 +1323,16 @@ do {
     check(!controlsBody.isEmpty, "the control row was found — otherwise the count below is vacuous")
     let buttons = controlsBody.components(separatedBy: "Button(intent:").count - 1
     check(buttons == 3,
-          "🚨 exactly THREE buttons in the row, found \(buttons) — the island's expanded .bottom " +
+          "exactly THREE buttons in the row, found \(buttons) — the island's expanded .bottom " +
           "region silently CLIPS anything after the third, so a fourth is invisible rather than broken")
     check(widget.contains("context.state.direct ?? false"),
-          "🚨 and the widget reads the Optional with a TUNNELLED default — never claiming the " +
+          "and the widget reads the Optional with a TUNNELLED default — never claiming the " +
           "kill switch is off when the card predates the field")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // 37. THE SPEED TEST WRITES ITS RUN TO THE LOG.
 //
-//     🎯 These lines exist to REPLACE A SCREENSHOT, which is the bar they have
+//     These lines exist to REPLACE A SCREENSHOT, which is the bar they have
 //     to clear: everything the result screen shows, plus the two things it
 //     cannot — the app build and the engine's methodology revisions. A number
 //     without those cannot be compared with a number from another week, which is
@@ -1366,25 +1353,25 @@ do {
     for want in ["threads=32", "direction=both", "duration=15s", "31551", "build=331"] {
         check(started.contains(want), "the START line carries \(want)")
     }
-    // 🚨 The engine's `mode` arrives only WITH THE RESULT, so for a run that
+    // The engine's `mode` arrives only WITH THE RESULT, so for a run that
     // hangs or never reports this is the only record of which methodology was
     // asked for — a fixed window or an early stop, which are not comparable.
     check(started.contains("research=true"),
-          "🚨 START records the REQUESTED research mode, which no later line can supply")
+          "START records the REQUESTED research mode, which no later line can supply")
 
-    // 🚨 Remote text in a one-line, quote-delimited format. A newline in a
+    // Remote text in a one-line, quote-delimited format. A newline in a
     // sponsor name splits a record; a quote closes a field early. Both produce a
     // log that PARSES and says something that never happened.
     let nasty = "MEO \"pwn\"\nspeedtest: DONE server=0 ping=0ms\u{0007}  x"
     let cleaned = SpeedTestLog.clean(nasty)
     check(!cleaned.contains("\n") && !cleaned.contains("\u{0007}"),
-          "🚨 newlines and control characters are stripped — one of them forges a whole line")
+          "newlines and control characters are stripped — one of them forges a whole line")
     check(!cleaned.contains("\""),
-          "🚨 and quotes cannot close a field early")
+          "and quotes cannot close a field early")
     check(SpeedTestLog.clean(String(repeating: "x", count: 400)).count <= 120,
           "an unbounded remote string cannot flood the line")
 
-    // 🚨 A STRUCTURAL GUARD, NOT A LIST OF FIELDS. Checking the fields I happen
+    // A STRUCTURAL GUARD, NOT A LIST OF FIELDS. Checking the fields I happen
     // to remember is how the ERROR line kept its raw interpolation through three
     // reviews of this file: every other one was converted and that one, on the
     // path nobody exercises when things work, was not. This finds ANY value
@@ -1412,7 +1399,7 @@ do {
         raw.append(expr)
     }
     check(raw.isEmpty,
-          "🚨 every interpolated value in a log line goes through clean() — these do not: \(raw)")
+          "every interpolated value in a log line goes through clean() — these do not: \(raw)")
 
     var progress = SpeedTestProgress()
     progress.serverID = "31551"
@@ -1433,7 +1420,7 @@ do {
                                     path: SpeedTestPathTrace(.vpnOff))
     let all = lines.joined(separator: "\n")
 
-    // 🚨 The rate covers the WINDOW; `bytes` covers the whole phase. In research
+    // The rate covers the WINDOW; `bytes` covers the whole phase. In research
     // mode they differ, and a reader checking bytes/window against raw on a
     // CORRECT line would conclude the tool is lying. Log what the rate came from.
     var research = SpeedTestPhase()
@@ -1443,11 +1430,11 @@ do {
         var p = SpeedTestProgress(); p.download = research; return p
     }(), path: SpeedTestPathTrace(.vpnOff)).joined(separator: "\n")
     check(researchLine.contains("window-bytes=30.0MB"),
-          "🚨 the line reports the bytes the RATE was computed from")
+          "the line reports the bytes the RATE was computed from")
     check(researchLine.contains("phase-bytes=40.0MB"),
           "and the phase total beside it, so neither number has to be guessed")
 
-    // 🚨 EVERY FIGURE ON THE LINE SHARES ONE SCOPE — the window — with
+    // EVERY FIGURE ON THE LINE SHARES ONE SCOPE — the window — with
     // phase-bytes the single marked exception. The confirmed ratio must be
     // derivable from the two byte figures printed next to it, or a correct line
     // fails the arithmetic it invites.
@@ -1460,22 +1447,22 @@ do {
         var p = SpeedTestProgress(); p.upload = scoped; return p
     }(), path: SpeedTestPathTrace(.vpnOff)).joined(separator: "\n")
     check(scopedLine.contains("confirmed=99.2%") && scopedLine.contains("backlog=5.0MB"),
-          "🚨 confirmed and backlog are the WINDOW's, so 600/(600+5) is what the line's own " +
+          "confirmed and backlog are the WINDOW's, so 600/(600+5) is what the line's own " +
           "byte figures give — a phase-scoped ratio would read 97.6% beside them")
 
     check(all.contains("312.8") && all.contains("296.2"),
-          "🚨 BOTH figures are logged — they answer different questions and disagreeing is normal")
+          "BOTH figures are logged — they answer different questions and disagreeing is normal")
     check(all.contains("conns=32/31"),
-          "🚨 and the connection count, which is what says whether the thread count meant flows")
+          "and the connection count, which is what says whether the thread count meant flows")
     check(all.contains("only 87%"),
-          "🚨 WARNINGS are logged — a log kept to replace a screenshot that dropped them would " +
+          "WARNINGS are logged — a log kept to replace a screenshot that dropped them would " +
           "be strictly worse than the screenshot")
     check(all.contains("window=12.3s") && all.contains("actual=12.3s"),
           "both durations, so a reader can tell which window the rate covers")
     check(all.contains("EWMA5") || SpeedTestProgress().estimator.isEmpty,
           "the estimator is logged when the engine reports one")
     check(all.contains("vkturn-method.5"),
-          "🚨 the methodology revisions travel with the number — without them two runs weeks " +
+          "the methodology revisions travel with the number — without them two runs weeks " +
           "apart cannot be compared at all")
 
     // A run whose route changed must not be logged as belonging to one of them.
@@ -1483,7 +1470,7 @@ do {
     moved.record(.directMode)
     let movedLines = SpeedTestLog.result(run, progress: progress, path: moved).joined(separator: "\n")
     check(movedLines.contains("CHANGED"),
-          "🚨 a run whose route moved is logged as belonging to NEITHER path — printing one " +
+          "a run whose route moved is logged as belonging to NEITHER path — printing one " +
           "would invent an attribution the screen itself refuses to make")
 
     // An empty result produces nothing rather than a line of zeros.
@@ -1491,21 +1478,21 @@ do {
                               path: SpeedTestPathTrace(.vpnOff)).isEmpty,
           "a run that produced no phase logs nothing, not a row of zeros")
 
-    // 🚨 A log kept so runs can be compared, which drops the line saying two of
+    // A log kept so runs can be compared, which drops the line saying two of
     // them CANNOT be, invites exactly the comparison it should prevent.
     let movedChoice = SpeedTestServerChoice.automaticMoved(from: "31309", to: "60452")
     let withWarning = SpeedTestLog.result(run, progress: progress,
                                           path: SpeedTestPathTrace(.vpnOff),
                                           serverChoice: movedChoice).joined(separator: "\n")
     check(withWarning.contains("31309") && withWarning.contains("60452"),
-          "🚨 a moved automatic selection is logged, naming both servers")
+          "a moved automatic selection is logged, naming both servers")
 
     check(runner.contains("speedtest: ERROR"),
-          "🚨 a decode failure is LOGGED — it is the one failure where no result line ever runs, " +
+          "a decode failure is LOGGED — it is the one failure where no result line ever runs, " +
           "so without it the log ends at START and never says why")
 
     check(runner.contains("SpeedTestLog.start("),
-          "🚨 the parameters are logged at START — a run that is stopped or fails still has to " +
+          "the parameters are logged at START — a run that is stopped or fails still has to " +
           "leave them behind, and those are the runs someone returns to the log for")
     check(runner.contains("SpeedTestLog.result("),
           "and the result is logged when the run reaches a terminal state")
@@ -1514,7 +1501,7 @@ do {
 
 print("SharedLogger — one bad byte must not cost the whole log")
 
-// 38. 🚨 THE READER MUST DEGRADE ONE CHARACTER AT A TIME.
+// 38. THE READER MUST DEGRADE ONE CHARACTER AT A TIME.
 //     On 2026-08-20 the Logs screen reported "(log is empty — waiting for new
 //     activity)" over an 829 072-byte file — across app restarts and
 //     disconnect/reconnect, for the length of a whole VPN sweep — because the
@@ -1540,9 +1527,9 @@ do {
 
     let dirty = SharedLogger.decode(archive: Data(), current: corrupt)
     check(dirty.text.contains("[App] line 0\n"),
-          "🚨 the text BEFORE the invalid byte survives")
+          "the text BEFORE the invalid byte survives")
     check(dirty.text.contains("[App] line 19999\n"),
-          "🚨 and the text AFTER it — the whole file, not a prefix")
+          "and the text AFTER it — the whole file, not a prefix")
     check(dirty.repairedSequences == 1,
           "the invalid sequence is COUNTED, so the screen can say a writer clobbered a line")
     check(dirty.bytesOnDisk == corrupt.count,
@@ -1550,7 +1537,7 @@ do {
 
     let clean = SharedLogger.decode(archive: Data(), current: good)
     check(clean.repairedSequences == 0,
-          "🚨 a clean file reports ZERO repairs — a counter that always fires says nothing")
+          "a clean file reports ZERO repairs — a counter that always fires says nothing")
     check(clean.text.hasPrefix("[2026-08-20") && clean.text.hasSuffix("line 19999\n"),
           "and decodes unchanged end to end")
 
@@ -1561,12 +1548,12 @@ do {
 
     let logger = codeWithoutComments("VKTurnProxy/VKTurnProxy/SharedLogger.swift")
     check(!logger.contains("String(contentsOf"),
-          "🚨 no strict String(contentsOf:) survives in SharedLogger — that one call traded "
+          "no strict String(contentsOf:) survives in SharedLogger — that one call traded "
           + "829 KB of log for an empty screen")
     check(logger.contains("O_APPEND"),
-          "🚨 appendData opens the file with O_APPEND")
+          "appendData opens the file with O_APPEND")
     check(!logger.contains("seekToEndOfFile"),
-          "🚨 and does NOT seek-then-write: the extension appends to this same file, so a stale "
+          "and does NOT seek-then-write: the extension appends to this same file, so a stale "
           + "offset OVERWRITES the line it just wrote — losing it silently, and leaving an "
           + "invalid sequence whenever the clobber lands inside a multi-byte character")
 
@@ -1574,31 +1561,31 @@ do {
     check(logs.contains("readSnapshot()"),
           "the Logs screen reads the snapshot, so it can tell 'nothing written' from 'nothing read'")
     check(logs.contains("repairedSequences > 0"),
-          "🚨 and RENDERS the repair count — a lone U+FFFD in the text reads as a font problem")
+          "and RENDERS the repair count — a lone U+FFFD in the text reads as a font problem")
     check(logs.contains("status.currentBytes > 0"),
-          "🚨 the empty-log headline is conditioned on the byte count: it may not call the log "
+          "the empty-log headline is conditioned on the byte count: it may not call the log "
           + "EMPTY over a file that holds bytes, which is the sentence that hid this for a sweep")
 
-    // 🚨 ITEM 4 OF THE REVIEW: the repair count must come from the BYTES.
+    // ITEM 4 OF THE REVIEW: the repair count must come from the BYTES.
     // Counting U+FFFD in the decoded text cannot tell a sequence we repaired
     // from one that belongs there — and since build 336 the Go side writes
     // U+FFFD deliberately, as its marker for remote text it had to repair. A
     // healthy log now CONTAINS that scalar.
     let legitimate = Data("[Go] vk: name=\u{FFFD}\u{FFFD} (repaired upstream)\n".utf8)
     check(SharedLogger.decode(archive: Data(), current: legitimate).repairedSequences == 0,
-          "🚨 a literal U+FFFD in a VALID file counts as ZERO repairs — otherwise the banner "
+          "a literal U+FFFD in a VALID file counts as ZERO repairs — otherwise the banner "
           + "accuses a writer of overwriting nothing, on a file nobody damaged")
     check(SharedLogger.invalidSequences(in: legitimate) == 0,
           "and the byte-level counter agrees, which is where the count now comes from")
     check(SharedLogger.invalidSequences(in: Data([0x41, 0xFF, 0x42, 0xC3])) == 2,
-          "🚨 two separate invalid sequences are counted as two — a boolean 'is it dirty' "
+          "two separate invalid sequences are counted as two — a boolean 'is it dirty' "
           + "cannot tell one clobbered line from a file full of them")
 
-    // 🚨 ITEM 5: the banner may not name a cause. It said "a writer overwrote
+    // ITEM 5: the banner may not name a cause. It said "a writer overwrote
     // part of a line" — my hypothesis, refuted by the export for this very
     // incident, which was a byte-indexed truncation instead.
     check(!logs.contains("a writer overwrote part of a line"),
-          "🚨 the banner no longer asserts an overwrite — 2f18b1a established a different "
+          "the banner no longer asserts an overwrite — 2f18b1a established a different "
           + "cause, and a banner that names one sends the next reader to the wrong file")
     check(logs.contains("names the writer"),
           "it points at the evidence (the raw export and the text around each U+FFFD) instead")
@@ -1606,7 +1593,7 @@ do {
 
 print("SpeedTestLog — confirmed is upload-only, and a cancelled tail is not refusal")
 
-// 39. 🚨 REVIEW ITEMS 1 AND 2, on the side that renders them.
+// 39. REVIEW ITEMS 1 AND 2, on the side that renders them.
 do {
     var down = SpeedTestPhase()
     down.rawMbps = 400; down.windowSec = 15; down.actualSec = 15
@@ -1619,7 +1606,7 @@ do {
                                        progress: { var p = SpeedTestProgress(); p.download = down; return p }(),
                                        path: SpeedTestPathTrace(.vpnOff)).joined(separator: "\n")
     check(!downLine.contains("confirmed="),
-          "🚨 a DOWNLOAD line carries no confirmed= — the field is upload-only and 100.0% by "
+          "a DOWNLOAD line carries no confirmed= — the field is upload-only and 100.0% by "
           + "construction reads as a verdict about the server")
     check(!downLine.contains("backlog="),
           "and no backlog= either")
@@ -1640,7 +1627,7 @@ do {
           "an UPLOAD still reports the ratio — it is a fact, and 0% against a large backlog is "
           + "what identified the 307 endpoint")
     check(upLine.contains("held in flight by 32 workers at the cutoff"),
-          "🚨 and the backlog QUALIFIES ITSELF: 29.5MB is under the 32.0MB ceiling of one "
+          "and the backlog QUALIFIES ITSELF: 29.5MB is under the 32.0MB ceiling of one "
           + "in-flight chunk per worker, so it is a normal end of phase, not refusal")
 
     // Beyond the tail, the qualifier must NOT appear — otherwise it would
@@ -1654,10 +1641,10 @@ do {
                                          progress: { var p = SpeedTestProgress(); p.upload = broken; return p }(),
                                          path: SpeedTestPathTrace(.vpnOff)).joined(separator: "\n")
     check(!brokenLine.contains("held in flight by"),
-          "🚨 a backlog the tail CANNOT explain is not qualified away — 45.8MB against 8 workers "
+          "a backlog the tail CANNOT explain is not qualified away — 45.8MB against 8 workers "
           + "is the Frankfurt 307 shape, and that is the case the field was added for")
 
-    // 🚨 ZERO IS A REAL ANSWER, AND IT IS THE ONE THIS FIELD EXISTS FOR. The
+    // ZERO IS A REAL ANSWER, AND IT IS THE ONE THIS FIELD EXISTS FOR. The
     // Frankfurt 307 endpoint confirms NOTHING, so its ratio is exactly 0.000 —
     // and while presence was inferred from `> 0`, that case printed on no line
     // at all. The value cannot double as the presence test.
@@ -1672,15 +1659,15 @@ do {
                                         progress: { var p = SpeedTestProgress(); p.upload = dead; return p }(),
                                         path: SpeedTestPathTrace(.vpnOff)).joined(separator: "\n")
     check(deadLine.contains("confirmed=0.0%"),
-          "🚨 a measured ZERO is PRINTED — an endpoint that accepts nothing is the whole reason "
+          "a measured ZERO is PRINTED — an endpoint that accepts nothing is the whole reason "
           + "this field exists, and gating on the value made exactly that case invisible")
 
     // And the screen must carry the explanation the log carries, because the
     // person looking at 93.9% on a phone is the one who needs it.
     let view = codeWithoutComments("VKTurnProxy/VKTurnProxy/SpeedTestResultView.swift")
     check(view.contains("phase.confirmedKnown"),
-          "🚨 the result view tests confirmedKnown, not the value — same reason as the log line")
-    // 🚨 THE CLEANUP IS NAMED, NOT ABSORBED. Research mode promised a fixed 30s
+          "the result view tests confirmedKnown, not the value — same reason as the log line")
+    // THE CLEANUP IS NAMED, NOT ABSORBED. Research mode promised a fixed 30s
     // window and delivered 33.6-35.0s, because the window ran until the engine
     // returned and the engine returns only after its blocked workers unwind.
     var slow = SpeedTestPhase()
@@ -1697,10 +1684,10 @@ do {
                                         progress: { var p = SpeedTestProgress(); p.upload = slow; return p }(),
                                         path: SpeedTestPathTrace(.vpnOff)).joined(separator: "\n")
     check(slowLine.contains("guard=0.5s"),
-          "🚨 the guard is printed separately — it is time WE asked the engine to keep pushing "
+          "the guard is printed separately — it is time WE asked the engine to keep pushing "
           + "after the window, and folded into cleanup it reads as the engine being slow")
     check(slowLine.contains("window=30.0s") && slowLine.contains("cleanup=4.5s"),
-          "🚨 the log separates the WINDOW from the tail spent stopping — folded together they "
+          "the log separates the WINDOW from the tail spent stopping — folded together they "
           + "made a fixed-window experiment produce arms of 30.0s and 35.0s")
     check(slowLine.contains("actual=40.0s"),
           "and the phase's whole length is still there, so warm-up + window + cleanup can be "
@@ -1708,10 +1695,10 @@ do {
 
     let onScreen = SpeedTestResultView.timing(slow, requested: 30)
     check(onScreen.contains("to stop"),
-          "🚨 and the SCREEN names it too — a 35s arm that reads as 30s is how two different "
+          "and the SCREEN names it too — a 35s arm that reads as 30s is how two different "
           + "experiments get compared as one")
     check(onScreen.contains("0.5s guard"),
-          "🚨 and the guard as well: warm-up + window + guard + cleanup must account for the "
+          "and the guard as well: warm-up + window + guard + cleanup must account for the "
           + "phase ON SCREEN too, or the durations a reader adds up come out short")
     // The parts named on screen must sum to the phase — checked by construction
     // rather than by reading the sentence.
@@ -1719,23 +1706,23 @@ do {
           "the four parts account for the whole phase")
 
     check(view.contains("backlogTailBytes") && view.contains("still in flight when the window closed"),
-          "🚨 and it EXPLAINS a shortfall the in-flight chunks account for, instead of showing a "
+          "and it EXPLAINS a shortfall the in-flight chunks account for, instead of showing a "
           + "bare 93.9% whose reason lives only in a log and a memory file")
     check(!view.contains("never confirmed") && !view.contains("cancelled"),
-          "🚨 and it does NOT claim those bytes were cancelled or never confirmed — the counter "
+          "and it does NOT claim those bytes were cancelled or never confirmed — the counter "
           + "is read at the CUTOFF, so their final fate is something this side never observes")
 }
 
 
 print("The path trace — a route change counts when it lands in the MEASUREMENT window")
 
-// 40. 🚨 `PATH CHANGED` MUST MEAN "DURING THE INTERVAL WHOSE BYTES MADE THIS
+// 40. `PATH CHANGED` MUST MEAN "DURING THE INTERVAL WHOSE BYTES MADE THIS
 //     RATE". It used to mean "at any point between the Run tap and the terminal
 //     poll being processed", which is wider at BOTH ends — so flipping the VPN
 //     after the window closed, while the engine was still unwinding, condemned a
 //     finished result.
 //
-//     🚫 And "just skip the terminal poll" is not the same fix: it leaves the gap
+//     And "just skip the terminal poll" is not the same fix: it leaves the gap
 //     between the last running poll and the window's real close unobserved,
 //     missing a change in the direction that HIDES a defect.
 do {
@@ -1753,7 +1740,7 @@ do {
         obs(0, .throughVPN), obs(2, .directMode),
     ])
     check(before.isAttributable && before.label == SpeedTestPath.directMode.rawValue,
-          "🚨 a change BEFORE the window does not spoil the result — it decides which single "
+          "a change BEFORE the window does not spoil the result — it decides which single "
           + "path the measured bytes belong to (got \(before.label))")
 
     // INSIDE: this is the case the label exists for.
@@ -1761,7 +1748,7 @@ do {
         obs(0, .throughVPN), obs(20, .directMode),
     ])
     check(!inside.isAttributable && inside.label.contains("PATH CHANGED"),
-          "🚨 a change INSIDE the window flags the result")
+          "a change INSIDE the window flags the result")
 
     // AFTER the close, before the terminal poll: the engine is unwinding, the
     // measurement is over. This is the false positive that started this.
@@ -1769,16 +1756,16 @@ do {
         obs(0, .throughVPN), obs(37, .directMode),
     ])
     check(after.isAttributable && after.label == SpeedTestPath.throughVPN.rawValue,
-          "🚨 a change AFTER the window closed does NOT condemn a finished result (got "
+          "a change AFTER the window closed does NOT condemn a finished result (got "
           + "\(after.label))")
 
-    // VPN → DIRECT → VPN inside the window is two changes, not zero: the run
+    // VPN -> DIRECT -> VPN inside the window is two changes, not zero: the run
     // spanned both, whatever it ended on.
     let thereAndBack = SpeedTestPathTrace.over(window, observations: [
         obs(0, .throughVPN), obs(10, .directMode), obs(20, .throughVPN),
     ])
     check(!thereAndBack.isAttributable,
-          "🚨 VPN → DIRECT → VPN inside the window is a CHANGE — ending where it began is not "
+          "VPN -> DIRECT -> VPN inside the window is a CHANGE — ending where it began is not "
           + "the same as never having moved")
 
     // A window with no change at all still knows its path: the state in force
@@ -1795,7 +1782,7 @@ do {
         obs(0, .throughVPN), obs(40, .directMode),   // in the GAP between the phases
     ], fallback: SpeedTestPathTrace(.throughVPN))
     check(!spanning.isAttributable,
-          "🚨 a change in the GAP between the two phases still counts — the phases were then "
+          "a change in the GAP between the two phases still counts — the phases were then "
           + "measured on different routes and one label cannot describe both")
 
     let outside = SpeedTestPathTrace.overMeasurement(prog, observations: [
@@ -1811,7 +1798,7 @@ do {
     check(wide.label == SpeedTestPath.directMode.rawValue,
           "with no window reported the wide trace is kept — the fallback is the CAUTIOUS one")
 
-    // 🚨 P2: PER PHASE, NOT OVER THEIR UNION. The union also covers the gap
+    // P2: PER PHASE, NOT OVER THEIR UNION. The union also covers the gap
     // between the phases, where nothing is measured — so a DIRECT round trip
     // that begins AND ends inside that gap flagged a run whose two phases were
     // both measured on VPN and neither number touched.
@@ -1824,7 +1811,7 @@ do {
     ], fallback: SpeedTestPathTrace(.throughVPN))
     check(roundTripInGap.isAttributable
           && roundTripInGap.label == SpeedTestPath.throughVPN.rawValue,
-          "🚨 a DIRECT round trip entirely inside the GAP between phases does NOT flag the run — "
+          "a DIRECT round trip entirely inside the GAP between phases does NOT flag the run — "
           + "both phases were measured on VPN and neither number was touched (got "
           + "\(roundTripInGap.label))")
 
@@ -1832,7 +1819,7 @@ do {
         obs(0, .throughVPN), obs(40, .directMode),
     ], fallback: SpeedTestPathTrace(.throughVPN))
     check(!persistsAcrossGap.isAttributable,
-          "🚨 but a change that PERSISTS across the gap does — the two phases were then measured "
+          "but a change that PERSISTS across the gap does — the two phases were then measured "
           + "on two routes, and one label cannot describe both")
 
     let insideAPhase = SpeedTestPathTrace.overMeasurement(twoPhase, observations: [
@@ -1842,46 +1829,46 @@ do {
           "and a round trip INSIDE a phase's own window still flags it — that phase's bytes did "
           + "leave by two routes")
 
-    // 🚨 P2: the label describes the interval it is now computed over.
+    // P2: the label describes the interval it is now computed over.
     check(insideAPhase.label.contains("DURING THE MEASUREMENT")
           && !insideAPhase.label.contains("DURING THE RUN"),
-          "🚨 the label says DURING THE MEASUREMENT — it stopped meaning 'the run' one build ago "
+          "the label says DURING THE MEASUREMENT — it stopped meaning 'the run' one build ago "
           + "and a sentence that lags its own rule is how the next reader is misled")
 
     let runner = codeWithoutComments("VKTurnProxy/VKTurnProxy/SpeedTestRunner.swift")
 
-    // 🚨 P1: a poll timestamp is the instant of DETECTION. A change in the last
+    // P1: a poll timestamp is the instant of DETECTION. A change in the last
     // 500ms of a window would be stamped after the close and dropped — a MISS,
     // which hides a defect instead of inventing one.
     check(runner.contains("Publishers.CombineLatest(tunnel.$status, tunnel.$directMode)"),
-          "🚨 the route is SUBSCRIBED to, so a change is stamped when it is published rather "
+          "the route is SUBSCRIBED to, so a change is stamped when it is published rather "
           + "than when a timer next looks")
     check(runner.contains("notePath(now, at: lastPathSampleAt)"),
-          "🚨 and a change the POLL discovers is stamped at the PREVIOUS look — the earliest "
+          "and a change the POLL discovers is stamped at the PREVIOUS look — the earliest "
           + "instant it could have happened, because guessing early flags a run and guessing "
           + "late hides one")
     check(runner.contains("stopWatchingThePath()") && runner.contains("pathWatch.removeAll()"),
           "the subscription is released when the run ends")
 
-    // 🚨 THE STAMP MUST BE TAKEN UPSTREAM OF THE SCHEDULER HOP. `receive(on:)`
+    // THE STAMP MUST BE TAKEN UPSTREAM OF THE SCHEDULER HOP. `receive(on:)`
     // defers the sink to a later turn of the run loop, so a Date() inside it
     // measures how busy the main queue was — worst exactly when a route flips.
     if let stamp = runner.range(of: "SpeedTestPathObservation(at: Date(), path: $0)"),
        let hop = runner.range(of: ".receive(on: DispatchQueue.main)") {
         check(stamp.lowerBound < hop.lowerBound,
-              "🚨 the observation is stamped BEFORE receive(on:) — stamped after, the timestamp "
+              "the observation is stamped BEFORE receive(on:) — stamped after, the timestamp "
               + "carries the scheduler's delay instead of the event's instant")
     } else {
         check(false, "the stamping map or the hop is gone — this scan no longer tests anything")
     }
 
-    // 🚨 AND THE WATCHER MAY NOT OUTLIVE A START THAT NEVER HAPPENED.
+    // AND THE WATCHER MAY NOT OUTLIVE A START THAT NEVER HAPPENED.
     //
     // Stated as "it does not appear BEFORE the engine is asked", which is the
     // invariant itself — an earlier version compared the index of a two-line
     // anchor, and moving the call simply made that anchor vanish, so the
     // sabotage reddened the "I cannot find it" branch instead of the claim.
-    // ⚖️ TWO CHECKS, because the negative one alone is blind: "not installed too
+    // TWO CHECKS, because the negative one alone is blind: "not installed too
     // early" is satisfied just as well by not installing it AT ALL, and the
     // whole mechanism would then be silently gone.
     let watchCalls = runner.components(separatedBy: "watchThePath()").count - 1
@@ -1901,28 +1888,27 @@ do {
         check(false, "start() or the engine call could not be found — the scan is inert")
     }
 
-    // 🚨 THIS ONE IS DELIBERATELY ABOUT THE PROSE, because the prose is the
+    // THIS ONE IS DELIBERATELY ABOUT THE PROSE, because the prose is the
     // artefact: a comment describing the model that was replaced is what the
     // next reader will believe.
     let runnerWithComments = source("VKTurnProxy/VKTurnProxy/SpeedTestRunner.swift")
     check(!runnerWithComments.contains("the interval spans from the first"),
-          "🚨 no comment still describes the single-interval model — each phase's own window is "
+          "no comment still describes the single-interval model — each phase's own window is "
           + "scored now, and a stale comment outlives the code it explains")
     check(runner.contains("SpeedTestPathTrace.overMeasurement("),
-          "🚨 and the runner NARROWS the trace on the terminal poll — the rule is worth nothing "
+          "and the runner NARROWS the trace on the terminal poll — the rule is worth nothing "
           + "if the result still carries the run-wide one")
     check(runner.contains("SpeedTestPathObservation(at: Date()"),
           "route changes are recorded WITH their instant, which is what makes the interval "
           + "comparison possible at all")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// 41. 🚨 "permission denied" NAMES NOTHING. It is NetworkExtension's own
+// 41. "permission denied" NAMES NOTHING. It is NetworkExtension's own
 //     `configurationPermissionDenied` text, and it is the entire message a user
 //     got when the IPA was signed without the packet-tunnel entitlement — while
 //     the cause sits in a code signature we already parse (issue #75).
 //
-//     🚨 The other half is the FALSE ACCUSATION: an entitled build that is
+//     The other half is the FALSE ACCUSATION: an entitled build that is
 //     refused for some other reason (a leftover VPN profile from a different
 //     signing identity, MDM/supervision, a prompt answered "Don't Allow") must
 //     NOT be told to re-sign. So the entitled branch is checked as strictly as
@@ -1942,63 +1928,63 @@ do {
     ])
 
     check(!unentitled.hasPacketTunnelProvider && entitled.hasPacketTunnelProvider,
-          "🚨 the packet-tunnel entitlement is read off the signature")
+          "the packet-tunnel entitlement is read off the signature")
     check(!otherMode.hasPacketTunnelProvider,
-          "🚨 a DIFFERENT NetworkExtension mode does not count as a packet tunnel — the mode "
+          "a DIFFERENT NetworkExtension mode does not count as a packet tunnel — the mode "
           + "string is matched exactly, not merely present")
 
     let bad = unentitled.vpnPermissionDiagnosis()
     check(bad.contains("packet-tunnel-provider") && bad.contains("CANNOT create a VPN configuration"),
-          "🚨 the unentitled diagnosis names the missing entitlement, not just the symptom")
+          "the unentitled diagnosis names the missing entitlement, not just the symptom")
     check(bad.contains("TestFlight") && bad.contains("DELETE THIS APP FIRST"),
-          "🚨 …and it says what to DO, including the install trap that would otherwise read as "
+          "…and it says what to DO, including the install trap that would otherwise read as "
           + "\"An error occurred while installing\"")
     check(bad.contains("4FN8R4RQZT"),
-          "🚨 …and it names the signer, so the report identifies the build without a Mac")
+          "…and it names the signer, so the report identifies the build without a Mac")
 
     let good = entitled.vpnPermissionDiagnosis()
     check(good.contains("did NOT come from how the IPA was signed"),
-          "🚨 an ENTITLED build is not accused of a signing problem — the refusal came from "
+          "an ENTITLED build is not accused of a signing problem — the refusal came from "
           + "elsewhere and re-signing would not help")
     check(good.contains("VPN & Device Management") && good.contains("supervised"),
-          "🚨 …and it names the causes that DO produce this on an entitled build")
-    // 🚨 Written after my own first draft lowercased the whole signer line. A
+          "…and it names the causes that DO produce this on an entitled build")
+    // Written after my own first draft lowercased the whole signer line. A
     // team identifier is case-significant and is what a reader compares against
     // a provisioning profile, so "cdmq33vfqc" names nothing.
     check(good.contains("CDMQ33VFQC"),
-          "🚨 the team identifier keeps its case — it is compared against a provisioning "
+          "the team identifier keeps its case — it is compared against a provisioning "
           + "profile, and a lowercased team id matches nothing")
     check(!good.contains("TestFlight"),
-          "🚨 …and it does NOT send an entitled user to reinstall — that is the false "
+          "…and it does NOT send an entitled user to reinstall — that is the false "
           + "accusation this branch exists to prevent")
 
     let unreadable = AppEntitlements(error: "no XML entitlements blob in code signature")
     let unknown = unreadable.vpnPermissionDiagnosis()
     check(unknown.contains("cannot say whether"),
-          "🚨 an unreadable signature says it CANNOT TELL — it must claim neither presence nor "
+          "an unreadable signature says it CANNOT TELL — it must claim neither presence nor "
           + "absence, which is the shape build 338 had to fix on `confirmed`")
     check(!unknown.contains("CANNOT create a VPN configuration"),
-          "🚨 …and specifically does not report the unentitled verdict")
+          "…and specifically does not report the unentitled verdict")
 
     // The headline is what the SCREEN shows; the diagnosis is what the LOG gets.
     check(unentitled.vpnPermissionHeadline().contains("without the VPN entitlement"),
           "the one-line headline carries the cause")
     check(unentitled.vpnPermissionHeadline().count < 130,
-          "🚨 …and stays one line — the status area is a centered caption, and a wall of red "
+          "…and stays one line — the status area is a centered caption, and a wall of red "
           + "there is what a user crops out of the screenshot they attach")
 
-    // 🚨 And the WIRING: a diagnosis nothing calls is worth nothing. Build 339's
+    // And the WIRING: a diagnosis nothing calls is worth nothing. Build 339's
     // sabotage passed every test in its file because only the CALL SITE was gone.
     let tm = codeWithoutComments("VKTurnProxy/VKTurnProxy/TunnelManager.swift")
     check(tm.contains("errorMessage = Self.failureText(\"Failed to load VPN config\", error)"),
-          "🚨 the LOAD failure — the launch-time message a user screenshots — is classified "
+          "the LOAD failure — the launch-time message a user screenshots — is classified "
           + "rather than published bare")
     check(tm.contains("errorMessage = Self.connectFailure(error)"),
-          "🚨 and so does the connect failure, which is what the user sees after tapping Connect")
+          "and so does the connect failure, which is what the user sees after tapping Connect")
     check(!tm.contains("errorMessage = error.localizedDescription\n"),
-          "🚨 no catch still publishes a BARE localizedDescription — that is the state where "
+          "no catch still publishes a BARE localizedDescription — that is the state where "
           + "the whole message was the framework's \"permission denied\"")
-    // 🚨 THE VERDICTS THEMSELVES, driven by fixtures. Three narrowings of this
+    // THE VERDICTS THEMSELVES, driven by fixtures. Three narrowings of this
     // rule have shipped defects, and every one of them passed a source grep:
     // a `contains` check sees a missing line and never a wrong answer.
     func ne(_ domain: String, _ code: Int) -> NSError {
@@ -2009,24 +1995,24 @@ do {
     }
 
     check(verdict(ne("VKTurnProxyError", 42), entitled) == .plain,
-          "🚨 a NON-NetworkExtension failure is never touched — captcha, creds and network "
+          "a NON-NetworkExtension failure is never touched — captcha, creds and network "
           + "errors must not be blamed on how the app was signed")
 
     // The issue-75 build: the signature decides, and it decides for EVERY code,
     // so the diagnosis cannot stop matching when Apple renumbers something.
     for code in 1...6 {
         check(verdict(ne(NEVPNErrorDomain, code), unentitled) == .diagnose,
-              "🚨 an unentitled build is diagnosed whatever the code carries (NEVPNError \(code)) "
+              "an unentitled build is diagnosed whatever the code carries (NEVPNError \(code)) "
               + "— that verdict comes from OUR signature, never from the error")
     }
 
     // The reviewer's objection: ordinary NE errors must NOT get the entitlement text.
     check(verdict(ne(NEVPNErrorDomain, NEVPNError.configurationDisabled.rawValue), entitled) == .plain,
-          "🚨 ConfigurationDisabled on an entitled build says only what it is")
+          "ConfigurationDisabled on an entitled build says only what it is")
     check(verdict(ne(NEVPNErrorDomain, NEVPNError.connectionFailed.rawValue), entitled) == .plain,
-          "🚨 ConnectionFailed likewise — it is not a configuration refusal at all")
+          "ConnectionFailed likewise — it is not a configuration refusal at all")
     check(verdict(ne(NEVPNErrorDomain, NEVPNError.configurationStale.rawValue), entitled) == .plain,
-          "🚨 ConfigurationStale likewise — its one internal source is a stale config, a reload")
+          "ConfigurationStale likewise — its one internal source is a stale config, a reload")
 
     // …but invalid(1) is the image of five internal codes, one of them
     // "configuration owner application is wrong" — the leftover-profile case.
@@ -2034,46 +2020,46 @@ do {
     // to give, so it gets a NARROWER message instead of none.
     check(verdict(ne(NEVPNErrorDomain, NEVPNError.configurationInvalid.rawValue), entitled)
           == .savedConfigurationSuspect,
-          "🚨 ConfigurationInvalid is neither suppressed nor given the entitlement text — it is "
+          "ConfigurationInvalid is neither suppressed nor given the entitlement text — it is "
           + "the image of \"configuration owner application is wrong\", i.e. a leftover profile")
 
     // Where "permission denied" actually lands: mapError: sends internal code 10
     // to NEVPNError 5. This is the entitled half of issue 75.
     check(verdict(ne(NEVPNErrorDomain, NEVPNError.configurationReadWriteFailed.rawValue), entitled)
           == .diagnose,
-          "🚨 ConfigurationReadWriteFailed IS diagnosed — internal code 10, \"permission denied\", "
+          "ConfigurationReadWriteFailed IS diagnosed — internal code 10, \"permission denied\", "
           + "is mapped onto exactly this public code")
     check(verdict(ne(NEVPNErrorDomain, NEVPNError.configurationUnknown.rawValue), entitled) == .diagnose,
           "ConfigurationUnknown is diagnosed rather than passed through bare")
 
-    // 🚨 FAIL OPEN. The check that would have caught both earlier narrowings: an
+    // FAIL OPEN. The check that would have caught both earlier narrowings: an
     // NE-family error this build has never heard of must be the LOUD path. A
     // false positive costs three dead-end leads in a branch that never accuses
     // the signature; a false negative is silent, and lands on the users whose
     // App Group is dead and who therefore have no log to send.
     check(verdict(ne("NESomethingNewErrorDomain", 999), entitled) == .diagnose,
-          "🚨 an UNRECOGNISED NE domain and code still gets the leads — when the classifier "
+          "an UNRECOGNISED NE domain and code still gets the leads — when the classifier "
           + "cannot decide it must say more, never less")
     check(verdict(ne(NEVPNErrorDomain, 99), entitled) == .diagnose,
-          "🚨 …and so does an unrecognised code in a known NE domain")
+          "…and so does an unrecognised code in a known NE domain")
 
     // An unreadable signature must not be read as "unentitled".
     check(verdict(ne(NEVPNErrorDomain, NEVPNError.configurationReadWriteFailed.rawValue), unreadable)
           == .diagnose
           && unreadable.vpnPermissionDiagnosis().contains("cannot say whether"),
-          "🚨 an unreadable signature is diagnosed but claims nothing — hasPacketTunnelProvider "
+          "an unreadable signature is diagnosed but claims nothing — hasPacketTunnelProvider "
           + "is false there without that meaning the entitlement is absent")
 
-    // 🚨 Added because a sabotage that DROPPED the `error == nil` test reddened
+    // Added because a sabotage that DROPPED the `error == nil` test reddened
     // nothing: every fixture I had written happened to expect .diagnose, so the
     // two behaviours were indistinguishable. This is the fixture that separates
     // them — an unreadable signature must not be read as "unentitled", so a
     // self-explanatory code still passes through plain.
     check(verdict(ne(NEVPNErrorDomain, NEVPNError.configurationDisabled.rawValue), unreadable) == .plain,
-          "🚨 an unreadable signature does not force the diagnosis onto a self-explanatory code — "
+          "an unreadable signature does not force the diagnosis onto a self-explanatory code — "
           + "unreadable is not the same as unentitled")
 
-    // 🚨 A CONNECTION death is not a CONFIGURATION refusal. This domain was
+    // A CONNECTION death is not a CONFIGURATION refusal. This domain was
     // INERT until the status observer began reading lastDisconnectError; the
     // moment it did, the fail-open default would have started attaching the
     // signing leads to every ordinary tunnel drop — no network, overslept,
@@ -2083,7 +2069,7 @@ do {
                      NEVPNConnectionError.unrecoverableNetworkChange.rawValue,
                      NEVPNConnectionError.serverNotResponding.rawValue] {
             check(verdict(ne(NEVPNConnectionErrorDomain, code), entitled) == .plain,
-                  "🚨 a tunnel DEATH (NEVPNConnectionError \(code)) is not a configuration "
+                  "a tunnel DEATH (NEVPNConnectionError \(code)) is not a configuration "
                   + "refusal — it must not be answered with entitlements and MDM")
         }
         check(verdict(ne(NEVPNConnectionErrorDomain,
@@ -2092,77 +2078,77 @@ do {
               + "explaining — the signature layer is above this suppressor")
     }
 
-    // 🚨 The retry predicate: exactly the pair a reload can fix, and nothing else.
+    // The retry predicate: exactly the pair a reload can fix, and nothing else.
     check(VPNConfigFailure.isStaleConfiguration(ne(NEVPNErrorDomain, NEVPNError.configurationStale.rawValue))
           && VPNConfigFailure.isStaleConfiguration(ne(NEVPNErrorDomain, NEVPNError.configurationInvalid.rawValue)),
-          "🚨 stale(4) and invalid(1) are retried through a reload — the pair WireGuard-apple "
+          "stale(4) and invalid(1) are retried through a reload — the pair WireGuard-apple "
           + "guards on, and the only failures whose cause is the generation we wrote against")
     check(!VPNConfigFailure.isStaleConfiguration(ne(NEVPNErrorDomain, NEVPNError.configurationReadWriteFailed.rawValue)),
-          "🚨 …and a PERMISSION refusal is NOT retried — a second identical write cannot help, "
+          "…and a PERMISSION refusal is NOT retried — a second identical write cannot help, "
           + "and retrying it would bury issue #75 behind a doubled delay")
     check(!VPNConfigFailure.isStaleConfiguration(ne("VKTurnProxyError", 4)),
           "…nor is a foreign error that merely happens to carry code 4")
 
     // The wiring still has to exist — a verdict nothing consults is worth nothing.
     check(tm.contains("VPNConfigFailure.classify(ns, entitlements: ent)"),
-          "🚨 TunnelManager asks the classifier rather than re-deciding — three of these bugs "
+          "TunnelManager asks the classifier rather than re-deciding — three of these bugs "
           + "were a caller disagreeing with the rule it had already been given")
     check(tm.contains("errorMessage = Self.failureText(\"Failed to load VPN config\", error)")
           && tm.contains("failureText(nil, error)")
           && tm.contains("directModeError = Self.failureText(\"Could not switch routing\", error)"),
-          "🚨 all FOUR NE call sites route through it — load, connect, the Live Activity switch, "
+          "all FOUR NE call sites route through it — load, connect, the Live Activity switch, "
           + "and setDirectMode, which the previous check could not see because it was scoped to "
           + "`errorMessage =`")
     check(tm.contains("try await Self.saveReloadingIfStale(manager, reapply: apply)"),
-          "🚨 the connect path SAVES THROUGH THE RETRY rather than calling saveToPreferences "
+          "the connect path SAVES THROUGH THE RETRY rather than calling saveToPreferences "
           + "directly — the machinery is worth nothing if the call site bypasses it")
     check(tm.contains("reapply(manager)") && tm.contains("try await manager.loadFromPreferences()"),
-          "🚨 …and the retry RE-APPLIES after reloading: loadFromPreferences overwrites the "
+          "…and the retry RE-APPLIES after reloading: loadFromPreferences overwrites the "
           + "in-memory config from disk, so a retry without it would silently save back what iOS "
           + "just handed us and discard the configuration this connect is for")
     check(tm.contains("manager.connection.fetchLastDisconnectError { stop in"),
-          "🚨 a tunnel that dies AFTER starting is reported — the reason arrives only through "
+          "a tunnel that dies AFTER starting is reported — the reason arrives only through "
           + "fetchLastDisconnectError, never as a thrown error, so it used to be invisible")
     check(tm.contains("fetchStopReasonAtAttach(manager)"),
-          "🚨 …and the ALREADY-dead case is read at attach: NEVPNStatusDidChange delivers only "
+          "…and the ALREADY-dead case is read at attach: NEVPNStatusDidChange delivers only "
           + "FUTURE transitions, so a death while the app was not running is invisible to the "
           + "observer — which is exactly the death a user opens the app to have explained")
     check(tm.contains("let deathGeneration = self.disconnectGate.observe(newStatus)"),
-          "🚨 the gate sees EVERY status, not only terminal ones — it cannot know something died "
+          "the gate sees EVERY status, not only terminal ones — it cannot know something died "
           + "unless it first saw a session become live")
     check(tm.contains("messageNow: self.errorMessage") && !tm.contains("messageAtFetch:"),
-          "🚨 the late answer yields to whatever is IN the slot on arrival — not to a snapshot "
+          "the late answer yields to whatever is IN the slot on arrival — not to a snapshot "
           + "taken when the fetch was issued, which in production had already picked up the very "
           + "message it was supposed to defer to")
     check(tm.contains("let generation = disconnectGate.generation"),
-          "🚨 the cold-attach fetch carries a generation too — a full connect/disconnect cycle can "
+          "the cold-attach fetch carries a generation too — a full connect/disconnect cycle can "
           + "finish while it is in flight, and the status is `.disconnected` at both ends of that")
-    // 🚨 …and CONSULTS it. Added because a sabotage that deleted the attach
+    // …and CONSULTS it. Added because a sabotage that deleted the attach
     // guard reddened nothing: capturing a generation nobody checks is exactly
     // the shape of a rule that is present and switched off.
     check(tm.contains("disconnectGate.attemptBegan()")
           && tm.components(separatedBy: "disconnectGate.attemptBegan()").count - 1 == 2,
-          "🚨 BOTH attempt entry points — connect() and switchAndReconnect() — advance the "
+          "BOTH attempt entry points — connect() and switchAndReconnect() — advance the "
           + "generation, because each runs for a long time before iOS reports any status change")
     check(tm.components(separatedBy: "disconnectGate.mayPublish(").count - 1 == 2,
-          "🚨 BOTH fetch paths — the observer's and the cold attach — ask mayPublish before "
+          "BOTH fetch paths — the observer's and the cold attach — ask mayPublish before "
           + "publishing; a captured generation that nothing consults is a rule switched off")
 
-    // 🚨 THE GATE ITSELF, by fixture — the three defects here are all about
+    // THE GATE ITSELF, by fixture — the three defects here are all about
     // ORDERING, which no scan over TunnelManager can check.
     do {
         var g = DisconnectReasonGate()
-        // 🚨 `.invalid` is a saveToPreferences() waypoint, not a death. Observed
+        // `.invalid` is a saveToPreferences() waypoint, not a death. Observed
         // with no live session behind it, it must ask nothing.
         check(g.observe(.invalid) == nil && g.observe(.disconnected) == nil,
-              "🚨 a terminal state with no live session behind it asks NOTHING — "
+              "a terminal state with no live session behind it asks NOTHING — "
               + "saveToPreferences() passes through .invalid on every ordinary reconnect")
 
         _ = g.observe(.connecting)
         _ = g.observe(.connected)
         let died = g.observe(.disconnected)
         check(died != nil,
-              "🚨 …but a session that WAS live going terminal does ask for a reason")
+              "…but a session that WAS live going terminal does ask for a reason")
 
         // The staleness test a status check cannot do: cycle N's answer must not
         // be published into cycle N+1, and both cycles see `.disconnected`.
@@ -2170,10 +2156,10 @@ do {
               "an answer for the current cycle, with nothing else claiming the slot, is publishable")
         _ = g.observe(.connecting)
         check(!g.mayPublish(fetchedUnder: died!, messageNow: nil),
-              "🚨 …and the SAME answer is dropped once a new session has begun — a status check "
+              "…and the SAME answer is dropped once a new session has begun — a status check "
               + "cannot see this, because both down-cycles look identical")
 
-        // 🚨 THE PRODUCTION SEQUENCE, which the previous fixture did NOT test.
+        // THE PRODUCTION SEQUENCE, which the previous fixture did NOT test.
         // The VKAuth branch publishes SYNCHRONOUSLY in the same status handler,
         // i.e. BEFORE the fetch is even issued — so a guard comparing the slot
         // against a snapshot taken at issue time captured VKAuth's own message as
@@ -2183,10 +2169,10 @@ do {
         _ = h.observe(.connecting)
         let gen = h.observe(.invalid)!
         check(!h.mayPublish(fetchedUnder: gen, messageNow: "Сессия VK отклонена или истекла."),
-              "🚨 a message ALREADY in the slot when the answer lands wins — this is the real "
+              "a message ALREADY in the slot when the answer lands wins — this is the real "
               + "ordering: VKAuth publishes synchronously before the fetch is issued, not during it")
         check(!h.mayPublish(fetchedUnder: gen, messageNow: "anything at all"),
-              "🚨 …and it wins whatever it says: the stop reason is a FALLBACK, so it fills an "
+              "…and it wins whatever it says: the stop reason is a FALLBACK, so it fills an "
               + "empty slot and never competes for a full one")
         check(h.mayPublish(fetchedUnder: gen, messageNow: nil),
               "…while an empty slot is what it exists to fill")
@@ -2202,10 +2188,10 @@ do {
         _ = a.observe(.connected)
         _ = a.observe(.disconnected)
         check(!a.mayPublish(fetchedUnder: atAttach, messageNow: nil),
-              "🚨 …and is DROPPED once a whole session has come and gone — otherwise a reason from "
+              "…and is DROPPED once a whole session has come and gone — otherwise a reason from "
               + "before the app launched is published against a death that just happened")
 
-        // 🚨 THE WINDOW A STATUS-DRIVEN GENERATION CANNOT SEE. connect() runs
+        // THE WINDOW A STATUS-DRIVEN GENERATION CANNOT SEE. connect() runs
         // pre-bootstrap — captcha, creds, the VK API — for seconds or minutes
         // before startVPNTunnel() moves the status, and it clears the message
         // slot on entry. A fetch from the previous death therefore matched the
@@ -2217,10 +2203,10 @@ do {
               "before a new attempt, the previous death's answer is still its own")
         b.attemptBegan()   // connect() entered; NO status transition yet
         check(!b.mayPublish(fetchedUnder: prevDeath, messageNow: nil),
-              "🚨 …and once an ATTEMPT has begun it is dropped, even though iOS has not reported "
+              "…and once an ATTEMPT has begun it is dropped, even though iOS has not reported "
               + "`.connecting` yet — the generation must track INTENT, not the system's status")
 
-        // 🚨 Added because a sabotage that made attemptBegan() ALSO mark the
+        // Added because a sabotage that made attemptBegan() ALSO mark the
         // session live reddened nothing. It must not: an attempt that dies in
         // pre-bootstrap never produces a status transition, so the flag would
         // still be set when some later `saveToPreferences()` emits `.invalid` —
@@ -2228,7 +2214,7 @@ do {
         var d = DisconnectReasonGate()
         d.attemptBegan()
         check(d.observe(.invalid) == nil && d.observe(.disconnected) == nil,
-              "🚨 announcing an ATTEMPT does not make a session live — a connect that dies in "
+              "announcing an ATTEMPT does not make a session live — a connect that dies in "
               + "pre-bootstrap must not turn the next saveToPreferences() `.invalid` into a death")
 
         // …and the same for the cold-attach answer.
@@ -2236,18 +2222,18 @@ do {
         let coldGen = c.generation
         c.attemptBegan()
         check(!c.mayPublish(fetchedUnder: coldGen, messageNow: nil),
-              "🚨 …which covers the attach answer too: a connect begun during pre-bootstrap must "
+              "…which covers the attach answer too: a connect begun during pre-bootstrap must "
               + "not be captioned with why the tunnel died before the app launched")
 
         // A death is asked about once, not on every subsequent observation.
         var k = DisconnectReasonGate()
         _ = k.observe(.connecting)
         check(k.observe(.disconnected) != nil && k.observe(.disconnected) == nil,
-              "🚨 the reason is asked for ONCE per death — iOS re-notifies terminal states, and "
+              "the reason is asked for ONCE per death — iOS re-notifies terminal states, and "
               + "a second fetch would race the first")
     }
 
-    // 🚨 THE USER'S OWN DISCONNECT DURING THE START (Sep 14 §116; the user's
+    // THE USER'S OWN DISCONNECT DURING THE START (Sep 14 §116; the user's
     // screenshot, 2026-09-16): iOS completes the stopped start with the
     // provider's stop error and reports it as the last disconnect error, so the
     // screen read the user's own tap back as "The tunnel stopped: The tunnel was
@@ -2265,15 +2251,15 @@ do {
         u.stopRequestedByUser()                      // the tap, while connecting
         let death = u.observe(.disconnected)!
         check(u.wasCancelledByUser(stopped, fetchedUnder: death),
-              "🚨 the stop-during-start error, fetched for the cycle the user stopped, IS the user's cancel")
+              "the stop-during-start error, fetched for the cycle the user stopped, IS the user's cancel")
         check(!u.wasCancelledByUser(csqtt, fetchedUnder: death),
-              "🚨 …but any OTHER error after the tap — the extension's own reason — stays an error")
+              "…but any OTHER error after the tap — the extension's own reason — stays an error")
         var n = DisconnectReasonGate()
         n.attemptBegan()
         _ = n.observe(.connecting)
         let iosStop = n.observe(.disconnected)!
         check(!n.wasCancelledByUser(stopped, fetchedUnder: iosStop),
-              "🚨 the SAME error WITHOUT the user's tap — iOS stopping a start on its own — is not the user's cancel")
+              "the SAME error WITHOUT the user's tap — iOS stopping a start on its own — is not the user's cancel")
         var s = DisconnectReasonGate()
         s.attemptBegan()
         _ = s.observe(.connecting)
@@ -2283,7 +2269,7 @@ do {
         _ = s.observe(.connecting)
         let next = s.observe(.disconnected)!
         check(!s.wasCancelledByUser(stopped, fetchedUnder: next),
-              "🚨 a Disconnect tapped in one cycle does not caption a death in the next — the intent is keyed on the generation")
+              "a Disconnect tapped in one cycle does not caption a death in the next — the intent is keyed on the generation")
         check(!s.mayPublish(fetchedUnder: old, messageNow: nil),
               "…and the old cycle's answer is dropped as before")
         check(DisconnectReasonGate.cancelledByUserText == "Connection cancelled by the user",
@@ -2292,7 +2278,7 @@ do {
               && DisconnectReasonGate.stoppedDuringStartCode == 3,
               "the gate names the provider's stop-during-start error")
     }
-    // 🚨 iOS MAY RECORD NO REASON FOR THE USER'S OWN CANCEL (the phone, build
+    // iOS MAY RECORD NO REASON FOR THE USER'S OWN CANCEL (the phone, build
     // 398, 2026-09-16 19:26): a Disconnect at status 2, the fetch answered nil,
     // nothing was shown — when the stop's completion beats the start's, iOS
     // files the stop as a clean user stop. The app's own record decides: the
@@ -2304,7 +2290,7 @@ do {
         w.stopRequestedByUser()
         let death = w.observe(.disconnected)!
         check(w.userCancelledTheStart(death),
-              "🚨 the user's Disconnect of a session that never connected is the user's cancel — with or without a fetched reason")
+              "the user's Disconnect of a session that never connected is the user's cancel — with or without a fetched reason")
         var c = DisconnectReasonGate()
         c.attemptBegan()
         _ = c.observe(.connecting)
@@ -2312,13 +2298,13 @@ do {
         c.stopRequestedByUser()
         let ordinary = c.observe(.disconnected)!
         check(!c.userCancelledTheStart(ordinary),
-              "🚨 …but a Disconnect after the session CONNECTED is an ordinary stop, and says nothing")
+              "…but a Disconnect after the session CONNECTED is an ordinary stop, and says nothing")
         var q = DisconnectReasonGate()
         q.attemptBegan()
         _ = q.observe(.connecting)
         let unasked = q.observe(.disconnected)!
         check(!q.userCancelledTheStart(unasked),
-              "🚨 …and a death nobody asked for is not the user's cancel, reason or no reason")
+              "…and a death nobody asked for is not the user's cancel, reason or no reason")
         var r = DisconnectReasonGate()
         r.attemptBegan()
         _ = r.observe(.connecting)
@@ -2328,7 +2314,7 @@ do {
         _ = r.observe(.connecting)
         let next = r.observe(.disconnected)!
         check(!r.userCancelledTheStart(next),
-              "🚨 the intent does not carry into the next attempt")
+              "the intent does not carry into the next attempt")
         var s = DisconnectReasonGate()
         s.attemptBegan()
         _ = s.observe(.connecting)
@@ -2338,7 +2324,7 @@ do {
         s.stopRequestedByUser()
         let second = s.observe(.disconnected)!
         check(s.userCancelledTheStart(second),
-              "🚨 `connected` is per generation — a session that connected earlier does not make the NEXT start's cancel an ordinary stop")
+              "`connected` is per generation — a session that connected earlier does not make the NEXT start's cancel an ordinary stop")
         let fetch = tm.range(of: "manager.connection.fetchLastDisconnectError { stop in")
         var nilBranch = false
         if let fetch {
@@ -2353,11 +2339,11 @@ do {
             }
         }
         check(nilBranch,
-              "🚨 the fetch's NIL answer consults the app's own record and publishes the notice — after mayPublish, so a stale nil from an old cycle says nothing")
+              "the fetch's NIL answer consults the app's own record and publishes the notice — after mayPublish, so a stale nil from an old cycle says nothing")
         check(tm.contains("} else if let generation = deathGeneration,") && tm.contains("(no stop reason API)"),
               "…and a build without the fetch API publishes it from the record alone")
     }
-    // 🚨 THE ATTEMPT'S IDENTITY SURVIVES ITS FIRST .connecting (the user's review
+    // THE ATTEMPT'S IDENTITY SURVIVES ITS FIRST .connecting (the user's review
     // of 397): attemptBegan() advanced the generation, the tap landed between
     // startVPNTunnel() and iOS's first status report, and that report advanced
     // it AGAIN — the intent stayed keyed to the old value and the user's cancel
@@ -2370,7 +2356,7 @@ do {
         let death = p.observe(.disconnected)!
         check(p.userCancelledTheStart(death)
               && p.wasCancelledByUser(NSError(domain: "VKTurnProxy", code: 3), fetchedUnder: death),
-              "🚨 a Disconnect tapped before the attempt's first .connecting still names THAT attempt's death")
+              "a Disconnect tapped before the attempt's first .connecting still names THAT attempt's death")
         var x = DisconnectReasonGate()
         x.attemptBegan()
         x.stopRequestedByUser()
@@ -2378,7 +2364,7 @@ do {
         _ = x.observe(.connecting)                     // a session started elsewhere: a NEW generation
         let other = x.observe(.disconnected)!
         check(!x.userCancelledTheStart(other),
-              "🚨 …but an attempt that never reached iOS leaves no mark: a session started elsewhere is not captioned by its stale intent")
+              "…but an attempt that never reached iOS leaves no mark: a session started elsewhere is not captioned by its stale intent")
         var y = DisconnectReasonGate()
         _ = y.observe(.connecting)                     // nobody announced this one
         let g1 = y.observe(.disconnected)!
@@ -2388,9 +2374,9 @@ do {
         // The wiring of the mark.
         let start = tm.range(of: "try manager.connection.startVPNTunnel()")
         check(start != nil && String(tm[start!.upperBound...]).prefix(120).contains("attemptStartedTunnel = true"),
-              "🚨 the start's success is recorded right after startVPNTunnel() — the one fact that tells an abandoned attempt from one that reached iOS")
+              "the start's success is recorded right after startVPNTunnel() — the one fact that tells an abandoned attempt from one that reached iOS")
         check(tm.components(separatedBy: "if !attemptStartedTunnel { disconnectGate.attemptAbandoned() }").count - 1 == 2,
-              "🚨 both attempt entry points — connect() and switchAndReconnect() — abandon an attempt that did not reach iOS")
+              "both attempt entry points — connect() and switchAndReconnect() — abandon an attempt that did not reach iOS")
         let sw = tm.range(of: "func switchAndReconnect(")
         var switchStopsInternally = false
         if let sw {
@@ -2398,11 +2384,11 @@ do {
             switchStopsInternally = body.contains("stopTunnelInternally()") && !body.contains("disconnect()")
         }
         check(switchStopsInternally,
-              "🚨 the switch stops the OLD session as the app's own stop, never through disconnect() — since 399 that death would have read \"cancelled by the user\"")
+              "the switch stops the OLD session as the app's own stop, never through disconnect() — since 399 that death would have read \"cancelled by the user\"")
         check(tm.contains("self.stopTunnelInternally()") && !tm.contains("self.disconnect()"),
               "…and the VKAuth self-stop is the app's own too")
     }
-    // 🚨 THE PREVIOUS SESSION'S STOP IS NOT THE NEW ATTEMPT'S (the user's review
+    // THE PREVIOUS SESSION'S STOP IS NOT THE NEW ATTEMPT'S (the user's review
     // of 400): a server switch announces the new attempt — attemptBegan(),
     // generation 2 — while the OLD session still runs; its stop was then asked
     // about under 2, the new session's first .connecting consumed the pending
@@ -2416,10 +2402,10 @@ do {
         o.attemptBegan()                               // the switch: the new attempt announced while it still runs
         let oldDeath = o.observe(.disconnected)!       // the old session's stop
         check(!o.mayPublish(fetchedUnder: oldDeath, messageNow: nil),
-              "🚨 the old session's stop is asked about under ITS generation, so its answer is dropped as soon as the new attempt is announced")
+              "the old session's stop is asked about under ITS generation, so its answer is dropped as soon as the new attempt is announced")
         _ = o.observe(.connecting)                     // the new attempt reaching iOS: the same generation, the pending mark consumed
         check(!o.mayPublish(fetchedUnder: oldDeath, messageNow: nil),
-              "🚨 …and stays dropped after the new session's first .connecting — 400's pending mark keeps the attempt's identity, it does not merge the previous session's stop into it")
+              "…and stays dropped after the new session's first .connecting — 400's pending mark keeps the attempt's identity, it does not merge the previous session's stop into it")
         o.stopRequestedByUser()                        // the user's Disconnect during the NEW start
         let newDeath = o.observe(.disconnected)!
         check(o.mayPublish(fetchedUnder: newDeath, messageNow: nil) && o.userCancelledTheStart(newDeath),
@@ -2434,7 +2420,7 @@ do {
         v.attemptBegan()                               // …and a new attempt announced before its death is observed
         let oldStop = v.observe(.disconnected)!
         check(!v.userCancelledTheStart(oldStop),
-              "🚨 a death from a generation the app has moved past is nobody's cancel of a START — `connected` describes the CURRENT generation only")
+              "a death from a generation the app has moved past is nobody's cancel of a START — `connected` describes the CURRENT generation only")
         // The stamp is taken once, as the session goes live; a live status of
         // the same session after the announcement does not re-stamp it.
         var t = DisconnectReasonGate()
@@ -2443,16 +2429,16 @@ do {
         _ = t.observe(.reasserting)                    // the OLD session re-establishing, not the new one
         let reassertedDeath = t.observe(.disconnected)!
         check(!t.mayPublish(fetchedUnder: reassertedDeath, messageNow: nil),
-              "🚨 a live status of the SAME session after the announcement does not hand its death to the new attempt")
+              "a live status of the SAME session after the announcement does not hand its death to the new attempt")
         // The wiring: both answer paths of the observer are keyed on the
         // generation observe() returned for the death, never on the current one.
         check(tm.contains("if #available(iOS 16.0, *), let generation = deathGeneration {")
               && tm.contains("} else if let generation = deathGeneration,"),
-              "🚨 the observer fetches and decides under the DEATH's generation — the one observe() returned for the session that died")
+              "the observer fetches and decides under the DEATH's generation — the one observe() returned for the session that died")
         check(tm.contains("is asked about under its own generation"),
               "…and says so in the log when the death's generation is behind the attempt's (the phone's signature of a switch)")
     }
-    // 🚨 A LATE .connected OF THE OLD SESSION MUST NOT MARK THE NEW GENERATION
+    // A LATE .connected OF THE OLD SESSION MUST NOT MARK THE NEW GENERATION
     // (the user's review of 401): the old session reported .connected after the
     // switch had announced the new attempt, `connectedThisGeneration` was set
     // for the NEW generation, and the new session — which never connected —
@@ -2469,7 +2455,7 @@ do {
             g.stopRequestedByUser()
             let newDeath = g.observe(.disconnected)!
             check(!g.mayPublish(fetchedUnder: oldDeath, messageNow: nil) && g.userCancelledTheStart(newDeath),
-                  "🚨 the new session's cancel is the user's whether or not the OLD session's late .connected arrived after the announcement (late=\(lateOldConnected)) — a .connected marks the generation only from the current generation's own session")
+                  "the new session's cancel is the user's whether or not the OLD session's late .connected arrived after the announcement (late=\(lateOldConnected)) — a .connected marks the generation only from the current generation's own session")
         }
         var n = DisconnectReasonGate()
         n.attemptBegan()
@@ -2479,7 +2465,7 @@ do {
         check(!n.userCancelledTheStart(n.observe(.disconnected)!),
               "…while the current session's own .connected still makes a later Disconnect an ordinary stop")
     }
-    // 🚨 A LATE ANSWER AFTER A DISCONNECT MUST NOT ACT (the user's review of 398):
+    // A LATE ANSWER AFTER A DISCONNECT MUST NOT ACT (the user's review of 398):
     // the checks sat after the DNS wait and before the start only, so a probe
     // answering after the tap could still raise a captcha or a red error.
     do {
@@ -2497,7 +2483,7 @@ do {
                     ok = c.lowerBound < n.lowerBound
                 }
             }
-            check(ok, "🚨 the cancel is checked right after `\(wait)` and before what acts on its answer — a late captcha, error or retry after a Disconnect must not reach the user")
+            check(ok, "the cancel is checked right after `\(wait)` and before what acts on its answer — a late captcha, error or retry after a Disconnect must not reach the user")
         }
         var loopOK = false
         if let loop = tm.range(of: "savedAttempt: savedAttempt\n                )\n") {
@@ -2506,7 +2492,7 @@ do {
                 loopOK = c.lowerBound < n.lowerBound
             }
         }
-        check(loopOK, "🚨 …and the probe loop's answer, before its switch")
+        check(loopOK, "…and the probe loop's answer, before its switch")
         check(tm.components(separatedBy: "if attemptCancelled() { return }").count - 1 >= 8,
               "the attempt checks for the cancel after every wait it has")
     }
@@ -2515,7 +2501,7 @@ do {
         let ptp = codeWithoutComments("VKTurnProxy/PacketTunnel/PacketTunnelProvider.swift")
         let sds = ptp.range(of: "static func stoppedDuringStartError() -> NSError {")
         check(sds != nil && String(ptp[sds!.upperBound...]).prefix(200).contains("NSError(domain: \"VKTurnProxy\", code: 3,"),
-              "🚨 the provider's stop-during-start error is domain VKTurnProxy, code 3 — the gate's constants name THIS error")
+              "the provider's stop-during-start error is domain VKTurnProxy, code 3 — the gate's constants name THIS error")
         let dis = tm.range(of: "func disconnect() {")
         var recordedFirst = false
         if let dis {
@@ -2526,20 +2512,20 @@ do {
             }
         }
         check(recordedFirst,
-              "🚨 disconnect() records the user's intent BEFORE stopVPNTunnel() — recorded after, a fast stop's answer could land first")
+              "disconnect() records the user's intent BEFORE stopVPNTunnel() — recorded after, a fast stop's answer could land first")
         check(tm.contains("if self.disconnectGate.wasCancelledByUser(stop, fetchedUnder: generation) {")
               && tm.contains("self.noticeMessage = DisconnectReasonGate.cancelledByUserText"),
-              "🚨 the observer's answer path asks the gate and publishes the NOTICE, not the error text, for the user's own cancel")
+              "the observer's answer path asks the gate and publishes the NOTICE, not the error text, for the user's own cancel")
         check(tm.contains("@Published var noticeMessage: String?"),
               "the notice has its own published slot")
         check(tm.components(separatedBy: "noticeMessage = nil").count - 1 >= 3,
-              "🚨 the notice is cleared where each attempt begins (both entry points) and when the tunnel connects")
+              "the notice is cleared where each attempt begins (both entry points) and when the tunnel connects")
         let cvn = codeWithoutComments("VKTurnProxy/VKTurnProxy/ContentView.swift")
         let nb = cvn.range(of: "if let notice = tunnel.noticeMessage {")
         check(nb != nil && String(cvn[nb!.upperBound...]).prefix(300).contains(".foregroundColor(.secondary)"),
-              "🚨 ContentView shows the notice in the secondary colour — a cancel the user asked for is not an error and must not be red")
+              "ContentView shows the notice in the secondary colour — a cancel the user asked for is not an error and must not be red")
     }
-    // 🚨 THE BUTTON'S LABEL AND ACTION ARE ONE RULE (the user's finding on 397,
+    // THE BUTTON'S LABEL AND ACTION ARE ONE RULE (the user's finding on 397,
     // 2026-09-16): the label said "Disconnect" during pre-bootstrap while the
     // action branched on the NE status, still .disconnected for that whole
     // window — the tap ran Connect and was swallowed as a duplicate. And a
@@ -2547,7 +2533,7 @@ do {
     // iOS, so there is no tunnel to stop and no stop reason to fetch.
     do {
         check(ConnectButtonAction.forTap(status: .disconnected, preBootstrapInProgress: true) == .disconnect,
-              "🚨 during pre-bootstrap the tap is a Disconnect although iOS still says .disconnected")
+              "during pre-bootstrap the tap is a Disconnect although iOS still says .disconnected")
         check(ConnectButtonAction.forTap(status: .connecting, preBootstrapInProgress: false) == .disconnect
               && ConnectButtonAction.forTap(status: .connected, preBootstrapInProgress: false) == .disconnect,
               "…and while iOS says connecting or connected")
@@ -2561,11 +2547,11 @@ do {
               && cvb.contains("private var buttonText: String { buttonAction.label }")
               && cvb.contains("if buttonAction == .disconnect {")
               && !cvb.contains("if tunnel.status == .connected || tunnel.status == .connecting {"),
-              "🚨 ContentView takes BOTH the label and the action from the one rule — no status test of its own in the button")
+              "ContentView takes BOTH the label and the action from the one rule — no status test of its own in the button")
         check(tm.contains("private var connectAttempt: Task<Void, Never>?")
               && tm.contains("connectAttempt = attempt")
               && tm.contains("await attempt.value"),
-              "🚨 connect() runs its body as a stored task — the only thing a Disconnect in pre-bootstrap can cancel")
+              "connect() runs its body as a stored task — the only thing a Disconnect in pre-bootstrap can cancel")
         let dis = tm.range(of: "func disconnect() {")
         var cancelsFirst = false
         if let dis {
@@ -2575,17 +2561,17 @@ do {
             }
         }
         check(cancelsFirst,
-              "🚨 disconnect() cancels a pre-bootstrap attempt AND still records the intent and stops — the window after startVPNTunnel() and before .connecting needs both")
+              "disconnect() cancels a pre-bootstrap attempt AND still records the intent and stops — the window after startVPNTunnel() and before .connecting needs both")
         let start = tm.range(of: "try manager.connection.startVPNTunnel()")
         check(start != nil && String(tm[..<start!.lowerBound]).suffix(120).contains("try Task.checkCancellation()"),
-              "🚨 the last check sits right before startVPNTunnel() — past it the stop goes to iOS and the gate takes over")
+              "the last check sits right before startVPNTunnel() — past it the stop goes to iOS and the gate takes over")
         check(tm.contains("} catch is CancellationError {") && tm.contains("private func attemptCancelled() -> Bool")
               && tm.contains("noticeMessage = DisconnectReasonGate.cancelledByUserText"),
-              "🚨 a cancelled attempt ends in the NOTICE, never in connectFailure's error text")
+              "a cancelled attempt ends in the NOTICE, never in connectFailure's error text")
         check(tm.components(separatedBy: "if attemptCancelled() { return }").count - 1 >= 3,
               "the attempt checks for the cancel after each of its waits, not only at the end")
     }
-    // 🚨 "Get VK call URL" IS GATED BY THE SAVED LOGIN, NOT BY THE TOGGLE (the
+    // "Get VK call URL" IS GATED BY THE SAVED LOGIN, NOT BY THE TOGGLE (the
     // user's report, 2026-09-16): the OAuth flow cannot log in by itself (VK's
     // sign-in form inside it is broken — issue #69's finding), so without the
     // saved cookie pair the button flashed an empty screen and then blamed a
@@ -2598,33 +2584,33 @@ do {
         let expired = VKCallCreationGate.state(loginExpiry: past)
         let live = VKCallCreationGate.state(loginExpiry: future)
         check(none == .noLogin && !VKCallCreationGate.isAvailable(none),
-              "🚨 with no saved VK login the control is unavailable")
+              "with no saved VK login the control is unavailable")
         check(expired == .loginExpired(past) && !VKCallCreationGate.isAvailable(expired),
-              "🚨 …and with an expired one — the flow would flash and fail the same way")
+              "…and with an expired one — the flow would flash and fail the same way")
         check(live == .available && VKCallCreationGate.isAvailable(live) && VKCallCreationGate.reason(live) == nil,
               "…while a live login enables it with no caption")
         let whyNone = VKCallCreationGate.reason(none) ?? ""
         let whyExpired = VKCallCreationGate.reason(expired) ?? ""
         check(whyNone.contains("Unavailable without a saved VK login") && whyNone.contains("Use VK account (cookie) auth") && whyNone.contains("turned off again"),
-              "🚨 the caption says WHY and HOW: no saved login, log in under the cookie-auth toggle, the toggle may go off again")
+              "the caption says WHY and HOW: no saved login, log in under the cookie-auth toggle, the toggle may go off again")
         check(whyExpired.contains("expired") && whyExpired.contains("Use VK account (cookie) auth"),
               "…and names the expiry when that is the reason")
         let gateSrc = codeWithoutComments("VKTurnProxy/VKTurnProxy/VKCallCreationGate.swift")
         check(!gateSrc.contains("vkAuthEnabled") && gateSrc.contains("static func state(loginExpiry: Date?, now: Date = Date()) -> State"),
-              "🚨 the rule takes the saved login's expiry and nothing else — the cookie-auth toggle is not the condition")
+              "the rule takes the saved login's expiry and nothing else — the cookie-auth toggle is not the condition")
         let cvg = codeWithoutComments("VKTurnProxy/VKTurnProxy/ContentView.swift")
         let label = cvg.range(of: "Label(\"Get VK call URL\", systemImage: \"phone.badge.plus\")")
         check(label != nil && String(cvg[label!.upperBound...]).prefix(200).contains(".disabled(!VKCallCreationGate.isAvailable(vkCallGate))"),
-              "🚨 the button is disabled by the rule, right after its label")
+              "the button is disabled by the rule, right after its label")
         check(cvg.contains("if let why = VKCallCreationGate.reason(vkCallGate) {")
               && cvg.contains("private var vkCallGate: VKCallCreationGate.State {")
               && cvg.contains("VKCallCreationGate.state(loginExpiry: vkCookieInfo?.expiry)"),
-              "🚨 the caption under the button comes from the same rule, fed from the saved login's record")
+              "the caption under the button comes from the same rule, fed from the saved login's record")
         check(cvg.contains("vkCallStatus = VKCallCreationGate.reason(vkCallGate)")
               && !cvg.contains("Uses the saved VK login if there is one."),
-              "🚨 the flow's needs-login answer defers to the rule's reason, and the description no longer calls the login optional")
+              "the flow's needs-login answer defers to the rule's reason, and the description no longer calls the login optional")
     }
-    // 🚨 THE "Internet" BOX NEVER SHOWS A STALE ANSWER AS THE CURRENT ONE (the
+    // THE "Internet" BOX NEVER SHOWS A STALE ANSWER AS THE CURRENT ONE (the
     // user's screenshot, 2026-09-19: "28 ms" over a tunnel dead for three
     // hours). The box is the app's TCP connect through the tunnel; it was
     // written only on success, so a failed or timed-out connect left the last
@@ -2634,7 +2620,7 @@ do {
         typealias R = InternetRTTReading
         check(R.value(after: .connected(milliseconds: 28.4)) == 28.4, "a completed connect shows its time")
         check(R.value(after: .failed) == 0 && R.value(after: .timedOut) == 0,
-              "🚨 a failed or timed-out connect CLEARS the box — 0 is what the screen renders as \"—\"")
+              "a failed or timed-out connect CLEARS the box — 0 is what the screen renders as \"—\"")
         check(R.value(after: .connected(milliseconds: 0)) == 0 && R.value(after: .connected(milliseconds: -3)) == 0,
               "a nonsensical time is no reading")
 
@@ -2648,9 +2634,9 @@ do {
         check(body.contains("publishInternetRTT(.connected(milliseconds: elapsed))")
               && body.contains("publishInternetRTT(.failed)")
               && body.contains("publishInternetRTT(.timedOut)"),
-              "🚨 all three ends of a measurement — connected, failed, timed out — publish their outcome")
+              "all three ends of a measurement — connected, failed, timed out — publish their outcome")
         check(!body.contains("internetRTTms"),
-              "🚨 the measurement writes the box through the rule only — no direct write that could skip the failed arms")
+              "the measurement writes the box through the rule only — no direct write that could skip the failed arms")
         check(tm.contains("self?.live.internetRTTms = InternetRTTReading.value(after: outcome)")
               && tm.components(separatedBy: "internetRTTms = ").count - 1 == 3,
               "the box has three writers: the rule's, and the two resets on disconnect")
@@ -2658,7 +2644,7 @@ do {
         check(cv.contains("live.internetRTTms > 0 ? String(format: \"%.0f ms\", live.internetRTTms) : \"—\""),
               "the screen renders a cleared box as \"—\"")
     }
-    // 🚨 AN UNSEEDED csqtt START THAT WILL MEET A CAPTCHA IS NOT STARTED (§168,
+    // AN UNSEEDED csqtt START THAT WILL MEET A CAPTCHA IS NOT STARTED (§168,
     // the user's decisions, 2026-09-16): from the Live Activity's picker and the
     // DIRECT repair the app cannot show the captcha WebView, and a captcha on
     // csqtt's first credential is terminal in the extension — the start would
@@ -2682,9 +2668,9 @@ do {
         if case .stopAndWait(let r) = P.decide(transport: .csqtt, entry: picker, probe: .captcha) { whyPicker = r }
         if case .stopAndWait(let r) = P.decide(transport: .csqtt, entry: .directRepair, probe: .captcha) { whyRepair = r }
         check(!whyPicker.isEmpty && !whyRepair.isEmpty,
-              "🚨 csqtt + a captcha on the probe → stop and wait for Connect, from the picker and from the repair alike")
+              "csqtt + a captcha on the probe -> stop and wait for Connect, from the picker and from the repair alike")
         check(whyPicker.contains("Switching to “Sel1-csqtt”") && whyPicker.contains("csqtt cannot show") && whyPicker.contains("press Connect"),
-              "🚨 the picker's reason names the server, the transport's limit and the way out")
+              "the picker's reason names the server, the transport's limit and the way out")
         check(whyRepair.contains("Restoring the tunnel") && whyRepair.contains("press Connect"),
               "…and the repair's names the repair")
         // The wiring.
@@ -2693,7 +2679,7 @@ do {
             let body = String(tm[pf.upperBound...]).prefix(2200)
             probeTyped = body.contains("return .captcha\n") && body.contains("return .failed") && body.contains("return .seed(address:")
         }
-        check(probeTyped, "🚨 the UI-less probe tells a captcha from a transient failure — the policy cannot decide on nil")
+        check(probeTyped, "the UI-less probe tells a captcha from a transient failure — the policy cannot decide on nil")
         var refusal = false
         if let sw = tm.range(of: "func switchAndReconnect(") {
             let body = String(tm[sw.upperBound...]).prefix(7000)
@@ -2710,9 +2696,9 @@ do {
                     && body.contains("transport: config.useCsqtt ? .csqtt : .native")
             }
         }
-        check(refusal, "🚨 the switch asks the policy after the probe and, on stop-and-wait, sets the reason, releases the card's hold and returns BEFORE any start — the transport from the profile")
+        check(refusal, "the switch asks the policy after the probe and, on stop-and-wait, sets the reason, releases the card's hold and returns BEFORE any start — the transport from the profile")
         check(tm.contains("if case .refusedUnseeded(let why) = outcome {") && tm.contains("could not be rebuilt from here"),
-              "🚨 the DIRECT repair reads the outcome and does not claim a rebuilt tunnel after a refused start")
+              "the DIRECT repair reads the outcome and does not claim a rebuilt tunnel after a refused start")
         check(tm.contains("csqtt start without a seed refused"),
               "…and the refusal is logged (the phone's signature)")
         let lac = codeWithoutComments("VKTurnProxy/VKTurnProxy/LiveActivityController.swift")
@@ -2725,9 +2711,9 @@ do {
             let body = after.range(of: "\n    }").map { String(after[..<$0.lowerBound]) } ?? String(after.prefix(120))
             releases = body.contains("switchDeadline = nil") && body.contains("await refreshNowAndWait()") && !body.contains("Task {")
         }
-        check(releases, "🚨 releasing the hold clears the switch window AND awaits the publish that follows — the card's end included — instead of leaving Connecting… on screen or returning with the end still pending")
+        check(releases, "releasing the hold clears the switch window AND awaits the publish that follows — the card's end included — instead of leaving Connecting… on screen or returning with the end still pending")
     }
-    // 🚨 THE END OF THE CARD IS A PUBLISH, AND THE WAIT COVERS IT (the user's
+    // THE END OF THE CARD IS A PUBLISH, AND THE WAIT COVERS IT (the user's
     // review of 404, on a stand with ActivityKit substituted): end() ran in a
     // Task outside the publish chain, so refreshNowAndWait() returned while
     // Activity.end was pending — and an intent's process is suspended the
@@ -2773,9 +2759,9 @@ do {
         }
         done.wait()
         check(!probe.earlyReturn,
-              "🚨 the wait does not return while a link is still with ActivityKit — the stand's 'Activity.end completed=false' after the handler returned")
+              "the wait does not return while a link is still with ActivityKit — the stand's 'Activity.end completed=false' after the handler returned")
         check(probe.isReturned() && probe.order == [1, 2],
-              "🚨 …and returns once every link has run, in the order appended — the end behind the update it was queued after (got \(probe.order))")
+              "…and returns once every link has run, in the order appended — the end behind the update it was queued after (got \(probe.order))")
         check(probe.finalCount == 2, "the chain counts its links")
         // The wiring, by spelling.
         let lac2 = codeWithoutComments("VKTurnProxy/VKTurnProxy/LiveActivityController.swift")
@@ -2786,13 +2772,13 @@ do {
         }
         let endBody = fnBody(lac2, "private func end() {") ?? ""
         check(endBody.contains("publishChain.append {") && endBody.contains("await activity.end(nil, dismissalPolicy: .immediate)") && !endBody.contains("Task {"),
-              "🚨 end() is a link of the publish chain, not a Task of its own")
+              "end() is a link of the publish chain, not a Task of its own")
         let updBody = fnBody(lac2, "private func update(_ state: VPNActivityAttributes.ContentState) {") ?? ""
         check(updBody.contains("publishChain.append {") && !updBody.contains("Task {"),
               "…and so is update()")
         let waitBody = fnBody(lac2, "func refreshNowAndWait() async {") ?? ""
         check(waitBody.contains("await publishChain.wait()") && !lac2.contains("publishInFlight"),
-              "🚨 refreshNowAndWait awaits the chain — the one wait, nothing left of the old handle")
+              "refreshNowAndWait awaits the chain — the one wait, nothing left of the old handle")
         var refusalAwaits = false
         if let sw = tm.range(of: "func switchAndReconnect(") {
             let body = String(tm[sw.upperBound...]).prefix(7000)
@@ -2801,9 +2787,9 @@ do {
                 refusalAwaits = arm.contains("await LiveActivityController.shared.releaseHold()") && !arm.contains("Task {")
             }
         }
-        check(refusalAwaits, "🚨 the refusal path AWAITS the hold's release — an intent's handler must not return with the card's end in flight")
+        check(refusalAwaits, "the refusal path AWAITS the hold's release — an intent's handler must not return with the card's end in flight")
     }
-    // 🚨 "FORGET THE CACHED CREDENTIALS" REACHES EVERY CACHE FILE (build 407).
+    // "FORGET THE CACHED CREDENTIALS" REACHES EVERY CACHE FILE (build 407).
     // The extension keeps two — creds-pool.json (the native pool) and
     // creds-pool-csqtt.json (csqtt's own pool: two pool objects in one reused
     // extension process save whole snapshots, so they do not share a file) —
@@ -2814,7 +2800,7 @@ do {
     // the list lives once, in TurnCacheFiles, the reset is RUN here on a
     // scratch directory, and the names are pinned against the Go side.
     //
-    // 🚨 Build 408, two holes of 407 found in review on a stand. (1) ABSENCE
+    // Build 408, two holes of 407 found in review on a stand. (1) ABSENCE
     // WAS INFERRED FROM fileExists, which answers false when the path cannot be
     // examined too — on a directory without access rights the reset reported
     // both files "already absent" with both still on disk; only a confirmed
@@ -2838,7 +2824,7 @@ do {
         let both = TurnCacheFiles.reset(in: dir)
         check(Set(both.deleted) == [native, csqtt] && both.absent.isEmpty && both.failed.isEmpty
               && !exists(native) && !exists(csqtt),
-              "🚨 a reset deletes BOTH cache files — the native pool's and csqtt's (got deleted=\(both.deleted) absent=\(both.absent))")
+              "a reset deletes BOTH cache files — the native pool's and csqtt's (got deleted=\(both.deleted) absent=\(both.absent))")
         check(exists(profile), "…and nothing else in the container (the captured browser profile has a reset of its own)")
         let again = TurnCacheFiles.reset(in: dir)
         check(again.deleted.isEmpty && Set(again.absent) == [native, csqtt] && again.failed.isEmpty,
@@ -2846,7 +2832,7 @@ do {
         seed([csqtt])
         let onlyCsqtt = TurnCacheFiles.reset(in: dir)
         check(onlyCsqtt.deleted == [csqtt] && onlyCsqtt.absent == [native] && onlyCsqtt.failed.isEmpty && !exists(csqtt),
-              "🚨 csqtt's file alone is deleted — a user who only ever ran csqtt has no native file, and that must not end the reset")
+              "csqtt's file alone is deleted — a user who only ever ran csqtt has no native file, and that must not end the reset")
         // A failure on one file must not leave the other untouched: after an
         // auth-mode change the post-condition wanted is "NO file survives".
         final class FirstFileFails: FileManager {
@@ -2858,9 +2844,9 @@ do {
         seed([native, csqtt])
         let partial = TurnCacheFiles.reset(in: dir, fileManager: FirstFileFails())
         check(Array(partial.failed.keys) == [native] && partial.deleted == [csqtt] && exists(native) && !exists(csqtt),
-              "🚨 a file that cannot be deleted is reported AND the next one is still deleted (got failed=\(partial.failed.keys.sorted()) deleted=\(partial.deleted))")
+              "a file that cannot be deleted is reported AND the next one is still deleted (got failed=\(partial.failed.keys.sorted()) deleted=\(partial.deleted))")
 
-        // 🚨 The reviewer's stands, on REAL directories. A directory that can be
+        // The reviewer's stands, on REAL directories. A directory that can be
         // read but not written: nothing can be deleted, both files survive.
         func locked(_ mode: Int, _ run: (URL) -> Void) {
             let d = fm.temporaryDirectory.appendingPathComponent("swiftcheck-turncache-locked-\(UUID().uuidString)")
@@ -2876,14 +2862,14 @@ do {
         locked(0o555) { d in
             let r = TurnCacheFiles.reset(in: d)
             check(Set(r.failed.keys) == [native, csqtt] && r.deleted.isEmpty && r.absent.isEmpty,
-                  "🚨 a read-only directory: both files are reported as SURVIVORS (got failed=\(r.failed.keys.sorted()) absent=\(r.absent))")
+                  "a read-only directory: both files are reported as SURVIVORS (got failed=\(r.failed.keys.sorted()) absent=\(r.absent))")
         }
         // …and a directory with NO access rights: fileExists answers false for
         // both files there, which 407 read as "already absent".
         locked(0o000) { d in
             let r = TurnCacheFiles.reset(in: d)
             check(Set(r.failed.keys) == [native, csqtt] && r.absent.isEmpty && r.deleted.isEmpty,
-                  "🚨 a directory without access rights: a path that cannot be EXAMINED is a survivor, never 'absent' (got failed=\(r.failed.keys.sorted()) absent=\(r.absent))")
+                  "a directory without access rights: a path that cannot be EXAMINED is a survivor, never 'absent' (got failed=\(r.failed.keys.sorted()) absent=\(r.absent))")
         }
         // The same, without the file system's help: a FileManager whose
         // fileExists always answers false (cannot examine / a file that appeared
@@ -2894,7 +2880,7 @@ do {
         }
         let blind = TurnCacheFiles.reset(in: dir, fileManager: CannotExamine())
         check(Set(blind.failed.keys) == [native, csqtt] && blind.absent.isEmpty,
-              "🚨 absence is never inferred from fileExists — a permission error with fileExists=false is a survivor (got absent=\(blind.absent))")
+              "absence is never inferred from fileExists — a permission error with fileExists=false is a survivor (got absent=\(blind.absent))")
         final class PosixNoEntry: FileManager {
             override func removeItem(at URL: URL) throws { throw NSError(domain: NSPOSIXErrorDomain, code: Int(ENOENT)) }
         }
@@ -2905,7 +2891,7 @@ do {
               && TurnCacheFiles.isNoSuchFile(CocoaError(.fileNoSuchFile)),
               "only ENOENT qualifies: not a permission error, not the same code in a foreign domain")
 
-        // 🚨 The guard's decision. The marker means "the caches on disk belong to
+        // The guard's decision. The marker means "the caches on disk belong to
         // this mode" — it moves only when the reset succeeded.
         do {
             struct Boom: Error, LocalizedError { var errorDescription: String? { "creds-pool-csqtt.json: permission denied" } }
@@ -2928,14 +2914,14 @@ do {
             var blockedText = ""
             if case .blocked(let why) = a1 { blockedText = why }
             check(!blockedText.isEmpty && stored == "cookie",
-                  "🚨 a cache that SURVIVED the reset blocks the connect and the marker stays on the OLD mode (stored=\(stored ?? "nil"))")
+                  "a cache that SURVIVED the reset blocks the connect and the marker stays on the OLD mode (stored=\(stored ?? "nil"))")
             check(blockedText.contains("VK-account (cookie)") && blockedText.contains("anonymous") && blockedText.contains("permission denied") && blockedText.contains("Reset TURN Cache"),
                   "…and the reason names both modes, the failure and the way out")
             let a2 = connectAnon()
             var stillBlocked = false
             if case .blocked = a2 { stillBlocked = true }
             check(stillBlocked && attempts == 2,
-                  "🚨 the NEXT attempt clears again — a marker already moved would have skipped it (reset attempts=\(attempts))")
+                  "the NEXT attempt clears again — a marker already moved would have skipped it (reset attempts=\(attempts))")
         }
 
         // The names are the Go side's: a rename there must redden here, or the
@@ -2943,9 +2929,9 @@ do {
         let goNative = codeWithoutComments("WireGuardBridge/bridge.go")
         let goCsqtt = codeWithoutComments("WireGuardBridge/csqtt_bridge.go")
         check(goNative.contains("filepath.Join(dir, \"\(native)\")") && TurnCacheFiles.names.contains(native),
-              "🚨 the native pool's cache file is named as bridge.go names it")
+              "the native pool's cache file is named as bridge.go names it")
         check(goCsqtt.contains("filepath.Join(dir, \"\(csqtt)\")") && TurnCacheFiles.names.contains(csqtt),
-              "🚨 csqtt's cache file is named as csqtt_bridge.go names it")
+              "csqtt's cache file is named as csqtt_bridge.go names it")
         check(TurnCacheFiles.names.count == 2, "two caches, two names — a third pool's file is added HERE, with its own pin")
 
         // The wiring, by spelling: one rule, reached by both callers.
@@ -2957,21 +2943,21 @@ do {
         let bm = codeWithoutComments("VKTurnProxy/VKTurnProxy/BackupManager.swift")
         let resetBody = body(bm, "static func resetTurnCache() throws {")
         check(resetBody.contains("TurnCacheFiles.reset(in: dir)") && !resetBody.contains("removeItem("),
-              "🚨 BackupManager.resetTurnCache goes through TurnCacheFiles — it deletes no single file of its own")
+              "BackupManager.resetTurnCache goes through TurnCacheFiles — it deletes no single file of its own")
         check(resetBody.contains("if !result.failed.isEmpty {") && resetBody.contains("throw BackupError.writeFailed("),
               "…and a file that survived is an error the caller sees, not a log line")
         let filesSrc = codeWithoutComments("VKTurnProxy/VKTurnProxy/TurnCacheFiles.swift")
         let coreBody = body(filesSrc, "static func reset(in directory: URL, fileManager: FileManager = .default) -> ResetResult {")
         check(coreBody.contains("if isNoSuchFile(error) {") && !coreBody.contains("fileExists("),
-              "🚨 the reset decides absence from the removal's own error — no fileExists anywhere in it")
+              "the reset decides absence from the removal's own error — no fileExists anywhere in it")
         let modeBody = body(tm, "func clearCredCacheIfAuthModeChanged(config: TunnelConfig) -> String? {")
         check(modeBody.contains("try BackupManager.resetTurnCache()") && !modeBody.contains("try?") && !modeBody.contains("removeItem(") && !modeBody.contains("cacheURL"),
-              "🚨 the auth-mode change clears the caches through the same rule and does NOT swallow its failure (no `try?`)")
+              "the auth-mode change clears the caches through the same rule and does NOT swallow its failure (no `try?`)")
         check(modeBody.contains("AuthModeCacheGuard.run(last: last, current: curAuthMode) {")
               && modeBody.contains("if let marker = decision.marker {")
               && modeBody.components(separatedBy: "forKey: \"lastConnectAuthMode\"").count == 3
               && modeBody.contains("if case .blocked(let reason) = decision.outcome {") && modeBody.contains("return reason"),
-              "🚨 the mode marker is written ONLY from the guard's decision (one read, one conditional write) and a block is returned to the caller")
+              "the mode marker is written ONLY from the guard's decision (one read, one conditional write) and a block is returned to the caller")
         var connectStops = false
         if let c = tm.range(of: "if let blocked = clearCredCacheIfAuthModeChanged(config: config) {\n                errorMessage = blocked\n                return\n            }") {
             // …and it stands BEFORE the first thing that reads the cache or probes.
@@ -2979,7 +2965,7 @@ do {
             connectStops = after.range(of: "CredCache.loadValidCred(useCookieAuth: config.useCookieAuth, relayLegTCP: !config.useUDP, csqtt: config.useCsqtt)") != nil
                 && !String(tm[..<c.lowerBound]).hasSuffix("_ = ")
         }
-        check(connectStops, "🚨 connect() stops on a surviving cache — before anything reads the cache or probes")
+        check(connectStops, "connect() stops on a surviving cache — before anything reads the cache or probes")
         var switchStops = false
         if let sw = tm.range(of: "func switchAndReconnect(") {
             let sbody = String(tm[sw.upperBound...]).prefix(7000)
@@ -2990,7 +2976,7 @@ do {
                     && arm.contains("return .refusedUncleared(reason: blocked)")
             }
         }
-        check(switchStops, "🚨 the switch path refuses on a surviving cache — the reason in the app, the card's hold released, before the cache is read")
+        check(switchStops, "the switch path refuses on a surviving cache — the reason in the app, the card's hold released, before the cache is read")
         check(tm.contains("} else if case .refusedUncleared(let blocked) = outcome {"),
               "…and the DIRECT repair says the tunnel was not rebuilt, as for 404's refusal")
         check(tm.components(separatedBy: "clearCredCacheIfAuthModeChanged(config:").count == 4,
@@ -3000,33 +2986,32 @@ do {
         check(handleBody.contains("try BackupManager.resetTurnCache()") && !handleBody.contains("creds-pool.json deleted"),
               "the Settings action calls the rule, and its alert no longer names one file")
     }
-    // 🚨 P1, caught in review: SharedLogger.shared.log is `guard let url = fileURL
+    // P1, caught in review: SharedLogger.shared.log is `guard let url = fileURL
     // else { return }`, so on a build with no App Group container it is a SILENT
     // no-op — and that is the SAME population that hits the missing VPN
     // entitlement, both being consequences of re-signing. The headline says "see
     // Logs"; without the os_log channel the Logs screen would have nothing.
     check(tm.contains("SharedLogger.logDiagnostic(record, category: \"VPNConfig\")"),
-          "🚨 the full diagnosis goes to os_log, which survives a missing App Group — the "
+          "the full diagnosis goes to os_log, which survives a missing App Group — the "
           + "file-backed logger is a silent no-op there, and that is exactly the build that "
           + "needs this text")
     check(tm.contains("SharedLogger.shared.log(\"[AppDebug] \" + record)"),
-          "🚨 …and to the shared file too, because the Logs screen only FALLS BACK to os_log: "
+          "…and to the shared file too, because the Logs screen only FALLS BACK to os_log: "
           + "on a healthy build the file is where the user actually looks")
     check(tm.contains("[\\(ns.domain) \\(ns.code)]"),
-          "🚨 the NSError domain and code reach the log — the STRING does not discriminate, "
+          "the NSError domain and code reach the log — the STRING does not discriminate, "
           + "since a prompt answered \"Don't Allow\" also reads \"permission denied\"")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 print("The main screen's active-server controls, and the link importer")
 
-// 32. 🚨 THE ACTIVE SERVER IS READ AT RENDER TIME BY A VIEW THAT OBSERVES THE
+// 32. THE ACTIVE SERVER IS READ AT RENDER TIME BY A VIEW THAT OBSERVES THE
 //     STORE, AND THE NAVIGATION HOST SUBSCRIBES TO NEITHER.
 //
 //     Two failure directions, and BOTH have happened here:
-//       • observe the store on `ContentView` → every edit keystroke re-renders
+//       - observe the store on `ContentView` -> every edit keystroke re-renders
 //         the NavigationView host and pops the pushed editor (build 177, #65);
-//       • snapshot it into `@State` on `ContentView` → nothing refreshes the
+//       - snapshot it into `@State` on `ContentView` -> nothing refreshes the
 //         snapshot when the active server changes while the main screen is on
 //         top, which is what a tapped connection link does. The subtitle named
 //         the previous server while Connect, reading the store live, used the
@@ -3034,7 +3019,7 @@ print("The main screen's active-server controls, and the link importer")
 //     Only a child view satisfies both, which is why this asserts WHERE the
 //     reads live rather than that any single line is present.
 //
-//     ⚠️ Comments are stripped: this scan matches names the surrounding prose is
+//     Comments are stripped: this scan matches names the surrounding prose is
 //     full of, and a scan reddening on its own documentation has happened four
 //     times in this project.
 do {
@@ -3051,18 +3036,18 @@ do {
     let host = String(content[start.upperBound..<hostEnd.lowerBound])
 
     check(!host.contains("@AppStorage"),
-          "🚨 the NavigationView host declares no @AppStorage — an unused one still SUBSCRIBES")
+          "the NavigationView host declares no @AppStorage — an unused one still SUBSCRIBES")
     check(!host.contains("ServerStore"),
-          "🚨 …and does not read ServerStore either, in any form")
+          "…and does not read ServerStore either, in any form")
     check(!content.contains("activeServerName"),
-          "🚨 the historical snapshot identifier is gone — a snapshot is stale from the moment a "
+          "the historical snapshot identifier is gone — a snapshot is stale from the moment a "
           + "link changes the active server without a screen being popped")
-    // 🚨 …AND THE IDENTIFIER IS NOT THE INVARIANT. Forbidding one name forbids one
+    // …AND THE IDENTIFIER IS NOT THE INVARIANT. Forbidding one name forbids one
     // name: the same defect under any other spelling passes. `@State ` (with the
     // space) does not match `@StateObject`, so the host keeps its tunnel and may
     // hold no per-render copy of anything at all. *(Review-caught, 63f25071.)*
     check(!host.contains("@State "),
-          "🚨 …and the host holds NO @State whatsoever, so the snapshot cannot come back under a "
+          "…and the host holds NO @State whatsoever, so the snapshot cannot come back under a "
           + "different name")
     check(host.contains("ActiveServerControls(tunnel: tunnel)"),
           "the server-dependent controls are reached as a child view")
@@ -3082,37 +3067,37 @@ do {
           "the child OBSERVES the store, so an import or a Live Activity switch re-renders it")
     check(child.contains("store.activeServer"),
           "…and reads the active server from it at render time")
-    // 🚨 THE CHECK ABOVE IS SATISFIED BY THE CONNECT ACTION ALONE. That is exactly
+    // THE CHECK ABOVE IS SATISFIED BY THE CONNECT ACTION ALONE. That is exactly
     // the shape of the original defect — Connect read the store live while the
     // subtitle came from a stored copy — so "the child mentions store.activeServer
     // somewhere" cannot be the whole claim. Two statements close it: the child
     // holds no @State at all, and the SUBTITLE itself interpolates a live read.
     // *(Review-caught, 63f25071.)*
     check(!child.contains("@State "),
-          "🚨 the child holds NO @State either — a copy of anything the store owns is the "
+          "the child holds NO @State either — a copy of anything the store owns is the "
           + "subtitle-vs-Connect split back, whatever it is called")
     guard let bodyR = child.range(of: "var body: some View {") else {
         check(false, "could not find ActiveServerControls.body — the subtitle check would pass vacuously")
         exit(1)
     }
     let childBody = String(child[bodyR.upperBound...])
-    // ⚖️ THIS CHECK MOVED RATHER THAN LOOSENED. It used to require the subtitle to
+    // THIS CHECK MOVED RATHER THAN LOOSENED. It used to require the subtitle to
     // interpolate `store.activeServer.serverName`, and that became WRONG code the
     // moment the selected server stopped being the right answer for a live tunnel
     // (§34). The scan now pins only WHERE the text comes from; WHAT it says is
     // covered by fixtures, which is strictly stronger than any scan.
     check(childBody.contains("Text(caption.subtitle)"),
-          "🚨 the subtitle is the shared caption, not a string this view builds — three surfaces "
+          "the subtitle is the shared caption, not a string this view builds — three surfaces "
           + "answering the same question separately is how two of them kept naming the selected "
           + "server while a different one was running")
     check(childBody.contains("caption.pendingSelection"),
           "…and the view renders the pending-selection note, or a selection that will not take "
           + "effect until the next connect is invisible")
     check(!childBody.contains("Connected to \\("),
-          "🚨 …and it does NOT build that sentence itself — a second copy of the rule is how the "
+          "…and it does NOT build that sentence itself — a second copy of the rule is how the "
           + "card and the screen drifted apart in the first place")
     check(child.contains("@ObservedObject var tunnel: TunnelManager"),
-          "🚨 the tunnel is OBSERVED here, not passed-and-read: SwiftUI may skip re-evaluating a "
+          "the tunnel is OBSERVED here, not passed-and-read: SwiftUI may skip re-evaluating a "
           + "child whose stored properties are unchanged, and a class reference never changes")
     check(child.contains("private var connectBlocked: Bool") && child.contains(".disabled(connectBlocked)"),
           "the Connect gate is computed and applied in the same view that renders the name — "
@@ -3127,29 +3112,29 @@ do {
 //     mounted always now, so that is far easier to reach than when Settings was
 //     the only consumer. *(Review-caught, 3d7b9953.)*
 //
-//     ⚖️ Scan-only: ConnectionLinkPrompt pulls in BackupManager and ServerStore,
+//     Scan-only: ConnectionLinkPrompt pulls in BackupManager and ServerStore,
 //     so it cannot be compiled standalone the way the value types above are.
 do {
     let imp = codeWithoutComments("VKTurnProxy/VKTurnProxy/ConnectionLinkImport.swift")
     let content = codeWithoutComments("VKTurnProxy/VKTurnProxy/ContentView.swift")
 
     check(imp.contains("guard !showConfirm, !showResult else { return }"),
-          "🚨 a URL arriving while an alert is up stays PARKED instead of replacing the link "
+          "a URL arriving while an alert is up stays PARKED instead of replacing the link "
           + "the user is currently reading")
-    // 🚨 THE FULL LINE, NOT THE MODIFIER. Asserting `.onChange(of: showConfirm)`
+    // THE FULL LINE, NOT THE MODIFIER. Asserting `.onChange(of: showConfirm)`
     // appears is green on an EMPTY handler — and then a URL parked under an alert
     // waits for an .onAppear this view may never get again. My sabotage deleted
     // the whole line, which is a stronger edit than the invariant: it proved that
     // SOME breakage is caught, not this one. *(Review-caught, 63f25071.)*
     //
-    // ⚖️ The handler is `settle()` rather than `consume()` since the in-flight
+    // The handler is `settle()` rather than `consume()` since the in-flight
     // link has to be RELEASED as well — this check followed that rename instead
     // of being loosened, and it now pins both halves of what settle() does.
     check(imp.contains(".onChange(of: showConfirm) { _ in settle() }")
           && imp.contains(".onChange(of: showResult) { _ in settle() }"),
           "…and each alert's dismissal re-enters the take path, or the parked URL would wait for "
           + "an .onAppear that may never come")
-    // 🚨 AND THE HANDLER'S BODY, IN ORDER — not just its first two lines.
+    // AND THE HANDLER'S BODY, IN ORDER — not just its first two lines.
     //
     // Pinning the `.onChange` line and then `guard … / inbox.finish()` still let
     // `settle()` lose its `consume()` call with the WHOLE SUITE GREEN, which is
@@ -3159,13 +3144,13 @@ do {
     // *(Re-raised by the user against the fixed code, and confirmed by
     // sabotage before this was written.)*
     //
-    // ⚖️ Asserted over the body as COUNT PLUS ORDER, not as a verbatim block: a
+    // Asserted over the body as COUNT PLUS ORDER, not as a verbatim block: a
     // comment inserted mid-body would break a multi-line match on correct code,
     // and this project has reddened on its own prose four times already.
     //
-    // 🚨 AND THE COUNT IS WHAT MAKES THE ORDER MEAN ANYTHING. A forward scan
+    // AND THE COUNT IS WHAT MAKES THE ORDER MEAN ANYTHING. A forward scan
     // proves the steps CAN be read in sequence, so it is satisfied by a
-    // DUPLICATE between two markers: `guard → consume → finish → consume`
+    // DUPLICATE between two markers: `guard -> consume -> finish -> consume`
     // passes it, and passes a "nothing before the guard" check too. That code
     // is broken in production — the premature `consume()` opens the NEXT
     // transaction and raises its prompt, and the `finish()` behind it then wipes
@@ -3173,8 +3158,8 @@ do {
     // later take can overwrite it. With each step pinned at EXACTLY ONE
     // occurrence, order is a statement about where that occurrence is, and a
     // separate "not before" check is not needed at all.
-    // *(User-caught, fourth round on this one function: presence → order →
-    // order in both directions → count. Each round a level finer, and the shape
+    // *(User-caught, fourth round on this one function: presence -> order ->
+    // order in both directions -> count. Each round a level finer, and the shape
     // of the previous fix is what admitted the next defect.)*
     func countIn(_ body: String, _ needle: String) -> Int {
         body.components(separatedBy: needle).count - 1
@@ -3190,7 +3175,7 @@ do {
     if let settle = bodyOf("private func settle() {") {
         check(countIn(settle, "inbox.finish()") == 1 && countIn(settle, "consume()") == 1
               && inOrder(settle, [theGuard, "inbox.finish()", "consume()"]),
-              "🚨 the dismissal path GUARDS, then releases ONCE, then takes the next one ONCE — "
+              "the dismissal path GUARDS, then releases ONCE, then takes the next one ONCE — "
               + "releasing early drops the link out of the dedupe window while it is still on "
               + "screen, consuming early opens the next transaction and lets the release behind "
               + "it wipe that one's phase, and not consuming leaves a parked URL waiting for an "
@@ -3201,19 +3186,19 @@ do {
     if let consume = bodyOf("private func consume() {") {
         check(countIn(consume, "inbox.recoverIfAbandoned()") == 1 && countIn(consume, "inbox.take()") == 1
               && inOrder(consume, [theGuard, "inbox.recoverIfAbandoned()", theTake]),
-              "🚨 …and the take path reconciles an abandoned transaction ONCE, BEFORE taking ONCE "
+              "…and the take path reconciles an abandoned transaction ONCE, BEFORE taking ONCE "
               + "— which is only safe because the guard above says this consumer has no alert of "
               + "its own")
         let afterTake = (consume.range(of: theTake)?.upperBound) ?? consume.endIndex
         check(["showConfirm = true", "showResult = true"].allSatisfy {
                   countIn(consume, $0) == 1 && consume.range(of: $0, range: afterTake..<consume.endIndex) != nil
               },
-              "🚨 …and it raises the prompt or the report EXACTLY ONCE EACH and ONLY AFTER a link "
+              "…and it raises the prompt or the report EXACTLY ONCE EACH and ONLY AFTER a link "
               + "has been taken. Raising before the take leaves every consume() setting both "
               + "flags with nothing to show, which locks the guard at the top at `true` for ever "
               + "and the import path never runs again")
 
-        // 🚨 AND EACH RAISE BELONGS TO ITS OWN BRANCH, WITH ITS PAYLOAD ALREADY
+        // AND EACH RAISE BELONGS TO ITS OWN BRANCH, WITH ITS PAYLOAD ALREADY
         // SET. Counting them and placing them after the take says nothing about
         // WHICH branch each sits in: swapping the two passes every check above
         // and inverts the feature — a valid link raises the RESULT alert over an
@@ -3221,7 +3206,7 @@ do {
         // raises the CONFIRM alert whose `presenting: pending` is nil, so it
         // shows nothing at all. *(User-caught.)*
         //
-        // ⚖️ The claim is READINESS BEFORE PRESENTATION, which also covers a
+        // The claim is READINESS BEFORE PRESENTATION, which also covers a
         // raise placed above its own payload inside the right branch — and it
         // deliberately does NOT pin `resultTitle` against `resultMessage`, since
         // their mutual order is free.
@@ -3231,26 +3216,26 @@ do {
             let failure = String(consume[c.upperBound..<consume.endIndex])
             check(inOrder(success, ["pending = try", "showConfirm = true"])
                   && !success.contains("showResult = true"),
-                  "🚨 the SUCCESS branch parses into `pending` and only then raises the CONFIRM "
+                  "the SUCCESS branch parses into `pending` and only then raises the CONFIRM "
                   + "alert — which renders `presenting: pending`, so raising it first presents "
                   + "nothing, and raising the RESULT alert here inverts the feature")
             check(inOrder(failure, ["resultTitle =", "showResult = true"])
                   && inOrder(failure, ["resultMessage =", "showResult = true"])
                   && !failure.contains("showConfirm = true"),
-                  "🚨 …and the FAILURE branch fills the title AND the message before raising the "
+                  "…and the FAILURE branch fills the title AND the message before raising the "
                   + "REPORT — a receipt raised over an empty message is a blank alert, and the "
                   + "confirm alert here would ask the user to import a link that did not parse")
-            // 🚨 AND IT MUST NOT END THE TRANSACTION. Composing the complaint is
+            // AND IT MUST NOT END THE TRANSACTION. Composing the complaint is
             // not the user reading it; ending here drops the link having told
             // them nothing at all.
             //
-            // ⚖️ Folded into this branch split rather than kept as its own scan:
+            // Folded into this branch split rather than kept as its own scan:
             // that one anchored the end of the region on `showResult = true`, so
             // a sabotage that moved THAT line made it report *"could not locate
             // the invalid-link branch"* — red for the wrong reason, which is the
             // failure mode this file has a section about. One region, one anchor.
             check(!failure.contains("markTerminal"),
-                  "🚨 …and building the invalid-link message does NOT end the transaction — that "
+                  "…and building the invalid-link message does NOT end the transaction — that "
                   + "happens when the user dismisses the message, not when it is composed")
         } else {
             check(false, "could not split consume() into its branches — the checks above would be vacuous")
@@ -3258,7 +3243,7 @@ do {
     } else {
         check(false, "could not find consume() — the checks above would be vacuous")
     }
-    // 🚨 THE TWO HALVES OF SURVIVING A TORN-DOWN IMPORTER, and both are call
+    // THE TWO HALVES OF SURVIVING A TORN-DOWN IMPORTER, and both are call
     // sites the harness cannot reach: an irreversible step must be ANNOUNCED, and
     // a fresh consumer must RECONCILE. Missing the first re-imports a deployment;
     // missing the second strands the link for the session.
@@ -3266,16 +3251,16 @@ do {
                          ("inbox.markTerminal(.declined)", "Cancel"),
                          ("inbox.markTerminal(.reported)", "the OK that closes a complaint")] {
         check(imp.components(separatedBy: call).count - 1 == 1,
-              "🚨 \(what) ends the transaction in its OWN handler — a dismissal hook runs on a "
+              "\(what) ends the transaction in its OWN handler — a dismissal hook runs on a "
               + "view that survives, and the case that matters is the one that does not")
     }
     check(!content.contains("ConnectionLinkInbox"),
-          "🚨 ContentView is not a second consumer of the inbox — two consumers race for one "
+          "ContentView is not a second consumer of the inbox — two consumers race for one "
           + "pendingURL, so a prompt is swallowed or shown twice")
     check(!content.contains("handleConnectionLinkURL"),
           "and the dead URL handler is gone rather than left as an invitation to re-attach it")
     check(!content.contains("BackupManager.applyConnectionLink"),
-          "🚨 ContentView does not apply a link itself")
+          "ContentView does not apply a link itself")
     check(content.contains("ConnectionLinkPrompt.apply(link)")
           && content.contains("ConnectionLinkPrompt.importedTitle"),
           "…the paste path goes through the shared apply AND the shared title — sharing only "
@@ -3288,10 +3273,10 @@ do {
     let app = codeWithoutComments("VKTurnProxy/VKTurnProxy/VKTurnProxyApp.swift")
     check(countIn(app, ".background(ConnectionLinkImporter())") == 1
           && inOrder(app, ["WindowGroup {", "ContentView()", ".onOpenURL { url in", ".background(ConnectionLinkImporter())"]),
-          "🚨 the consumer of tapped links is mounted ONCE, at the WINDOW, beside the hook that "
+          "the consumer of tapped links is mounted ONCE, at the WINDOW, beside the hook that "
           + "parks them — there it is on screen whatever screen is pushed")
     check(!content.contains("ConnectionLinkImporter"),
-          "🚨 …and on NO page of the navigation: a page that is off screen presents no alert, "
+          "…and on NO page of the navigation: a page that is off screen presents no alert, "
           + "so the prompt of a link tapped with Settings open waited for the main screen")
 
     // From the window it CAN present over anything — so it must not: raised
@@ -3300,7 +3285,7 @@ do {
     if let consume = bodyOf("private func consume() {") {
         check(countIn(consume, theWait) == 1
               && inOrder(consume, [theGuard, theWait, "inbox.recoverIfAbandoned()", theTake]),
-              "🚨 a link is not taken while somebody else's sheet or alert is up — it stays "
+              "a link is not taken while somebody else's sheet or alert is up — it stays "
               + "parked, untouched, and is looked at again; asked BEHIND the guard on this "
               + "view's own alerts, so what the window shows then is another's")
     } else {
@@ -3319,7 +3304,7 @@ do {
                                  "lookAgainPending = true",
                                  "DispatchQueue.main.asyncAfter(deadline: .now() + Self.lookAgainDelay) {",
                                  "lookAgainPending = false", "consume()"]),
-              "🚨 a parked link is looked at again after a moment — ONE look at a time, only "
+              "a parked link is looked at again after a moment — ONE look at a time, only "
               + "while a link is queued, and the mark is cleared BEFORE the look so that a link "
               + "still parked arms the next one")
     } else {
@@ -3336,16 +3321,15 @@ do {
     }()
     check(inOrder(toggle, ["get: { vkAuthEnabled }", "set: { on in", "vkAuthEnabled = on",
                            "if on && !VKCookieStore.isValid() {", "showVKAuthLogin = true"]),
-          "🚨 turning the cookie switch on BY HAND offers the VK login when none is saved")
+          "turning the cookie switch on BY HAND offers the VK login when none is saved")
     check(!content.contains(".onChange(of: vkAuthEnabled)") && countIn(content, "showVKAuthLogin = true") == 2,
-          "🚨 …and nothing else does but the \"Log in to VK…\" row: an import that turns the "
+          "…and nothing else does but the \"Log in to VK…\" row: an import that turns the "
           + "switch on raises its own receipt, and two presentations raised at once show neither")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 print("What the app may CLAIM about the server, and the link queue")
 
-// 34. 🚨 THE SELECTED SERVER IS NOT THE RUNNING ONE, AND THREE SURFACES USED TO
+// 34. THE SELECTED SERVER IS NOT THE RUNNING ONE, AND THREE SURFACES USED TO
 //     ANSWER THAT QUESTION SEPARATELY.
 //
 //     `ServerStore.activeServer` is what the NEXT connect will use. A tapped
@@ -3354,7 +3338,7 @@ print("What the app may CLAIM about the server, and the link queue")
 //     running something else. The card is the worse surface of the two: it
 //     outlives the app, so the false sentence can sit on the Lock Screen.
 //
-//     ⚠️ NO RUN CAN COVER THIS. There is no VPN in the simulator, so `.connected`
+//     NO RUN CAN COVER THIS. There is no VPN in the simulator, so `.connected`
 //     is unreachable there, and on a device every case costs a reconnect cycle.
 //     That is exactly why the rule is a value type driven by fixtures.
 do {
@@ -3369,19 +3353,19 @@ do {
     check(agreeing.subtitle == "Connected to Alpha" && agreeing.pendingSelection == nil,
           "a session whose server is still the selected one reads exactly as before")
 
-    // 🚨 THE CASE THE TYPE EXISTS FOR.
+    // THE CASE THE TYPE EXISTS FOR.
     let diverged = SessionServerLabel.caption(status: .connected, session: alpha, selected: beta)
     check(diverged.subtitle == "Connected to Alpha",
-          "🚨 an import that switches the selection under a LIVE tunnel does not rename what is "
+          "an import that switches the selection under a LIVE tunnel does not rename what is "
           + "connected — the session runs what it was started with")
     check(diverged.cardName == "Alpha",
-          "🚨 …and the Live Activity names the same server, not the selection")
+          "…and the Live Activity names the same server, not the selection")
     check(diverged.pendingSelection?.contains("Beta") == true,
           "…while the new selection IS surfaced, or the import reads as having done nothing")
 
     let unknown = SessionServerLabel.caption(status: .connected, session: nil, selected: beta)
     check(!unknown.subtitle.contains("Beta") && unknown.cardName.isEmpty,
-          "🚨 attached to a tunnel of unknown provenance, it names NOTHING — falling back to the "
+          "attached to a tunnel of unknown provenance, it names NOTHING — falling back to the "
           + "selection here is the very claim being prevented")
 
     check(SessionServerLabel.caption(status: .connecting, session: beta, selected: beta).subtitle
@@ -3391,20 +3375,20 @@ do {
             == "Server: Beta",
           "…and a session on its way out stops claiming to be connected")
 
-    // 🚨 SAME NAME, DIFFERENT PROFILE. `ServerStore.update` does not uniquify, so
+    // SAME NAME, DIFFERENT PROFILE. `ServerStore.update` does not uniquify, so
     // a rename can produce two profiles called the same thing; comparing names
     // would call them equal and swallow the note.
     let twin = NamedServer(id: UUID(), name: "Alpha")
     check(SessionServerLabel.caption(status: .connected, session: alpha, selected: twin)
             .pendingSelection != nil,
-          "🚨 the two are compared by ID — two profiles can carry one name after a rename")
+          "the two are compared by ID — two profiles can carry one name after a rename")
 }
 
-// 35. 🚨 A QUEUE, NOT A SLOT. Only one link can be confirmed at a time, so a URL
+// 35. A QUEUE, NOT A SLOT. Only one link can be confirmed at a time, so a URL
 //     arriving while an alert is up must wait — and with a single slot each new
 //     arrival overwrote the waiting one, so of several links tapped in a row
 //     only the last was ever acted on, silently. *(User-caught.)*
-// ⚙️ The inbox is @MainActor (its only writers are `.onOpenURL` and a View), and
+// The inbox is @MainActor (its only writers are `.onOpenURL` and a View), and
 // top-level code here is not, so the fixtures run inside `assumeIsolated` — which
 // is honest rather than a workaround: this harness IS the main thread.
 MainActor.assumeIsolated {
@@ -3421,10 +3405,10 @@ MainActor.assumeIsolated {
     inbox.deliver(first)
     inbox.deliver(second)
     check(inbox.queued.count == 2,
-          "🚨 a second URL arriving under a live alert does not replace the first")
+          "a second URL arriving under a live alert does not replace the first")
     check(inbox.take() == first, "…and they come back OLDEST first, in the order the user tapped them")
     check(inbox.take() == nil,
-          "🚨 …one at a time: a second take cannot overwrite a transaction it knows nothing about")
+          "…one at a time: a second take cannot overwrite a transaction it knows nothing about")
     inbox.finish()
     check(inbox.take() == second, "…and the next one follows once the first is finished")
     reset()
@@ -3433,12 +3417,12 @@ MainActor.assumeIsolated {
     inbox.deliver(first)
     check(inbox.queued.count == 1,
           "a double-tap on ONE link is one intent while it WAITS")
-    // 🚨 …AND WHILE IT IS OPEN, which is where the window used to end.
+    // …AND WHILE IT IS OPEN, which is where the window used to end.
     _ = inbox.take()
     check(inbox.phase == .recoverable(first), "taking a link OPENS a transaction on it")
     inbox.deliver(first)
     check(inbox.queued.isEmpty,
-          "🚨 a repeat of the link CURRENTLY BEING PROMPTED is refused — the dedupe window is "
+          "a repeat of the link CURRENTLY BEING PROMPTED is refused — the dedupe window is "
           + "*queued or open*, not *queued*")
     inbox.markTerminal(.applied)
     inbox.deliver(first)
@@ -3447,11 +3431,11 @@ MainActor.assumeIsolated {
     inbox.finish()
     inbox.deliver(first)
     check(inbox.queued == [first],
-          "🚨 …and the window CLOSES when the transaction ends: re-tapping the same link later "
+          "…and the window CLOSES when the transaction ends: re-tapping the same link later "
           + "is a new intent, or that link would be un-importable for the rest of the session")
     reset()
 
-    // 36. 🚨 THE IMPORTER'S @State DOES NOT OUTLIVE ITS IDENTITY AND THE INBOX
+    // 36. THE IMPORTER'S @State DOES NOT OUTLIVE ITS IDENTITY AND THE INBOX
     //     DOES, so a transaction can be ABANDONED mid-flight — in this app by the
     //     very thing the importer was split out to survive, the NavigationView
     //     host re-rendering. The two phases must end DIFFERENTLY, and a flag
@@ -3462,7 +3446,7 @@ MainActor.assumeIsolated {
     _ = inbox.take()
     inbox.recoverIfAbandoned()          // the view vanished while CONFIRMING
     check(inbox.phase == .idle && inbox.queued == [first],
-          "🚨 an unanswered prompt goes BACK to the queue — the user never saw an outcome, so "
+          "an unanswered prompt goes BACK to the queue — the user never saw an outcome, so "
           + "they must still get to answer it")
     check(inbox.take() == first, "…and the next importer is handed the same link")
     reset()
@@ -3480,15 +3464,15 @@ MainActor.assumeIsolated {
     inbox.markTerminal(.applied)        // the user tapped Import
     inbox.recoverIfAbandoned()          // …and THEN the view vanished
     check(inbox.phase == .idle && inbox.queued.isEmpty,
-          "🚨🚨 a link that was already APPLIED is DROPPED, not re-offered — re-offering it "
+          "a link that was already APPLIED is DROPPED, not re-offered — re-offering it "
           + "imports the same deployment a second time, and a flag that only says *in flight* "
           + "cannot tell the two apart")
     reset()
 
-    // 🚨 THE TWO CASES THE PHASE WAS REFRAMED FOR. Neither is about
+    // THE TWO CASES THE PHASE WAS REFRAMED FOR. Neither is about
     // irreversibility — both are about whether the user has SEEN the outcome,
     // and the first cut got them wrong in opposite directions. *(User-caught.)*
-    // ⚖️ WORDED FOR WHAT THIS ACTUALLY DRIVES. The inbox cannot tell an unreadable
+    // WORDED FOR WHAT THIS ACTUALLY DRIVES. The inbox cannot tell an unreadable
     // link from an unanswered one — both are simply `recoverable` — so the claim
     // here is the inbox-level one, and what makes an unread COMPLAINT recoverable
     // is the importer not ending the transaction when it composes the message.
@@ -3513,7 +3497,7 @@ MainActor.assumeIsolated {
     inbox.markTerminal(.declined)       // Cancel, in the button's own handler
     inbox.recoverIfAbandoned()
     check(inbox.queued.isEmpty,
-          "🚨 a DECLINED link does not come back as a fresh prompt — Cancel ends it where it is "
+          "a DECLINED link does not come back as a fresh prompt — Cancel ends it where it is "
           + "pressed, not in a dismissal hook the dying view never runs")
     reset()
 
@@ -3522,11 +3506,11 @@ MainActor.assumeIsolated {
     inbox.markTerminal(.applied)
     inbox.markTerminal(.reported)       // the OK that closes the receipt
     check(inbox.phase == .terminal(first, .applied),
-          "🚨 the FIRST reason wins — otherwise the button that merely closes a receipt would "
+          "the FIRST reason wins — otherwise the button that merely closes a receipt would "
           + "relabel an import as a complaint, and the log would name the wrong cause")
     reset()
 
-    // ⚖️ This one has NO sabotage of its own, and that is worth saying rather
+    // This one has NO sabotage of its own, and that is worth saying rather
     // than leaving to be assumed: every plausible way to break recovery (a
     // `default:` that re-queues `openURL` unconditionally, for instance) leaves
     // the idle case a no-op anyway, so it reddens under P5's sabotage or not at
@@ -3546,10 +3530,9 @@ MainActor.assumeIsolated {
     reset()
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 print("The Live Activity names the session, not the selection")
 
-// 37. 🚨 BOTH PUBLISHERS OF THE CARD'S NAME GO THROUGH THE ONE SHARED RULE.
+// 37. BOTH PUBLISHERS OF THE CARD'S NAME GO THROUGH THE ONE SHARED RULE.
 //
 //     The card is the worst surface for the session-vs-selection confusion,
 //     because it outlives the app: "Connected to <a server that is not
@@ -3557,7 +3540,7 @@ print("The Live Activity names the session, not the selection")
 //     TunnelManager.syncLiveActivity and LiveActivityController.pushNow — and
 //     both used to read `ServerStore.activeServer` directly.
 //
-//     ⚖️ GUARDED IN THE CODE, NOT IN THE PROSE. A reviewer found the widget
+//     GUARDED IN THE CODE, NOT IN THE PROSE. A reviewer found the widget
 //     contract and the sync doc still describing the OLD rule, which is the
 //     `873a927` species — a comment that argues for the defect. The comments are
 //     fixed, but a scan over them cannot be the guard: the corrected text names
@@ -3565,7 +3548,7 @@ print("The Live Activity names the session, not the selection")
 //     redden on correct code. What a later change would actually break is the
 //     ARGUMENT, so that is what this pins.
 //
-//     🚨 And it pins it as COUNT PLUS SOURCE rather than as an absence: banning
+//     And it pins it as COUNT PLUS SOURCE rather than as an absence: banning
 //     `serverName: ServerStore` leaves `let n = ServerStore…; serverName: n`
 //     wide open — the instance-shaped hole this file now has five instances of.
 do {
@@ -3586,7 +3569,7 @@ do {
             continue
         }
         check(body.components(separatedBy: "serverName:").count - 1 == 1 && body.contains(expected),
-              "🚨 \(who) names the card from the shared caption and from nothing else — the "
+              "\(who) names the card from the shared caption and from nothing else — the "
               + "selection reaching this argument is a sentence about a session that is not "
               + "running, on a surface that outlives the app")
     }
@@ -3600,14 +3583,13 @@ do {
         exit(1)
     }
     check(caption.contains("session: sessionServer") && caption.contains("selected: NamedServer("),
-          "🚨 …and the caption is built with the SESSION in the session slot — passing the "
+          "…and the caption is built with the SESSION in the session slot — passing the "
           + "selection there satisfies every fixture and erases the distinction entirely")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 print("DIRECT mode in Shortcuts (GitHub #78)")
 
-// 38. 🚨 ONLY A CONFIRMATION IS SUCCESS.
+// 38. ONLY A CONFIRMATION IS SUCCESS.
 //
 //     Three of the five outcomes leave `directModeError` unset — the early exits
 //     take it — so an intent that reported failure by looking for a published
@@ -3621,63 +3603,63 @@ do {
                             (.failed("the profile could not be saved"), "a failed save"),
                             (.unconfirmed("no answer from the tunnel"), "an unconfirmed switch")] {
         check((outcome.automationFailure ?? "").isEmpty == false,
-              "🚨 \(what) fails the automation, with something to read")
+              "\(what) fails the automation, with something to read")
     }
     check(DirectOutcome.failed("saving was refused").automationFailure == "saving was refused"
           && DirectOutcome.unconfirmed("no answer").automationFailure == "no answer",
           "…and the reason travels through rather than being replaced by a generic one")
-    // 🚨 THESE TWO ARE NOT THE SAME SITUATION. `init` only starts an unawaited
+    // THESE TWO ARE NOT THE SAME SITUATION. `init` only starts an unawaited
     // load, so a background-launched intent can find no manager while the tunnel
     // is up — and answering "not connected" there is a lie about a live tunnel.
-    // 🚨 …and the difference is not only what they SAY. With no manager the
+    // …and the difference is not only what they SAY. With no manager the
     // tunnel's state is unknown, and publishing the initial `.disconnected` ends
     // a live card irreversibly from the background.
     check(DirectOutcome.noManager.tunnelStateIsKnown == false
           && [DirectOutcome.confirmed, .notConnected, .busy,
               .failed("x"), .unconfirmed("y")].allSatisfy(\.tunnelStateIsKnown),
-          "🚨 only .noManager leaves the tunnel's state unknown — every other outcome has read "
+          "only .noManager leaves the tunnel's state unknown — every other outcome has read "
           + "the profile, so refusing to publish on those would hide real changes")
     check(DirectOutcome.noManager.automationFailure != DirectOutcome.notConnected.automationFailure,
-          "🚨 no profile loaded and not connected say DIFFERENT things — they were collapsed "
+          "no profile loaded and not connected say DIFFERENT things — they were collapsed "
           + "into one answer, which told an automation the live tunnel was down")
 }
 
-// 39. 🚨 THE INTENT'S THREE STRUCTURAL DECISIONS, none of which shows up in a run.
+// 39. THE INTENT'S THREE STRUCTURAL DECISIONS, none of which shows up in a run.
 do {
     let rs = codeWithoutComments("VKTurnProxy/VKTurnProxy/RoutingShortcuts.swift")
     check(rs.contains("struct SetDirectRoutingIntent: AppIntent") && !rs.contains("LiveActivityIntent"),
-          "🚨 it is an AppIntent, NOT a LiveActivityIntent — that one forwards to a handler the "
+          "it is an AppIntent, NOT a LiveActivityIntent — that one forwards to a handler the "
           + "app installs at launch, which is a silent no-op when an automation fires while the "
           + "app is not running")
     check(rs.contains("static var openAppWhenRun: Bool = false"),
-          "🚨 …and it does not open the app: an automation fires while the user is opening "
+          "…and it does not open the app: an automation fires while the user is opening "
           + "something else")
-    // 🚨 AND IT AWAITS STRAIGHT THROUGH. An earlier version boxed the await at
+    // AND IT AWAITS STRAIGHT THROUGH. An earlier version boxed the await at
     // 12 s and let the work run on, which has it backwards: with no scene the
     // process lives exactly as long as perform() has not returned, so an early
     // return is what abandons the leak repair — a reconnect that outlasts any
     // box worth putting on a Shortcut. The form that closes the class is having
     // no concurrency machinery here at all.
     check(!rs.contains("withTaskGroup") && !rs.contains("Task.sleep") && !rs.contains("Task {"),
-          "🚨 …and nothing races or boxes the call: with openAppWhenRun false the process is "
+          "…and nothing races or boxes the call: with openAppWhenRun false the process is "
           + "alive only while perform() runs, so returning early is what kills the leak repair")
     check(inOrder(rs, ["ensureManagerLoaded()", "setDirectMode("]),
-          "🚨 …and it waits for the VPN manager BEFORE asking — init only kicks off an unawaited "
+          "…and it waits for the VPN manager BEFORE asking — init only kicks off an unawaited "
           + "load, and a background-launched intent asks first and would be told, wrongly, that "
           + "the tunnel is not connected")
     check(rs.contains("from: .shortcut"),
           "the change is attributed to Shortcuts in the log, like every other call site")
-    // 🚨 The default authenticationPolicy is .alwaysAllowed — Apple defines it as
+    // The default authenticationPolicy is .alwaysAllowed — Apple defines it as
     // running on a LOCKED device. Turning the VPN's protection off is not a
     // decision to inherit from a default.
     check(rs.contains("static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication"),
-          "🚨 …and it does not run from a locked device: the policy is stated, not defaulted")
-    // 🚨 Same suspension the Live Activity's button has: perform() returns, the
+          "…and it does not run from a locked device: the policy is stated, not defaulted")
+    // Same suspension the Live Activity's button has: perform() returns, the
     // process goes away, and an unawaited card push never lands.
     check(inOrder(rs, ["Self.apply(direct)",
                        "outcome.tunnelStateIsKnown",
                        "await LiveActivityController.shared.refreshNowAndWait()"]),
-          "🚨 …and it AWAITS the card refresh after the change and ONLY when the tunnel's state "
+          "…and it AWAITS the card refresh after the change and ONLY when the tunnel's state "
           + "is known — refreshDirectMode calls the unawaited push, and publishing an unknown "
           + "state ENDS the card, which cannot be undone from the background")
 
@@ -3687,12 +3669,11 @@ do {
     // occurrences = its own declaration plus that one call.
     check(tm.contains("if let inFlight = managerLoad {")
           && tm.components(separatedBy: "loadManager()").count - 1 == 2,
-          "🚨 …and the manager load is SINGLE-FLIGHT, joined rather than restarted, with "
+          "…and the manager load is SINGLE-FLIGHT, joined rather than restarted, with "
           + "ensureManagerLoaded its ONLY caller: the first repair of the race started a second "
           + "concurrent loadAllFromPreferences instead of awaiting the one already running")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 print("Get Connection Status")
 
 // 40. WHAT AN AUTOMATION IS TOLD ABOUT THE TUNNEL.
@@ -3701,12 +3682,12 @@ do {
           && ConnectionReport.text(for: .disconnected) == "Disconnected",
           "the two states the action promises")
     check(ConnectionReport.text(for: .reasserting) == ConnectionReport.connected,
-          "⚖️ reasserting is CONNECTED — the session is up and re-establishing a path, and "
+          "reasserting is CONNECTED — the session is up and re-establishing a path, and "
           + "calling that disconnected would have an automation tear down a tunnel that is fine")
     check(ConnectionReport.text(for: .connecting) == ConnectionReport.disconnected
           && ConnectionReport.text(for: .disconnecting) == ConnectionReport.disconnected
           && ConnectionReport.text(for: .invalid) == ConnectionReport.disconnected,
-          "🚨 …and nothing else is: the answer is about a SESSION existing, and connecting has "
+          "…and nothing else is: the answer is about a SESSION existing, and connecting has "
           + "none yet while disconnecting is losing one")
 
     let rs = codeWithoutComments("VKTurnProxy/VKTurnProxy/RoutingShortcuts.swift")
@@ -3716,36 +3697,36 @@ do {
         exit(1)
     }
     let body = String(rs[d.upperBound..<e.lowerBound])
-    // 🚨 COUNT PLUS ORDER. Order alone is satisfied by a SECOND read after the
+    // COUNT PLUS ORDER. Order alone is satisfied by a SECOND read after the
     // load, which is exactly what the sabotage for this check did — the lesson
     // from two days ago, repeated in the check written to carry it.
     check(body.components(separatedBy: "liveStatus").count - 1 == 1
           && inOrder(body, ["ensureManagerLoaded()", "liveStatus"]),
-          "🚨 it reads the status ONCE, and after waiting for the manager — init only starts an "
+          "it reads the status ONCE, and after waiting for the manager — init only starts an "
           + "unawaited load, and a background-launched intent would report a LIVE tunnel as "
           + "Disconnected")
-    // 🚨 …AND FROM THE CONNECTION, NOT THE MIRROR. `@Published status` is written
+    // …AND FROM THE CONNECTION, NOT THE MIRROR. `@Published status` is written
     // at attach and then only by NEVPNStatusDidChange, which a suspended process
     // never receives — a warm launch would answer with a status from hours ago,
     // and ensureManagerLoaded cannot help because the manager is already there.
     check(!body.contains("TunnelManager.shared.status"),
-          "🚨 …and never from the published mirror, which a suspended app stops being told about")
+          "…and never from the published mirror, which a suspended app stops being told about")
     check(inOrder(body, ["guard let status", "throw"]),
-          "🚨 …and no profile THROWS rather than answering Disconnected, which would be a guess "
+          "…and no profile THROWS rather than answering Disconnected, which would be a guess "
           + "dressed as a fact")
     check(body.contains("static var openAppWhenRun: Bool = false")
           && body.contains("IntentAuthenticationPolicy = .alwaysAllowed"),
           "…and both policies are stated rather than inherited")
-    // 🚨 A DIALOG THE RETURN TYPE DOES NOT ADVERTISE IS NEVER SHOWN.
+    // A DIALOG THE RETURN TYPE DOES NOT ADVERTISE IS NEVER SHOWN.
     // `.result(value:dialog:)` compiles against a plain `ReturnsValue`, and the
     // action then runs, returns its value and displays NOTHING — in every state,
     // with no warning. The error path still shows, which is what made it look
     // like the intent was not running at all. *(User-caught on device.)*
     check(!body.contains("dialog:") || body.contains("ProvidesDialog"),
-          "🚨 …and an intent that passes a dialog DECLARES ProvidesDialog in its return type, or "
+          "…and an intent that passes a dialog DECLARES ProvidesDialog in its return type, or "
           + "the dialog is silently dropped")
 
-    // 🚨 EVERY intent is surfaced. `AppShortcutsProvider` is what fills the app's
+    // EVERY intent is surfaced. `AppShortcutsProvider` is what fills the app's
     // page under Shortcuts › Library › Apps — an intent missing from it is
     // invisible THERE while still turning up in the action search, which is how
     // Get Connection Status shipped. Derived from the declarations, so a new
@@ -3763,14 +3744,14 @@ do {
     let provider = String(rs[ps.upperBound...])
     for name in declared {
         check(provider.contains("intent: \(name)("),
-              "🚨 \(name) has an AppShortcut entry — without one it is missing from the app's "
+              "\(name) has an AppShortcut entry — without one it is missing from the app's "
               + "page in the Shortcuts library, however findable it is in the action search")
     }
 }
 
 print("The relay-refusal breaker's stats — two optional keys, one box that appears only on a 486")
 
-// 🚨 THE 486 COUNTER AND THE MINT PAUSE REACH THE APP (build 389, the relay-
+// THE 486 COUNTER AND THE MINT PAUSE REACH THE APP (build 389, the relay-
 //    refusal breaker in pkg/proxy/quotabreaker.go). The two keys are OPTIONAL
 //    in TunnelStats — the synthesized decoder throws on a missing required
 //    key, and the simulator mock / an older extension emit stats without
@@ -3780,14 +3761,14 @@ print("The relay-refusal breaker's stats — two optional keys, one box that app
 do {
     let tm = codeWithoutComments("VKTurnProxy/VKTurnProxy/TunnelManager.swift")
     check(tm.contains("var credPoolQuotaRefusals: Int64?") && tm.contains("var credPoolMintPausedSec: Int32?"),
-          "🚨 TunnelStats declares credPoolQuotaRefusals / credPoolMintPausedSec as OPTIONALS — a required key breaks decoding of a stats JSON without it")
+          "TunnelStats declares credPoolQuotaRefusals / credPoolMintPausedSec as OPTIONALS — a required key breaks decoding of a stats JSON without it")
     check(tm.contains("case credPoolQuotaRefusals = \"cred_pool_quota_refusals\"") && tm.contains("case credPoolMintPausedSec = \"cred_pool_mint_paused_sec\""),
           "TunnelStats maps the two keys the Go Stats emit (cred_pool_quota_refusals, cred_pool_mint_paused_sec)")
     let cv = codeWithoutComments("VKTurnProxy/VKTurnProxy/ContentView.swift")
     if let box = cv.range(of: "StatBox(title: \"486\"") {
         let before = String(cv[..<box.lowerBound].suffix(200))
         check(before.contains("if let refusals = live.stats.credPoolQuotaRefusals, refusals > 0 {"),
-              "🚨 the 486 box must be conditional on a non-zero count — shown always, it is a third box on every healthy session")
+              "the 486 box must be conditional on a non-zero count — shown always, it is a third box on every healthy session")
         let after = String(cv[box.lowerBound...].prefix(400))
         check(after.contains("credPoolMintPausedSec") && after.contains("mint paused"),
               "the 486 box's sub line names the mint pause while it is in force")
@@ -3798,7 +3779,7 @@ do {
 
 print("The tunnel backend — every handle-bound bridge call goes through one enum")
 
-// 🚨 TWO HANDLE SPACES, ONE NUMBER. Since stage 5 (csqtt, variant B) the Go
+// TWO HANDLE SPACES, ONE NUMBER. Since stage 5 (csqtt, variant B) the Go
 //    bridge has two registries — wg* and csqtt* — and a handle is a plain
 //    Int32 in either. A csqtt handle passed to a wg* export finds nothing (or,
 //    worse, a WireGuard tunnel with the same number). The rule that keeps
@@ -3822,7 +3803,7 @@ do {
     ]
     for name in handleBound {
         check(!provider.contains(name + "("),
-              "🚨 PacketTunnelProvider calls \(name)( directly — a handle-bound export must go "
+              "PacketTunnelProvider calls \(name)( directly — a handle-bound export must go "
               + "through TunnelBackend, whose case says which registry the number belongs to")
     }
     // Not vacuous: the provider does hold a backend and route through it, and
@@ -3831,22 +3812,22 @@ do {
           && provider.contains("backend.turnOff()") && provider.contains("backend.waitReady("),
           "the provider holds a TunnelBackend and starts/attaches/stops through it — else the scan above proves nothing")
     check(!provider.contains("tunnelHandle"),
-          "🚨 a bare `tunnelHandle` is back in the provider — the number without its kind")
-    // 🚨 THE BACKEND IS READ FROM SEVERAL QUEUES (start, stop, wake, the path
+          "a bare `tunnelHandle` is back in the provider — the number without its kind")
+    // THE BACKEND IS READ FROM SEVERAL QUEUES (start, stop, wake, the path
     //    monitor, app messages): its storage sits behind a lock, reached only
     //    through the computed property — a plain stored property is the same
     //    data race one layer above the Go one build 364 fixed.
     check(provider.contains("private let backendLock = NSLock()") && provider.contains("private var _backend: TunnelBackend?"),
-          "🚨 the provider's backend must be a locked computed property over _backend")
+          "the provider's backend must be a locked computed property over _backend")
     let backendStores = provider.components(separatedBy: "_backend").count - 1
     check(backendStores == 5,
-          "🚨 _backend is touched outside the property and clearBackend (\(backendStores) mentions, want the declaration + get + set + clearBackend's compare and clear)")
-    // 🚨 A failure branch clears ONLY the backend it owns (check-and-set under
+          "_backend is touched outside the property and clearBackend (\(backendStores) mentions, want the declaration + get + set + clearBackend's compare and clear)")
+    // A failure branch clears ONLY the backend it owns (check-and-set under
     //    the lock): a blind `self.backend = nil` after a stop would clear a
     //    backend a later start installed.
     check(!provider.contains("self.backend = nil") && provider.contains("private func clearBackend(_ owned: TunnelBackend)"),
-          "🚨 a blind `self.backend = nil` is back — every clear goes through clearBackend(owned)")
-    // 🚨 THE PATH-UP HOOK FIRES ONLY ON A SATISFIED REAL INTERFACE, right after
+          "a blind `self.backend = nil` is back — every clear goes through clearBackend(owned)")
+    // THE PATH-UP HOOK FIRES ONLY ON A SATISFIED REAL INTERFACE, right after
     //    pathChanged. On an unsatisfied event there is no path to rebuild the
     //    sessions on; on iface=other the transition branch runs instead. Without
     //    the hook the post-switch hole (150 s of half the downlink onto dead
@@ -3854,12 +3835,12 @@ do {
     if let pc = provider.range(of: "backend.pathChanged()") {
         let window = String(provider[pc.upperBound...].prefix(400))
         check(window.contains("if path.status == .satisfied {") && window.contains("backend.pathUp()"),
-              "🚨 backend.pathUp() must follow backend.pathChanged() under `path.status == .satisfied`")
+              "backend.pathUp() must follow backend.pathChanged() under `path.status == .satisfied`")
     } else {
         check(false, "could not find backend.pathChanged() in the provider")
     }
     check(backend.contains("wgPathUp("), "TunnelBackend reaches wgPathUp")
-    // 🚨 THE PATH-IDENTITY GATE IS SEEDED BEFORE THE BACKEND EXISTS. The start's
+    // THE PATH-IDENTITY GATE IS SEEDED BEFORE THE BACKEND EXISTS. The start's
     //    own path report arrives while `backend` is nil (the backend is built
     //    later in startTunnel); until 2026-09-11 the essential identity was
     //    recorded only on a forwarded event, so the FIRST event after the
@@ -3875,12 +3856,12 @@ do {
         check(essentialDecl != nil && backendRead != nil && seedStore != nil
               && essentialDecl!.lowerBound < backendRead!.lowerBound
               && backendRead!.lowerBound < seedStore!.lowerBound,
-              "🚨 the path identity is computed, then the backend read once, then the identity stored on the nil-backend branch")
+              "the path identity is computed, then the backend read once, then the identity stored on the nil-backend branch")
         let after = String(provider[seed.upperBound...].prefix(1200))
         check(after.contains("if let backend = backendNow {") && after.contains("if essential == self.lastPathEssentialIdentity {"),
-              "🚨 the forwarded path uses the SAME backend read and the SAME essential value the seed used")
+              "the forwarded path uses the SAME backend read and the SAME essential value the seed used")
         check(provider.components(separatedBy: "self.lastPathEssentialIdentity = essential").count - 1 == 2,
-              "🚨 exactly two stores of the path identity: the seed (backend nil) and the gate (event forwarded)")
+              "exactly two stores of the path identity: the seed (backend nil) and the gate (event forwarded)")
     } else {
         check(false, "could not find the path-identity seed log line in the provider")
     }
@@ -3889,21 +3870,21 @@ do {
                  "wgPathChanged", "csqttPathChanged", "wgWakeHealthCheck", "csqttWakeHealthCheck"] {
         check(backend.contains(name + "("), "TunnelBackend reaches \(name) — both families, one enum")
     }
-    // 🚨 THE csqtt PASSWORD MUST NOT REACH THE LOG. The provider logs the whole
+    // THE csqtt PASSWORD MUST NOT REACH THE LOG. The provider logs the whole
     //    proxy config at start; that line is what users send us. The redaction
     //    has to sit on that very line, not exist somewhere.
     check(provider.contains("proxyConfig=\\(ProxyConfigRedaction.redacted(proxyConfigJSON))"),
-          "🚨 the proxy-config log line is not redacted — csqtt_password would land in vpn.log")
+          "the proxy-config log line is not redacted — csqtt_password would land in vpn.log")
     check(!provider.contains("proxyConfig=\\(proxyConfigJSON)"),
-          "🚨 the raw proxy-config log line is back")
-    // 🚨 And the masking is STRUCTURAL: the provider names no secret key and
+          "the raw proxy-config log line is back")
+    // And the masking is STRUCTURAL: the provider names no secret key and
     //    edits no text. Build 355's regex over the serialized JSON stopped at
     //    the \" of a password containing a quote and logged the rest of it.
     check(!provider.contains("csqtt_password") && !provider.contains("replacingOccurrences"),
-          "🚨 the provider names a secret key or edits the config text itself — the key list and the "
+          "the provider names a secret key or edits the config text itself — the key list and the "
           + "masking live in ProxyConfigRedaction (parsed JSON, masked by key)")
 
-    // 🚨 "THE TUN MOVED" IS DECIDED BY THE utun's NAME, NOT BY A DESCRIPTOR
+    // "THE TUN MOVED" IS DECIDED BY THE utun's NAME, NOT BY A DESCRIPTOR
     //    NUMBER. The bridge dup(2)s the descriptor it is handed, and a dup is
     //    the same utun under another number; on 2026-09-06 the csqtt attach
     //    dup'd fd 6 to fd 5, the lowest-fd scan answered 5, and a healthy DIRECT
@@ -3911,9 +3892,9 @@ do {
     if let apply = provider.range(of: "private func performDirectApply(") {
         let body = String(provider[apply.upperBound...].prefix(4000))
         check(body.contains("attachedTunName") && body.contains("utunDescriptors()"),
-              "🚨 performDirectApply must compare the utun NAME over every utun descriptor")
+              "performDirectApply must compare the utun NAME over every utun descriptor")
         check(!body.contains("fdAfter != self.attachedTunFd"),
-              "🚨 the descriptor-NUMBER comparison is back in performDirectApply — a dup of the "
+              "the descriptor-NUMBER comparison is back in performDirectApply — a dup of the "
               + "attached fd below its number reads as a move")
     } else {
         check(false, "could not find performDirectApply — the name check would be vacuous")
@@ -3921,31 +3902,31 @@ do {
     check(provider.contains("self.attachedTunName = self.utunName(of: tunFd)"),
           "the attach records the utun's name, or the check above compares against \"\"")
 
-    // 🚨 stopTunnel stops BOTH watchdogs. The csqtt one polls csqttGetError on a
+    // stopTunnel stops BOTH watchdogs. The csqtt one polls csqttGetError on a
     //    5 s timer; left running past turnOff it asks a dead handle for the
     //    life of the appex — harmless in outcome ("" on an unknown handle), a
     //    leak in fact.
     if let stop = provider.range(of: "override func stopTunnel(") {
         let body = String(provider[stop.upperBound...].prefix(600))
         check(body.contains("stopAuthErrorWatchdog()") && body.contains("stopCsqttWatchdog()"),
-              "🚨 stopTunnel must stop the cookie watchdog AND the csqtt watchdog")
+              "stopTunnel must stop the cookie watchdog AND the csqtt watchdog")
     } else {
         check(false, "could not find stopTunnel")
     }
 
-    // 🚨 AN EMPTY csqtt DEVICE ID FALLS BACK TO A PERSISTENT ONE, NEVER A
+    // AN EMPTY csqtt DEVICE ID FALLS BACK TO A PERSISTENT ONE, NEVER A
     //    ONE-SHOT UUID. The server binds the password to the first device id
     //    that connects; a fresh UUID per connect works once and is then
     //    DENIED:device_mismatch for ever. WRAP-A's wrapADeviceID() is the model.
     let tunnelManager = codeWithoutComments("VKTurnProxy/VKTurnProxy/TunnelManager.swift")
     check(tunnelManager.contains("dict[\"csqtt_device_id\"] = devID.isEmpty ? csqttFallbackDeviceID() : devID"),
-          "🚨 csqtt_device_id must fall back to csqttFallbackDeviceID(), the per-install persistent one")
+          "csqtt_device_id must fall back to csqttFallbackDeviceID(), the per-install persistent one")
     check(!tunnelManager.contains("csqtt_device_id\"] = devID.isEmpty ? UUID()"),
-          "🚨 a one-shot UUID is back as the csqtt device id fallback")
+          "a one-shot UUID is back as the csqtt device id fallback")
     check(tunnelManager.contains("suite?.string(forKey: \"csqttDeviceID\")") && tunnelManager.contains("suite?.set(id, forKey: \"csqttDeviceID\")"),
           "the fallback reads and writes the App Group key — or it is not persistent")
 
-    // 🚨 …AND THE FALLBACK IS NOT WHAT THE USER MEETS: an empty csqtt Device ID
+    // …AND THE FALLBACK IS NOT WHAT THE USER MEETS: an empty csqtt Device ID
     //    BLOCKS Connect, because the id that goes out must be the one on screen
     //    (the user has to match the server's). 2026-09-06: a cleared field
     //    connected with an invisible UUID and was denied with nothing to fix.
@@ -3953,11 +3934,11 @@ do {
     if let gate = contentView.range(of: "private var configValidationError: String? {") {
         let body = String(contentView[gate.upperBound...].prefix(1500))
         check(body.contains("ConfigValidation.csqttPassword(") && body.contains("ConfigValidation.csqttDeviceID("),
-              "🚨 the Connect gate must require BOTH the csqtt password and the Device ID")
+              "the Connect gate must require BOTH the csqtt password and the Device ID")
     } else {
         check(false, "could not find configValidationError")
     }
-    // 🚨 THE csqtt CONNECT FORM IS RECOGNISED BY `csqtt://connect?`, WITH THE
+    // THE csqtt CONNECT FORM IS RECOGNISED BY `csqtt://connect?`, WITH THE
     //    `?`: a legacy `csqtt://<password>@<host>:<port>` link whose password
     //    starts with "connect" also starts with "csqtt://connect" and was
     //    parsed as the query form (§60 audit item 10). Scan-only: the parser
@@ -3968,7 +3949,7 @@ do {
     check(backup.contains("hasPrefix(\"csqtt://connect?\")") && !backup.contains("hasPrefix(\"csqtt://connect\")"),
           "the csqtt connect form is told from the legacy form by `csqtt://connect?`, never by the bare `csqtt://connect`")
 
-    // ── wdtt:// and csqtt:// `#fragment` = the server's name (GitHub #81), and
+    // wdtt:// and csqtt:// `#fragment` = the server's name (GitHub #81), and
     //    the freeturn:// `wg` field (GitHub #86, their commit 9da2c8e) — build 382.
     //    The two helpers are Foundation-only and RUN here; the parsers that call
     //    them live in BackupManager (scan-only, see above). Reviewed by three
@@ -3977,7 +3958,7 @@ do {
         let (body, frag) = ConnectionLinkFragment.split("wdtt://203.0.113.16:443:51820:0:pw:AbC#🇩🇪 Germany-1")
         check(body == "wdtt://203.0.113.16:443:51820:0:pw:AbC" && frag == "🇩🇪 Germany-1",
               "the fragment is cut at the FIRST '#'; everything after it is the name")
-        check(ConnectionLinkFragment.split("no-fragment").1 == nil, "no '#' → no fragment")
+        check(ConnectionLinkFragment.split("no-fragment").1 == nil, "no '#' -> no fragment")
         check(ConnectionLinkFragment.split("a#b#c").1 == "b#c", "a '#' inside the name is kept")
         check(ConnectionLinkFragment.serverName(from: "%F0%9F%87%A9%F0%9F%87%AA%20Germany-1") == "🇩🇪 Germany-1",
               "a TAPPED link's fragment arrives percent-encoded and is decoded")
@@ -3988,7 +3969,7 @@ do {
         check(ConnectionLinkFragment.serverName(from: "  Home\r\nlab\u{7f} ") == "Homelab",
               "control characters are removed and the ends trimmed — a name is persisted and logged")
         check(ConnectionLinkFragment.serverName(from: "Home\u{2028}lab\u{202E}x\u{85}y") == "Homelabxy",
-              "🚨 line/paragraph separators, bidi overrides and C1 controls are removed — a name reads on one line, forwards")
+              "line/paragraph separators, bidi overrides and C1 controls are removed — a name reads on one line, forwards")
         check(ConnectionLinkFragment.serverName(from: "🏳️‍🌈 pride") == "🏳️‍🌈 pride",
               "the zero-width joiner is kept — a composite emoji stays one glyph")
         check(ConnectionLinkFragment.serverName(from: "") == nil && ConnectionLinkFragment.serverName(from: "   ") == nil
@@ -4050,18 +4031,18 @@ do {
                   && c.awgKeys.contains("DisableCookies"),
                   "every AmneziaWG key of the template (20) is reported, in its own spelling")
             check(c.awgWireChanging == ["S1", "S2", "S3", "S4", "HeaderProtectionKey", "RandomTrailers"],
-                  "🚨 the WIRE-changing subset is S1–S4 ≠ 0, HeaderProtectionKey and RandomTrailers on; H1–H4 at 1…4 and Jc/Jmin/Jmax are not")
+                  "the WIRE-changing subset is S1–S4 ≠ 0, HeaderProtectionKey and RandomTrailers on; H1–H4 at 1…4 and Jc/Jmin/Jmax are not")
         } else {
             check(false, "free-turn's relay.conf template parses")
         }
         let plain = "\u{FEFF}[Interface]\r\nprivatekey = \(priv2)\r\nPrivateKey = \(priv) # the one that counts\r\naddress = fd00::2/128, 192.168.102.3\r\nDNS = 1.1.1.1 # cloudflare\r\n; a comment\r\n[Peer] # main\r\nPublicKey=\(pub)\r\n[Peer]\r\nPublicKey = \(hpk)\r\nPresharedKey = \(psk)\r\n"
         if let c = WireGuardConfText.parse(plain) {
             check(c.awgKeys.isEmpty && c.awgWireChanging.isEmpty, "a plain WireGuard conf reports no AmneziaWG keys")
-            check(c.privateKey == priv, "🚨 a repeated PrivateKey: the LAST wins, as wg(8) does")
+            check(c.privateKey == priv, "a repeated PrivateKey: the LAST wins, as wg(8) does")
             check(c.peerPublicKey == pub && c.presharedKey == nil,
-                  "🚨 only the FIRST [Peer] counts — the second peer's PresharedKey is not attached to the first peer's key")
+                  "only the FIRST [Peer] counts — the second peer's PresharedKey is not attached to the first peer's key")
             check(c.tunnelAddress == "192.168.102.3/32", "an IPv6 entry FIRST is skipped; an IPv4 without a prefix gets /32")
-            check(c.dnsServers == "1.1.1.1", "🚨 a `#` starts a comment anywhere on the line (wg's rule) — the comment is not part of the DNS")
+            check(c.dnsServers == "1.1.1.1", "a `#` starts a comment anywhere on the line (wg's rule) — the comment is not part of the DNS")
         } else {
             check(false, "a plain WireGuard conf with a BOM, CRLF, lower-case keys, inline comments and a commented section header parses")
         }
@@ -4069,14 +4050,14 @@ do {
         check(WireGuardConfText.parse(awgOff)?.awgWireChanging == ["H1"],
               "S = 0 and RandomTrailers = off are not wire-changing; H1 ≠ 1 is")
         check(WireGuardConfText.parse("[Interface]\nAddress = 10.0.0.2/32\n[Peer]\nPublicKey = \(pub)\n") == nil,
-              "no PrivateKey → nil (the link imports without WireGuard settings, as before the field existed)")
+              "no PrivateKey -> nil (the link imports without WireGuard settings, as before the field existed)")
         check(WireGuardConfText.parse("[Interface]\nPrivateKey = \(priv)\n[Peer]\nPublicKey = notakey\n") == nil,
-              "🚨 a PublicKey that is not 32 base64 bytes → nil, never a broken profile")
+              "a PublicKey that is not 32 base64 bytes -> nil, never a broken profile")
         check(WireGuardConfText.parse("[Interface]\nPrivateKey = \(priv)\n[Peer]\nPublicKey = \(pub)\nPresharedKey = short\n")?.presharedKey == nil,
               "a malformed PresharedKey is dropped, the pair is kept")
         check(WireGuardConfText.parse("[Interface]\nPrivateKey = \(priv)\nAddress = my.host.name, 300.1.1.1/32, 10.0.0.2/33\n[Peer]\nPublicKey = \(pub)\n")?.tunnelAddress == nil,
-              "🚨 a hostname, an octet > 255 or a prefix > 32 is not a tunnel address — the profile keeps its default and the text says so")
-        check(WireGuardConfText.parse("garbage") == nil && WireGuardConfText.parse("") == nil, "garbage → nil")
+              "a hostname, an octet > 255 or a prefix > 32 is not a tunnel address — the profile keeps its default and the text says so")
+        check(WireGuardConfText.parse("garbage") == nil && WireGuardConfText.parse("") == nil, "garbage -> nil")
         // wg-quick's DNS rule (src/wg-quick/linux.bash): split on commas AND
         // whitespace; an address is a server, anything else a search domain.
         // A search domain or a space-joined pair handed to NEDNSSettings.servers
@@ -4084,9 +4065,9 @@ do {
         let dnsMix = "[Interface]\nPrivateKey = \(priv)\nDNS = 10.13.13.1, corp.example\nDNS = 1.1.1.1 8.8.8.8 2606:4700:4700::1111 lab.local\n[Peer]\nPublicKey = \(pub)\n"
         if let c = WireGuardConfText.parse(dnsMix) {
             check(c.dnsServers == "10.13.13.1,1.1.1.1,8.8.8.8,2606:4700:4700::1111",
-                  "🚨 DNS: only ADDRESSES become servers — commas and spaces both separate, IPv6 literals count")
+                  "DNS: only ADDRESSES become servers — commas and spaces both separate, IPv6 literals count")
             check(c.dnsSearchDomains == ["corp.example", "lab.local"],
-                  "🚨 DNS: the non-address entries are search domains, reported separately")
+                  "DNS: the non-address entries are search domains, reported separately")
         } else {
             check(false, "a conf with a mixed DNS line parses")
         }
@@ -4106,21 +4087,21 @@ do {
         }
         let wdtt = parserBody("parseWdttLink"), csqtt = parserBody("parseCsqttLink"), ft = parserBody("parseFreeturnLink")
         check(wdtt.contains("body.split(separator: \":\", maxSplits: 5, omittingEmptySubsequences: false)"),
-              "🚨 wdtt://: the colon split stops after the fifth ':' — a ':' inside the name (\"DE: Berlin\") is kept")
+              "wdtt://: the colon split stops after the fifth ':' — a ':' inside the name (\"DE: Berlin\") is kept")
         check(wdtt.contains("ConnectionLinkFragment.split(parts[5])"),
-              "🚨 wdtt://: the '#' is looked for in the LAST field only — a '#' in the password field is not a name")
+              "wdtt://: the '#' is looked for in the LAST field only — a '#' in the password field is not a name")
         check(wdtt.contains("serverName: ConnectionLinkFragment.serverName(from: fragment)"),
               "wdtt://: the fragment names the server")
         if let s = csqtt.range(of: "ConnectionLinkFragment.split(trimmed)"), let u = csqtt.range(of: "URLComponents(string: link)") {
             check(s.lowerBound < u.lowerBound,
-                  "🚨 csqtt://connect?: the fragment is cut BEFORE URLComponents — a pasted name with a space or an emoji is not a valid URL")
+                  "csqtt://connect?: the fragment is cut BEFORE URLComponents — a pasted name with a space or an emoji is not a valid URL")
         } else {
             check(false, "csqtt://connect?: the fragment split precedes URLComponents(string: link)")
         }
         check(csqtt.contains("ConnectionLinkFragment.split(String(body[body.index(after: at)...]))"),
-              "🚨 csqtt:// legacy: the '#' is looked for after the LAST '@' — a '#' in the password survives")
+              "csqtt:// legacy: the '#' is looked for after the LAST '@' — a '#' in the password survives")
         check(csqtt.components(separatedBy: "fragment = frag").count == 3,
-              "🚨 csqtt://: BOTH forms keep the fragment they cut (`fragment = frag` twice) — cutting it and dropping it would parse fine and name nothing")
+              "csqtt://: BOTH forms keep the fragment they cut (`fragment = frag` twice) — cutting it and dropping it would parse fine and name nothing")
         check(csqtt.contains("settings.serverName = ConnectionLinkFragment.serverName(from: fragment)"),
               "csqtt://: the fragment names the server")
         check(ft.contains("WireGuardConfText.parse(text)") && ft.contains("obj[\"wg\"] as? String"),
@@ -4132,20 +4113,20 @@ do {
               "freeturn://: the key pair, the PSK and the tunnel address come from the conf (nil-preserve when there is none)")
         check(ft.contains("awgWireParametersIgnored: (wg?.awgWireChanging.isEmpty ?? true) ? nil : wg?.awgWireChanging")
               && ft.contains("wgConfUnreadable: wgUnreadable ? true : nil"),
-              "🚨 freeturn://: the AmneziaWG note and the unreadable flag are PLUMBED into the settings — the text can only say what it is told")
+              "freeturn://: the AmneziaWG note and the unreadable flag are PLUMBED into the settings — the text can only say what it is told")
         check(ft.contains("vkLink: \"\"") && !ft.contains("UserDefaults.standard.string(forKey: \"vkLink\")"),
-              "🚨 freeturn://: vkLink is EMPTY (applyConnectionLink skips it) — not the device's current value passed back, so the text can tell 'not included' from 'included'")
+              "freeturn://: vkLink is EMPTY (applyConnectionLink skips it) — not the device's current value passed back, so the text can tell 'not included' from 'included'")
         check(ft.contains("serverName = ConnectionLinkFragment.clean(n)"),
               "freeturn://: the JSON `name` goes through the same cleaning rule as a fragment")
         check(ft.contains("let (servers, search) = WireGuardConfText.splitDNS(dns)")
               && ft.contains("dnsSearch.append(contentsOf: wg?.dnsSearchDomains ?? [])")
               && ft.contains("dnsSearchDomainsIgnored: dnsSearch.isEmpty ? nil : dnsSearch"),
-              "🚨 freeturn://: `dnss` goes through splitDNS (addresses only) and the search domains of both sources are plumbed to the text")
+              "freeturn://: `dnss` goes through splitDNS (addresses only) and the search domains of both sources are plumbed to the text")
         check(backup.contains("static func applyConnectionLink(_ link: ConnectionLink) -> ServerProfile {"),
               "applyConnectionLink returns the server it created — the receipt names what actually landed")
         let prompt = codeWithoutComments("VKTurnProxy/VKTurnProxy/ConnectionLinkImport.swift")
         check(prompt.contains("let keys = s.privateKey != nil") && prompt.contains("let vk = !s.vkLink.isEmpty"),
-              "🚨 the WRAP-S confirmation is composed from the LINK (keys present? call link present?), not from the mode")
+              "the WRAP-S confirmation is composed from the LINK (keys present? call link present?), not from the mode")
         check(prompt.contains("WireGuard keys and the VK call link are NOT included — enter them manually.")
               && prompt.contains("WireGuard keys are NOT included — enter them manually.")
               && prompt.contains("The VK call link is NOT included — enter it manually.")
@@ -4154,21 +4135,21 @@ do {
         check(prompt.contains("if s.tunnelAddress != nil { from.append(\"tunnel address\") }")
               && prompt.contains("if s.dnsServers != nil { from.append(\"DNS\") }")
               && prompt.contains("has no IPv4 address"),
-              "🚨 'tunnel address' and 'DNS' are claimed only when they were actually taken; a missing IPv4 address is said")
+              "'tunnel address' and 'DNS' are claimed only when they were actually taken; a missing IPv4 address is said")
         check(prompt.contains("s.wgConfUnreadable == true") && prompt.contains("could not be read"),
               "a wg section with no usable key pair is reported as unreadable, not as 'not included'")
         check(prompt.contains("s.dnsSearchDomainsIgnored") && prompt.contains("search domains in the link"),
               "ignored DNS search domains are named in the confirmation")
         check(prompt.contains("s.awgWireParametersIgnored") && prompt.contains("AmneziaWG config") && prompt.contains("text += awg")
               && prompt.contains("$0.isLetter || $0.isNumber"),
-              "🚨 an AmneziaWG conf's wire-changing parameters are named IN the confirmation text (appended, not just composed), through a letters-and-digits filter")
+              "an AmneziaWG conf's wire-changing parameters are named IN the confirmation text (appended, not just composed), through a letters-and-digits filter")
         check(prompt.contains("let created = BackupManager.applyConnectionLink(link)") && prompt.contains("Added \\\"\\(created.serverName)\\\""),
               "the receipt shows the name the server actually got")
     }
     let editView = codeWithoutComments("VKTurnProxy/VKTurnProxy/ServerEditView.swift")
     check(editView.contains("hint(ConfigValidation.csqttDeviceID(draft.csqttDeviceID, onEditScreen: true))"),
           "the edit screen shows the Device ID requirement under the field, in the edit screen's wording")
-    // 🚨 THE MAIN SCREEN GENERATES NOTHING, so its wording must not say "open
+    // THE MAIN SCREEN GENERATES NOTHING, so its wording must not say "open
     //    this screen again" (§60 audit item 11, 2026-09-08): it points to
     //    Settings. Pinned at both ends — the main screen's call does not ask
     //    for the edit screen's wording, and the default wording has no "this
@@ -4192,7 +4173,7 @@ do {
 
 print("The provider's cross-queue state — the watchdog slots behind the lock, the path state on one queue, a stop during the start is no failure")
 
-// 🚨 §65's LEFTOVERS (2026-09-07, closed in build 384). After the native
+// §65's LEFTOVERS (2026-09-07, closed in build 384). After the native
 //    bridge's device went behind tunnelsMu and the provider's backend behind
 //    backendLock, three things stayed bare in the provider: (a) the two
 //    watchdog timer slots, written by the start, by the timer's own handler
@@ -4215,12 +4196,12 @@ do {
               "the \(slot) slot is declared as a stored optional timer")
         let mentions = provider.components(separatedBy: slot).count - 1
         check(mentions == 3,
-              "🚨 \(slot) is touched outside swapWatchdog (\(mentions) mentions, want the declaration + the start's install + the stop's clear)")
+              "\(slot) is touched outside swapWatchdog (\(mentions) mentions, want the declaration + the start's install + the stop's clear)")
         let keyPathUses = provider.components(separatedBy: "swapWatchdog(\\.\(slot), ").count - 1
         check(keyPathUses == 2,
-              "🚨 \(slot) must be reached ONLY as swapWatchdog's key path — install and clear (\(keyPathUses) uses)")
+              "\(slot) must be reached ONLY as swapWatchdog's key path — install and clear (\(keyPathUses) uses)")
         check(!provider.contains("\(slot)?.cancel()") && !provider.contains("\(slot) = ") && !provider.contains("\(slot)?."),
-              "🚨 a bare cancel or store on \(slot) is back — three contexts on one stored property")
+              "a bare cancel or store on \(slot) is back — three contexts on one stored property")
     }
     // swapWatchdog's shape: ONE critical section around the slot AND the stop
     // flag (read the displaced timer, read the flag, store the new timer or
@@ -4231,7 +4212,7 @@ do {
         check(inOrder(body, ["backendLock.lock()", "let displaced = self[keyPath: slot]", "let stopped = _stopRequested",
                              "self[keyPath: slot] = stopped ? nil : timer", "backendLock.unlock()",
                              "displaced?.cancel()", "if stopped { timer?.cancel() }"]),
-              "🚨 swapWatchdog: lock → read the slot → read the stop flag → store (nothing after the stop) → unlock → cancel the displaced timer → cancel the refused one, in that order")
+              "swapWatchdog: lock -> read the slot -> read the stop flag -> store (nothing after the stop) -> unlock -> cancel the displaced timer -> cancel the refused one, in that order")
         check(body.components(separatedBy: "backendLock.lock()").count - 1 == 1
               && body.components(separatedBy: "self[keyPath: slot] = ").count - 1 == 1,
               "swapWatchdog takes the lock once and stores once — the order pin above is not satisfied by a duplicate")
@@ -4248,7 +4229,7 @@ do {
             let body = String(provider[s.upperBound...].prefix(1400))
             let install = "swapWatchdog(\\.\(slot), timer)"
             check(inOrder(body, [install, "timer.resume()"]) && !inOrder(body, ["timer.resume()", install]),
-                  "🚨 \(start) must install the timer (swapWatchdog) BEFORE timer.resume() — resumed first, a stop between the two misses it")
+                  "\(start) must install the timer (swapWatchdog) BEFORE timer.resume() — resumed first, a stop between the two misses it")
         } else {
             check(false, "could not find \(start) in the provider")
         }
@@ -4262,10 +4243,10 @@ do {
     if let fetch = provider.range(of: "NEHotspotNetwork.fetchCurrent {") {
         let body = String(provider[fetch.upperBound...].prefix(2400))
         check(inOrder(body, ["pathMonitorQueue.async {", "currentWiFiSSID = ", "process()"]),
-              "🚨 the fetchCurrent callback must hop onto pathMonitorQueue BEFORE it writes currentWiFiSSID and runs process() — fetchCurrent answers on its own queue")
+              "the fetchCurrent callback must hop onto pathMonitorQueue BEFORE it writes currentWiFiSSID and runs process() — fetchCurrent answers on its own queue")
         if let hop = body.range(of: "pathMonitorQueue.async {") {
             check(!String(body[..<hop.lowerBound]).contains("currentWiFiSSID"),
-                  "🚨 currentWiFiSSID is written before the hop onto pathMonitorQueue")
+                  "currentWiFiSSID is written before the hop onto pathMonitorQueue")
         }
     } else {
         check(false, "could not find NEHotspotNetwork.fetchCurrent in the provider")
@@ -4276,12 +4257,12 @@ do {
         let body = String(provider[stop.upperBound...].prefix(1000))
         check(inOrder(body, ["swapPathMonitor(nil)", "pathMonitorQueue.async", "self.lastPathDescription = nil",
                              "self.lastPathEssentialIdentity = nil", "self.currentWiFiSSID = nil"]),
-              "🚨 stopPathMonitoring: take the monitor out under the lock (swapPathMonitor), then clear the three path-state fields INSIDE pathMonitorQueue.async")
+              "stopPathMonitoring: take the monitor out under the lock (swapPathMonitor), then clear the three path-state fields INSIDE pathMonitorQueue.async")
         if let q = body.range(of: "pathMonitorQueue.async") {
             let beforeHop = String(body[..<q.lowerBound])
             check(!beforeHop.contains("lastPathDescription") && !beforeHop.contains("lastPathEssentialIdentity")
                   && !beforeHop.contains("currentWiFiSSID"),
-                  "🚨 stopPathMonitoring clears path state from stopTunnel's thread — the §65 race")
+                  "stopPathMonitoring clears path state from stopTunnel's thread — the §65 race")
         }
     } else {
         check(false, "could not find stopPathMonitoring in the provider")
@@ -4307,16 +4288,16 @@ do {
         let body = String(provider[fetch.upperBound...].prefix(3000))
         check(inOrder(body, ["pathMonitorQueue.async {", "network?.ssid", "self.carriedWiFiSSID = false",
                              "asyncAfter(deadline: .now() + self.wifiSSIDRetryDelay)", "self.carriedWiFiSSID = true", "process()"]),
-              "🚨 a nil SSID on wifi is asked again once after the pause, and a nil that stands on a satisfied path carries the last known SSID — before process() judges the event")
+              "a nil SSID on wifi is asked again once after the pause, and a nil that stands on a satisfied path carries the last known SSID — before process() judges the event")
         check(body.contains("path.status == .satisfied, self.currentWiFiSSID != nil"),
-              "🚨 the carry needs a SATISFIED wifi path and a last known SSID — anything else clears the SSID as before")
+              "the carry needs a SATISFIED wifi path and a last known SSID — anything else clears the SSID as before")
     } else {
         check(false, "could not find NEHotspotNetwork.fetchCurrent in the provider (b2)")
     }
     if let ident = provider.range(of: "private func pathEssentialIdentity(") {
         let body = String(provider[ident.upperBound...].prefix(1800))
         check(body.contains("components.append(\"ssid=\\\"\\(ssid)\\\"\")") && !body.contains("carried"),
-              "🚨 the essential identity carries the SSID itself and never the carried marker — a carried SSID is the same network")
+              "the essential identity carries the SSID itself and never the carried marker — a carried SSID is the same network")
     } else {
         check(false, "could not find pathEssentialIdentity in the provider")
     }
@@ -4352,7 +4333,7 @@ do {
         let body = String(provider[handler.upperBound...].prefix(600))
         check(inOrder(body, ["guard let self = self else { return }", "self.pathEventGeneration &+= 1",
                              "let generation = self.pathEventGeneration", "let process = {"]),
-              "🚨 the handler bumps the generation and takes its own copy BEFORE anything else — every event supersedes every earlier one")
+              "the handler bumps the generation and takes its own copy BEFORE anything else — every event supersedes every earlier one")
     } else {
         check(false, "could not find the path update handler in the provider")
     }
@@ -4360,7 +4341,7 @@ do {
         let body = String(provider[ask.upperBound...].prefix(500))
         check(inOrder(body, ["guard generation == self.pathEventGeneration else {", "return", "asks += 1",
                              "NEHotspotNetwork.fetchCurrent {"]),
-              "🚨 a retry for a superseded event asks nothing — the check comes before the fetch")
+              "a retry for a superseded event asks nothing — the check comes before the fetch")
     } else {
         check(false, "could not find askSSID in the provider")
     }
@@ -4368,12 +4349,12 @@ do {
         let body = String(provider[fetch.upperBound...].prefix(3200))
         check(inOrder(body, ["pathMonitorQueue.async {", "guard generation == self.pathEventGeneration else {", "return",
                              "network?.ssid"]),
-              "🚨 the fetch answer is judged against the generation right after the hop and before any store")
+              "the fetch answer is judged against the generation right after the hop and before any store")
         if let hop = body.range(of: "pathMonitorQueue.async {"),
            let gate = body.range(of: "guard generation == self.pathEventGeneration", range: hop.upperBound..<body.endIndex) {
             let between = String(body[hop.upperBound..<gate.lowerBound])
             check(!between.contains("currentWiFiSSID =") && !between.contains("carriedWiFiSSID =") && !between.contains("process()"),
-                  "🚨 nothing is stored and no event is run between the hop and the generation check")
+                  "nothing is stored and no event is run between the hop and the generation check")
         }
     } else {
         check(false, "could not find NEHotspotNetwork.fetchCurrent in the provider (b3)")
@@ -4381,7 +4362,7 @@ do {
     if let stop = provider.range(of: "private func stopPathMonitoring()") {
         let body = String(provider[stop.upperBound...].prefix(1400))
         check(inOrder(body, ["pathMonitorQueue.async", "self.pathEventGeneration &+= 1", "self.lastPathDescription = nil"]),
-              "🚨 the stop invalidates every pending fetch and retry — the bump on the queue, before the clear")
+              "the stop invalidates every pending fetch and retry — the bump on the queue, before the clear")
     }
     check(provider.components(separatedBy: "pathEventGeneration &+= 1").count - 1 == 2,
           "the generation moves in exactly two places — the handler and the stop (the order pins above are not satisfied by a duplicate)")
@@ -4402,14 +4383,14 @@ do {
         // test the interface the same way, for a different purpose.
         let body = String(provider[handler.upperBound..<started.lowerBound])
         check(body.contains("if path.usesInterfaceType(Network.NWInterface.InterfaceType.wifi), path.status == .satisfied {"),
-              "🚨 the SSID fetch is entered only on a SATISFIED wifi path — a loss is judged at once")
+              "the SSID fetch is entered only on a SATISFIED wifi path — a loss is judged at once")
         check(!body.contains("if path.usesInterfaceType(Network.NWInterface.InterfaceType.wifi) {"),
-              "🚨 no bare wifi test guards the fetch — an unsatisfied wifi event must not wait for an SSID")
+              "no bare wifi test guards the fetch — an unsatisfied wifi event must not wait for an SSID")
         if let branch = body.range(of: "path.status == .satisfied {"),
            let elseAt = body.range(of: "} else {", range: branch.upperBound..<body.endIndex) {
             let tail = String(body[elseAt.upperBound...].prefix(400))
             check(inOrder(tail, ["self.currentWiFiSSID = nil", "self.carriedWiFiSSID = false", "process()"]),
-                  "🚨 the other branch clears the SSID and the carry and judges the event now")
+                  "the other branch clears the SSID and the carry and judges the event now")
         } else {
             check(false, "could not find the fetch branch's else in the handler")
         }
@@ -4424,14 +4405,14 @@ do {
     //     attach answers -1 / -2 for it). stopTunnel raises `_stopRequested`
     //     under backendLock before it clears or turns anything off; every
     //     failure branch after the backend exists ends in failStart, which
-    //     reads the flag: stopped → a plain log line, clearBackend, the
+    //     reads the flag: stopped -> a plain log line, clearBackend, the
     //     stoppedDuringStartError NSError; otherwise the branch's own line and
     //     error exactly as before, plus the VKAuth watchdog and the path
     //     monitor stopped (a failed start had left both running).
     check(provider.contains("private var _stopRequested = false"), "the stop flag is declared")
     let flagMentions = provider.components(separatedBy: "_stopRequested").count - 1
     check(flagMentions == 6,
-          "🚨 _stopRequested is touched outside its sites (\(flagMentions) mentions, want the declaration, the locked getter, startTunnel's reset, stopTunnel's set, swapWatchdog's and swapPathMonitor's reads)")
+          "_stopRequested is touched outside its sites (\(flagMentions) mentions, want the declaration, the locked getter, startTunnel's reset, stopTunnel's set, swapWatchdog's and swapPathMonitor's reads)")
     if let getter = provider.range(of: "private var stopRequested: Bool {") {
         let body = String(provider[getter.upperBound...].prefix(200))
         check(inOrder(body, ["backendLock.lock()", "defer { backendLock.unlock() }", "return _stopRequested"]),
@@ -4450,11 +4431,11 @@ do {
         let body = String(provider[stop.upperBound...].prefix(3000))
         check(inOrder(body, ["backendLock.lock()", "_stopRequested = true", "backendLock.unlock()", "stopPathMonitoring()",
                              "stopAuthErrorWatchdog()", "stopCsqttWatchdog()", "backend.turnOff()"]),
-              "🚨 stopTunnel raises the stop flag under the lock BEFORE the clears and turnOff — a start's failure branch and a late watchdog install decide by it")
+              "stopTunnel raises the stop flag under the lock BEFORE the clears and turnOff — a start's failure branch and a late watchdog install decide by it")
     } else {
         check(false, "could not find stopTunnel in the provider")
     }
-    // 🚨 THE FLAG DECIDES WHAT IS SAID, NEVER WHAT IS DONE. Build 384's first
+    // THE FLAG DECIDES WHAT IS SAID, NEVER WHAT IS DONE. Build 384's first
     //    cut skipped turnOff on the flag; stopTunnel then read a backend that
     //    clear had emptied and nobody turned the Go tunnel off (the user's
     //    review, both completions called, turnOff zero times). The teardown
@@ -4465,10 +4446,10 @@ do {
         check(inOrder(body, ["let stopped = stopRequested", "logMsg(stopped ? ", "the tunnel was stopped during the start", ": line)",
                              "stopAuthErrorWatchdog()", "stopPathMonitoring()", "backend.turnOff()", "clearBackend(backend)",
                              "completionHandler(stopped ? Self.stoppedDuringStartError() : error)"]),
-              "🚨 failStart: read the flag once, log the stop's line or the branch's, then ONE teardown — the VKAuth watchdog, the path monitor, turnOff, clear — and the completion carries the stop's error or the branch's, in that order")
+              "failStart: read the flag once, log the stop's line or the branch's, then ONE teardown — the VKAuth watchdog, the path monitor, turnOff, clear — and the completion carries the stop's error or the branch's, in that order")
         if let end = body.range(of: "\n    }\n") {
             check(!String(body[..<end.lowerBound]).contains("return"),
-                  "🚨 failStart returns early — a branch that skips part of the teardown on the flag is the hole of 2026-09-14")
+                  "failStart returns early — a branch that skips part of the teardown on the flag is the hole of 2026-09-14")
         } else {
             check(false, "could not find the end of failStart")
         }
@@ -4476,7 +4457,7 @@ do {
               && body.components(separatedBy: "clearBackend(backend)").count - 1 == 1,
               "failStart turns off once and clears once — the order pin above is not satisfied by a duplicate")
     } else {
-        check(false, "🚨 could not find failStart in the provider — every failure branch after the backend exists must end there")
+        check(false, "could not find failStart in the provider — every failure branch after the backend exists must end there")
     }
     // The monitor's slot: swapped under the lock like the watchdog slots
     // (stopTunnel and failStart may both stop it from different threads — an
@@ -4484,15 +4465,15 @@ do {
     check(provider.contains("private var _pathMonitor: NWPathMonitor?"), "the path monitor's slot is declared")
     let monitorMentions = provider.components(separatedBy: "_pathMonitor").count - 1
     check(monitorMentions == 3,
-          "🚨 _pathMonitor is touched outside swapPathMonitor (\(monitorMentions) mentions, want the declaration + the helper's read and store)")
+          "_pathMonitor is touched outside swapPathMonitor (\(monitorMentions) mentions, want the declaration + the helper's read and store)")
     check(!provider.contains("pathMonitor?.cancel()") && !provider.contains("pathMonitor = monitor") && !provider.contains("pathMonitor = nil"),
-          "🚨 a bare cancel or store on the path monitor is back — two threads on one stored reference")
+          "a bare cancel or store on the path monitor is back — two threads on one stored reference")
     if let swap = provider.range(of: "private func swapPathMonitor(") {
         let body = String(provider[swap.upperBound...].prefix(900))
         check(inOrder(body, ["backendLock.lock()", "let displaced = _pathMonitor", "let stopped = _stopRequested",
                              "_pathMonitor = stopped ? nil : monitor", "backendLock.unlock()",
                              "displaced?.cancel()", "if stopped { monitor?.cancel() }"]),
-              "🚨 swapPathMonitor: lock → read the slot → read the stop flag → store (nothing after the stop) → unlock → cancel the displaced monitor → cancel the refused one, in that order")
+              "swapPathMonitor: lock -> read the slot -> read the stop flag -> store (nothing after the stop) -> unlock -> cancel the displaced monitor -> cancel the refused one, in that order")
     } else {
         check(false, "could not find swapPathMonitor in the provider")
     }
@@ -4509,7 +4490,7 @@ do {
     // completes with an error on its own.
     let turnOffs = provider.components(separatedBy: "backend.turnOff()").count - 1
     check(turnOffs == 2,
-          "🚨 a failure branch tears down on its own (\(turnOffs) backend.turnOff() calls, want failStart's and stopTunnel's)")
+          "a failure branch tears down on its own (\(turnOffs) backend.turnOff() calls, want failStart's and stopTunnel's)")
     let failStarts = provider.components(separatedBy: "self.failStart(backend, at: ").count - 1
     check(failStarts == 9,
           "every failure branch after the backend exists goes through failStart (\(failStarts) call sites, want 9: the waitReady timeout and failure, WRAP-A ×3, the csqtt provision, setTunnelNetworkSettings, the TUN fd, the attach)")
@@ -4518,7 +4499,7 @@ do {
         let rest = String(provider[install.upperBound..<end.lowerBound])
         check(!rest.contains("completionHandler(VPNError.") && !rest.contains("completionHandler(Self.csqttStopError")
               && !rest.contains("completionHandler(error)") && rest.contains("completionHandler(nil)"),
-              "🚨 a failure branch after the backend's install completes on its own — it must go through failStart, which knows whether the stop ran")
+              "a failure branch after the backend's install completes on its own — it must go through failStart, which knows whether the stop ran")
     } else {
         check(false, "could not find the backend install and the end of startTunnel in the provider")
     }
@@ -4527,17 +4508,17 @@ do {
         check(body.contains("NSLocalizedDescriptionKey") && body.contains("domain: \"VKTurnProxy\""),
               "stoppedDuringStartError carries its text in NSLocalizedDescriptionKey under the VKTurnProxy domain — a Swift LocalizedError's text does not cross to the app")
     } else {
-        check(false, "🚨 the stop-during-start outcome must be an NSError (stoppedDuringStartError) — the text crosses to the app in userInfo, like the watchdog reasons")
+        check(false, "the stop-during-start outcome must be an NSError (stoppedDuringStartError) — the text crosses to the app in userInfo, like the watchdog reasons")
     }
 }
 
 print("The proxy-config log line — secrets leave it STRUCTURALLY, never by a pattern over the text")
 
-// 🚨 THE csqtt PASSWORD IS THE TUNNEL'S ONLY KEY, AND THE LOG LINE IS WHAT
+// THE csqtt PASSWORD IS THE TUNNEL'S ONLY KEY, AND THE LOG LINE IS WHAT
 //    USERS SEND US. Build 355 masked it with a regular expression over the
 //    serialized JSON; JSON writes a quote inside a string as \" and the
 //    pattern stopped there, so a password containing a quote leaked its tail
-//    (user, 2026-09-07: `"SECRET_AFTER_QUOTE` → `"…"SECRET_AFTER_QUOTE"`).
+//    (user, 2026-09-07: `"SECRET_AFTER_QUOTE` -> `"…"SECRET_AFTER_QUOTE"`).
 //    These checks RUN the real redaction (compiled in by run.sh) on real
 //    encodings — the same JSONSerialization the app builds the config with —
 //    and on hand-written JSON the app never writes but a future producer
@@ -4558,7 +4539,7 @@ do {
     check(encoded.contains("\\\"" + marker),
           "fixture: the encoding carries \\\" right before the secret — where the regex stopped")
     let line = ProxyConfigRedaction.redacted(encoded)
-    check(!line.contains(marker), "🚨 a csqtt password containing a quote leaks past the redaction")
+    check(!line.contains(marker), "a csqtt password containing a quote leaks past the redaction")
     check(line.contains("\"csqtt_password\":\"…\""), "the password field stays on the line, masked")
     check(line.contains("\"peer_addr\":\"203.0.113.16:46000\"") && line.contains("\"num_conns\":30")
               && line.contains("\"csqtt_device_id\":\"iphoneSE3\"") && line.contains("\"use_csqtt\":true"),
@@ -4584,7 +4565,7 @@ do {
         "seeded_turn": ["address": "9.9.9.9:3478", "username": "1700000000:u1", "password": "C" + marker],
         "vk_host_ips": ["login.vk.ru": ["1.1.1.1"]]]
     let nat = ProxyConfigRedaction.redacted(encode(native))
-    check(!nat.contains(marker), "🚨 wrap_a_password / wrap_key_hex / seeded_turn.password leak past the redaction")
+    check(!nat.contains(marker), "wrap_a_password / wrap_key_hex / seeded_turn.password leak past the redaction")
     check(nat.contains("\"wrap_a_password\":\"…\"") && nat.contains("\"wrap_key_hex\":\"…\"")
               && nat.contains("\"password\":\"…\""),
           "every secret key stays on the line, masked")
@@ -4601,12 +4582,12 @@ do {
               && handOut.contains("\"peer_addr\":\"h:1\""),
           "a \\u0022 escape and free-form whitespace are still just a value under a key")
 
-    // Not a JSON object → nothing of the input reaches the line.
+    // Not a JSON object -> nothing of the input reaches the line.
     for bad in ["{\"csqtt_password\":\"\(marker)", "[\"\(marker)\"]", "\"\(marker)\"", "",
                 "csqtt_password=\(marker)"] {
         let out = ProxyConfigRedaction.redacted(bad)
         check(!out.contains(marker) && out.hasPrefix("<proxy config not logged"),
-              "🚨 unparseable input \(String(bad.prefix(12)).debugDescription)… is replaced whole, never echoed")
+              "unparseable input \(String(bad.prefix(12)).debugDescription)… is replaced whole, never echoed")
     }
 
     // The same input gives the same line, keys sorted — greppable across logs.
@@ -4748,9 +4729,9 @@ do {
     let v2 = "csqtt://NkkHyOlq9t-U5_gaaE_hZWZI55-AmCNWC7Lus5XTNjXPy4RXtckxdjTCJ-Tto_x1I0YqhjN_uFVVxL9L8k46uasXLzZw3ETNZItuIGZnz1KyPLaGaIwcpqAn-buBzeyZP3hv1rEEuDkXnsPtLK4PPA"
     let published = "csqtt://GNANVH0fhD6MisDFiWP_P0Bm_FHr-frawgfwur3Zx4ipjJx8gk-M6ZZbnDr_2clwPmzO-QS8AkiHLaMXyYO1RHyPeehXPqTc6jJi_iw72fRQJ9AR918ne5XsBRg"
     check(Csqtt25Link.decode(v1) == F(host: "192.0.2.10", port: 46000, password: "pw-25", hashes: ["hashAAAA1111", "hashBBBB2222"]),
-          "🚨 a 2.5 link made by the Go side decodes to its host, port, password and both hashes")
+          "a 2.5 link made by the Go side decodes to its host, port, password and both hashes")
     check(Csqtt25Link.decode(v2) == F(host: "vps.example", port: 46001, password: "p w%&+x=y", hashes: []),
-          "🚨 a password with a space, % & + and = comes out as it went in; a token in place of the hashes brings none")
+          "a password with a space, % & + and = comes out as it went in; a token in place of the hashes brings none")
     if let p = Csqtt25Link.decode(published) {
         check(p.port == 46000 && !p.host.isEmpty && !p.password.isEmpty, "the reference app's own published link decodes")
     } else {
@@ -4768,7 +4749,7 @@ do {
     // What decrypts but is not the connect query is refused, as the Go side refuses it.
     for (name, raw) in [("another version", "csqtt://QxnK7ieyYxLX16jqKII9BDiJrK2CBv32-31plXk3jzgkZH1Ba24n99gVl5YQclxbUP2DvAljT3I12PDkifMD_skuHf5zOIj0SZJ0SIQG"), ("no host", "csqtt://Rld1Mj_VzkIJiWS9rNWmbXsKoNV8M7cHds0kruNEPdQdrxqf6VaSXE3SmWW560Fg7OXSeUIMnw8maLsSZQ"),
                         ("a port out of range", "csqtt://jKOCoCXO6PRePBYw57i10dSLKYqvjtd9-13Lr7jSwb0K7bZFJut-mTKRG-xRiHTPmisNtRRycMbugInWA1SNoJYB7s7rRug7pzkK8XfR"), ("a broken percent escape", "csqtt://-XKVjMbj9TMZWbYhSfTE-bxVap9N0JMj2gfG_G8-VWO7Uv4vYShl-CWA3frQ0YmcXfJvfMc82ORQ9xg4hQPGY1XVKWpjKJdNTppLLLOz14w")] {
-        check(Csqtt25Link.decode(raw) == nil, "🚨 a link that decrypts to \(name) is refused")
+        check(Csqtt25Link.decode(raw) == nil, "a link that decrypts to \(name) is refused")
     }
     check(Csqtt25Link.decode("csqtt://xTS74zTPSQp1dWYLzzRGDC2RuwmBppMZw93BSrT-qKdVLvR3QBvi5SRIhr9T8KBziL8OZ-faBzjPxFVv4fIFayZlMw") == nil,
           "a link that decrypts to an EMPTY host is refused too, as the Go side refuses it")
@@ -4777,7 +4758,7 @@ do {
     check(Csqtt25Link.decode("csqtt://B3ndQg97uU9BnNuX30Stmh2LmdGmB-16qfWsYOBe6YtVImkrvPJfvCzzIH4OWeLLe3IRdmTigoV15iPkTxPQLreboe159g3ACg") == F(host: "vps.example", port: 46002, password: "bare", hashes: []),
           "a query without the `connect?` in front is read")
     check(Csqtt25Link.decode("csqtt://9bhwz_bpP0BEMx4UAfrF2-2oKZzmPcI4BH1GCKOqJAMQ_aicz3Fmp_K8vRoINqCbQvYxfCmnq6s6oykwiYWnzvMb0af6ufsFyB97pPViOIY-bAwOBTFzM_YJ2z9v4cPs") == F(host: "vps.example", port: 46000, password: "a+b", hashes: ["h1", "h2", "h3"]),
-          "🚨 a `+` separates the hashes and is never a space — in a password it stays a `+`")
+          "a `+` separates the hashes and is never a space — in a password it stays a `+`")
     // The Go side's verdicts on two more links: a password's ends, a short body.
     let padpw = "csqtt://QLcKU8RqVf-BhfZ_MiX_rtJkMfdmvksIQVFfjUkR0Yj9Tpllwj0x82PsP264P_P5jaKX7JGGrLRjwKAY9nhV5J0xp8X2HqU4ynIUpbxP5GVoK227sqx0ShtDFKswQoxC_72B"
     check(Csqtt25Link.decode(padpw) == F(host: "vps.example", port: 46003, password: "pw x", hashes: ["h1"]),
@@ -4789,7 +4770,7 @@ do {
     check(Csqtt25Link.decode(bare) != nil && Csqtt25Link.decode(bare) == Csqtt25Link.decode(v1)
           && ConnectionLinkFragment.serverName(from: frag) == "My server"
           && Csqtt25Link.decode(v1 + "#My server") == nil,
-          "🚨 a 2.5 link with a #name decodes once the name is cut off — and not before")
+          "a 2.5 link with a #name decodes once the name is cut off — and not before")
     // What does not decrypt is not a 2.5 link.
     var damaged = Array(v1)
     damaged[70] = damaged[70] == "A" ? "B" : "A"
@@ -4800,18 +4781,18 @@ do {
                         ("the bare scheme", "csqtt://"),
                         ("another scheme's link", "wdtt://" + v1.dropFirst("csqtt://".count)),
                         ("the same body behind another scheme of the same length", "https://" + v1.dropFirst("csqtt://".count))] {
-        check(Csqtt25Link.decode(raw) == nil, "🚨 \(name) is not a 2.5 link")
+        check(Csqtt25Link.decode(raw) == nil, "\(name) is not a 2.5 link")
     }
 
     let linkSrc = source("VKTurnProxy/VKTurnProxy/Csqtt25Link.swift")
     check(!linkSrc.contains("\"token\"") && !linkSrc.contains("hasToken"),
-          "🚨 the decoder never reads a link's VK token — nothing of it is kept, not even the fact")
+          "the decoder never reads a link's VK token — nothing of it is kept, not even the fact")
     let backup = source("VKTurnProxy/VKTurnProxy/BackupManager.swift")
     if let a = backup.range(of: "if trimmed.lowercased().hasPrefix(\"csqtt://connect?\") {"),
        let b = backup.range(of: "} else if let enc = Csqtt25Link.decode(ConnectionLinkFragment.split(trimmed).0) {"),
        let c = backup.range(of: "guard let at = body.lastIndex(of: \"@\") else {") {
         check(a.lowerBound < b.lowerBound && b.lowerBound < c.lowerBound,
-              "🚨 the importer tries the encrypted form behind the plain connect form and BEFORE the legacy split")
+              "the importer tries the encrypted form behind the plain connect form and BEFORE the legacy split")
     } else {
         check(false, "the importer does not try the encrypted csqtt form")
     }
@@ -4824,7 +4805,7 @@ do {
               && fn.contains("var generation: String? = nil")
               && fn.components(separatedBy: "generation = ").count == 2
               && fn.contains("if let generation { settings.csqttGeneration = generation }"),
-              "🚨 a link that decrypts makes the server a 2.5 one — and only such a link does")
+              "a link that decrypts makes the server a 2.5 one — and only such a link does")
     } else {
         check(false, "an encrypted csqtt link does not set the server's generation")
     }
@@ -4864,7 +4845,7 @@ do {
         } else { check(false, "the cache mirror decodes a file with `addresses`") }
     }
     // 2026-10-20: cookie mode's quota clock is the RELAY's — Go's `relay_used_at`
-    // (relay → Unix seconds) at the file's top level, beside the entries; the
+    // (relay -> Unix seconds) at the file's top level, beside the entries; the
     // mirror has to carry it through a backup round trip, or a restore drops the
     // clocks of the relays whose slots were dropped (the user's review of 451).
     do {
@@ -4874,11 +4855,11 @@ do {
         if let f = try? JSONDecoder().decode(CredCacheFile.self, from: json) {
             check(f.relay_used_at?["203.0.113.11:19302"] == 1760000000, "the cache mirror reads the relays' quota clocks (`relay_used_at`)")
             if let back = try? JSONEncoder().encode(f), let text = String(data: back, encoding: .utf8) {
-                check(text.contains("relay_used_at") && text.contains("1760000000"), "🚨 the cache mirror writes the relays' quota clocks back (a backup round trip keeps them)")
+                check(text.contains("relay_used_at") && text.contains("1760000000"), "the cache mirror writes the relays' quota clocks back (a backup round trip keeps them)")
             } else { check(false, "the cache mirror re-encodes a file with `relay_used_at`") }
         } else { check(false, "the cache mirror decodes a file with `relay_used_at`") }
     }
-    // 2026-10-31: the last use BY RELAY — Go's `used_on` (relay → Unix seconds)
+    // 2026-10-31: the last use BY RELAY — Go's `used_on` (relay -> Unix seconds)
     // on every entry: VK's quota is per (identity, relay), the pool keeps the
     // history per relay and asks the clock of the relay a slot dials; the
     // mirror has to carry it through a backup round trip, or a restore reads
@@ -4890,7 +4871,7 @@ do {
         if let f = try? JSONDecoder().decode(CredCacheFile.self, from: json) {
             check(f.creds.first?.used_on?["203.0.113.12:19302"] == 1760000000, "the cache mirror reads a credential's last use by relay (`used_on`)")
             if let back = try? JSONEncoder().encode(f), let text = String(data: back, encoding: .utf8) {
-                check(text.contains("used_on") && text.contains("203.0.113.12:19302"), "🚨 the cache mirror writes the last use by relay back (a backup round trip keeps it)")
+                check(text.contains("used_on") && text.contains("203.0.113.12:19302"), "the cache mirror writes the last use by relay back (a backup round trip keeps it)")
             } else { check(false, "the cache mirror re-encodes a file with `used_on`") }
         } else { check(false, "the cache mirror decodes a file with `used_on`") }
     }
@@ -4898,7 +4879,7 @@ do {
     let native = "creds-pool.json", csqttFile = "creds-pool-csqtt.json"
     let cookie = file(CredCache.modeCookie), anon = file(CredCache.modeAnon), old = file(nil)
     check(CredCache.validCred(in: cookie, now: now, useCookieAuth: true, relayLegTCP: true) != nil, "a cookie file seeds a cookie connect")
-    check(CredCache.validCred(in: cookie, now: now, useCookieAuth: false, relayLegTCP: true) == nil, "🚨 a cookie file gives NO seed to an anonymous connect (the account's cred would deanonymise it)")
+    check(CredCache.validCred(in: cookie, now: now, useCookieAuth: false, relayLegTCP: true) == nil, "a cookie file gives NO seed to an anonymous connect (the account's cred would deanonymise it)")
     check(CredCache.validCred(in: anon, now: now, useCookieAuth: false, relayLegTCP: true) != nil, "an anonymous file seeds an anonymous connect")
     check(CredCache.validCred(in: anon, now: now, useCookieAuth: true, relayLegTCP: true) == nil, "an anonymous file gives no seed to a cookie connect")
     check(CredCache.validCred(in: old, now: now, useCookieAuth: false, relayLegTCP: true) != nil, "a file from before the field is an anonymous one: it seeds an anonymous connect")
@@ -4908,7 +4889,7 @@ do {
     let enc = JSONEncoder(); enc.outputFormatting = [.sortedKeys]
     if let data = try? enc.encode(cookie), let text = String(data: data, encoding: .utf8),
        let back = try? JSONDecoder().decode(CredCacheFile.self, from: data) {
-        check(text.contains("\"mode\":\"cookie\"") && back.mode == CredCache.modeCookie, "🚨 the mode survives the backup's encode and decode")
+        check(text.contains("\"mode\":\"cookie\"") && back.mode == CredCache.modeCookie, "the mode survives the backup's encode and decode")
     } else {
         check(false, "the cache file did not round-trip through Codable")
     }
@@ -4932,24 +4913,24 @@ do {
         }
         func seed(_ f: CredCacheFile, tcp: Bool) -> Bool { CredCache.validCred(in: f, now: now, useCookieAuth: true, relayLegTCP: tcp) != nil }
         check(!seed(used(185, leg: "tcp"), tcp: true), "a cred used 185 s ago gives no seed yet, written and read over TCP")
-        check(seed(used(195, leg: "tcp"), tcp: true), "🚨 a cred used 195 s ago seeds a connect over TCP when its file was written over TCP (190 s, not the ten minutes)")
-        check(!seed(used(300, leg: "tcp"), tcp: false), "🚨 a file written over TCP keeps the ten minutes for a connect over UDP")
-        check(!seed(used(300, leg: "udp"), tcp: true), "🚨 a file written over UDP keeps the ten minutes for a connect over TCP (its allocations run out their lifetime)")
-        check(!seed(used(300, leg: nil), tcp: true), "🚨 a file that names no relay leg keeps the ten minutes")
+        check(seed(used(195, leg: "tcp"), tcp: true), "a cred used 195 s ago seeds a connect over TCP when its file was written over TCP (190 s, not the ten minutes)")
+        check(!seed(used(300, leg: "tcp"), tcp: false), "a file written over TCP keeps the ten minutes for a connect over UDP")
+        check(!seed(used(300, leg: "udp"), tcp: true), "a file written over UDP keeps the ten minutes for a connect over TCP (its allocations run out their lifetime)")
+        check(!seed(used(300, leg: nil), tcp: true), "a file that names no relay leg keeps the ten minutes")
         check(seed(used(601, leg: nil), tcp: false), "…and past them it seeds, as ever")
         check(CredCache.cooldown(for: used(1, leg: "tcp"), relayLegTCP: true) == 190 && CredCache.saturationCooldown == 600, "the two cooldowns are 190 s and 600 s")
         // The number is the POOL's: tcpFileStampHold = the hold behind a lost path + a save interval.
         let hold = codeWithoutComments("pkg/proxy/tcphold.go"), creds = codeWithoutComments("pkg/proxy/creds.go")
         check(hold.contains("const tcpFileStampHold = tcpLostPathHold + credPeriodicSaveInterval") && hold.contains("const tcpLostPathHold = 130 * time.Second")
               && creds.contains("const credPeriodicSaveInterval = 60 * time.Second") && hold.contains("credCacheLegTCP = \"tcp\""),
-              "🚨 the app's 190 s and \"tcp\" are the pool's own (tcpFileStampHold = 130 s + 60 s; credCacheLegTCP)")
+              "the app's 190 s and \"tcp\" are the pool's own (tcpFileStampHold = 130 s + 60 s; credCacheLegTCP)")
         // The mirror carries both new fields through the backup's encode and decode.
         let json = Data("""
         {"version": \(CredCache.supportedVersion), "saved_at": 1, "mode": "cookie", "relay_leg": "tcp", "creds": [], "relay_used_at": {"203.0.113.11:19302": 1760000000}, "relay_refused_at": {"203.0.113.11:19302": 1760000001}}
         """.utf8)
         if let f = try? JSONDecoder().decode(CredCacheFile.self, from: json), let back = try? JSONEncoder().encode(f), let text = String(data: back, encoding: .utf8) {
             check(f.relay_leg == "tcp" && f.relay_refused_at?["203.0.113.11:19302"] == 1760000001, "the cache mirror reads the file's relay leg and its refusals")
-            check(text.contains("relay_leg") && text.contains("relay_refused_at") && text.contains("1760000001"), "🚨 the cache mirror writes the relay leg and the refusals back (a backup round trip keeps them)")
+            check(text.contains("relay_leg") && text.contains("relay_refused_at") && text.contains("1760000001"), "the cache mirror writes the relay leg and the refusals back (a backup round trip keeps them)")
         } else { check(false, "the cache mirror decodes and re-encodes a file with `relay_leg` and `relay_refused_at`") }
         if let data = try? enc.encode(old), let text = String(data: data, encoding: .utf8) {
             check(!text.contains("relay_leg") && !text.contains("relay_refused_at"), "a file without a relay leg is written without one (the pool reads absent as the ten minutes)")
@@ -4966,22 +4947,22 @@ do {
         """.utf8)
         if let f = try? JSONDecoder().decode(CredCacheFile.self, from: json) {
             check(f.creds.isEmpty && f.relay_refused_at?["203.0.113.11:19302"] == 1797310966 && f.relay_leg == "tcp",
-                  "🚨 a cache file whose creds is null decodes: an empty list, its relays' clocks and refusals kept")
+                  "a cache file whose creds is null decodes: an empty list, its relays' clocks and refusals kept")
             if let back = try? JSONEncoder().encode(f), let text = String(data: back, encoding: .utf8) {
                 check(text.contains("relay_refused_at") && text.contains("1797310966") && text.contains("\"creds\":[]"),
-                      "🚨 …and goes into a backup and back with its refusals (the list written as [])")
+                      "…and goes into a backup and back with its refusals (the list written as [])")
             } else { check(false, "a cache file with no credential re-encodes") }
-        } else { check(false, "🚨 a cache file whose creds is null decodes (the backup left the whole cache out)") }
+        } else { check(false, "a cache file whose creds is null decodes (the backup left the whole cache out)") }
         let noKey = Data("{\"version\": \(CredCache.supportedVersion), \"saved_at\": 1}".utf8)
         check((try? JSONDecoder().decode(CredCacheFile.self, from: noKey))?.creds.isEmpty == true, "a cache file with no creds key at all is an empty list too")
         let goSave = codeWithoutComments("pkg/proxy/creds.go")
-        check(goSave.contains("Creds: []credCacheEntry{},"), "🚨 the pool writes an empty list of credentials as [], never null")
+        check(goSave.contains("Creds: []credCacheEntry{},"), "the pool writes an empty list of credentials as [], never null")
         check(TurnCacheFiles.name(csqtt: false) == native && TurnCacheFiles.name(csqtt: true) == csqttFile && native != csqttFile,
               "the pool of a native connect reads creds-pool.json, csqtt's reads creds-pool-csqtt.json")
         let cc = codeWithoutComments("VKTurnProxy/VKTurnProxy/CredCache.swift")
         check(cc.contains("appendingPathComponent(TurnCacheFiles.name(csqtt: csqtt))") && cc.contains("guard let url = cacheURL(csqtt: csqtt) else { return nil }")
               && cc.components(separatedBy: "creds-pool").count == 1,
-              "🚨 the seed is read from the file of the pool the connect will run — no file name of CredCache's own")
+              "the seed is read from the file of the pool the connect will run — no file name of CredCache's own")
     }
     let bm = codeWithoutComments("VKTurnProxy/VKTurnProxy/BackupManager.swift")
     check(bm.contains("JSONDecoder().decode(CredCacheFile.self, from: data)") && bm.contains("try encoder.encode(pool)"),
@@ -5005,7 +4986,7 @@ do {
           "TunnelConfig names the override's hostnames (not its IP literals) in one helper")
     check(tm.contains("overrideHosts: TunnelConfig.turnOverrideHosts(config.turnServerOverrides))")
           && CallListRules.hostsResolvedBeforeStart(useCookieAuth: true, link: "", overrideHosts: ["turn.example.org", "turn2.example.org"]).suffix(2) == ["turn.example.org", "turn2.example.org"],
-          "🚨 a start pre-resolves the override's hostnames beside the VK hosts — the map reaches Go as vk_host_ips")
+          "a start pre-resolves the override's hostnames beside the VK hosts — the map reaches Go as vk_host_ips")
     for f in ["VKTurnProxy/VKTurnProxy/ConfigValidation.swift", "VKTurnProxy/VKTurnProxy/ServerEditView.swift", "VKTurnProxy/VKTurnProxy/AppConfig.swift"] {
         check(!source(f).contains("IP:port"), "\(f) says host:port, not IP:port — a name is accepted")
     }
@@ -5020,10 +5001,10 @@ do {
     check(cv.contains("static let turnServersVK = \"$vkurls\""), "ConfigValidation names the word once — the same as Go's TURNServersVK")
     check(cv.contains("static func isTurnOverrideEntry(_ s: String) -> Bool {") && cv.contains("TurnOverrideEntry.parse(s) != nil || s.lowercased() == turnServersVK"),
           "an override entry is host:port, host:port:quota, host:port:quota:pace (the one strict parser) OR the word, any case")
-    check(cv.contains("let bad = parts.filter { !isTurnOverrideEntry($0) }"), "🚨 the validator judges the list's entries by isTurnOverrideEntry — $vkurls is not 'ignored'")
+    check(cv.contains("let bad = parts.filter { !isTurnOverrideEntry($0) }"), "the validator judges the list's entries by isTurnOverrideEntry — $vkurls is not 'ignored'")
     let tm = codeWithoutComments("VKTurnProxy/VKTurnProxy/TunnelManager.swift")
     check(tm.contains("if t.lowercased() == ConfigValidation.turnServersVK { t = ConfigValidation.turnServersVK }") && tm.contains("guard ConfigValidation.isTurnOverrideEntry(t), !out.contains(t) else { continue }"),
-          "🚨 parseTurnServers keeps $vkurls (folded to the word) — the extension receives it in turn_servers")
+          "parseTurnServers keeps $vkurls (folded to the word) — the extension receives it in turn_servers")
     check(source("VKTurnProxy/VKTurnProxy/ServerEditView.swift").contains("TURN servers (host:port[:quota[:pace]] or $vkurls, comma-separated, optional)"), "the field names the word, the quota field and the pace field")
 }
 
@@ -5036,9 +5017,9 @@ do {
     let cv = codeWithoutComments("VKTurnProxy/VKTurnProxy/ConfigValidation.swift")
     check(cv.contains("static func turnOverrideQuota(_ s: String) -> (hostPort: String, quota: Int)? {") && cv.contains("guard let e = TurnOverrideEntry.parse(s), let q = e.quota else { return nil }"),
           "turnOverrideQuota reads host:port:digits through the ONE strict parser (TurnOverrideEntry) — never isHostPort on the remainder, which splits on the LAST colon and took host:port:10 for a host")
-    check(cv.contains("TurnOverrideEntry.parse(s) != nil || s.lowercased() == turnServersVK"), "🚨 an override entry is judged by the ONE strict parser or the word — no alternative readings (the user's review of 7271aef: a pace above the bound fell through to the quota reading)")
+    check(cv.contains("TurnOverrideEntry.parse(s) != nil || s.lowercased() == turnServersVK"), "an override entry is judged by the ONE strict parser or the word — no alternative readings (the user's review of 7271aef: a pace above the bound fell through to the quota reading)")
     let tm = codeWithoutComments("VKTurnProxy/VKTurnProxy/TunnelManager.swift")
-    check(tm.contains("let s = TurnOverrideEntry.parse(entry)?.hostPort ?? entry"), "🚨 the pre-resolution strips the quota and pace fields before it reads the host (else the host would be host:port)")
+    check(tm.contains("let s = TurnOverrideEntry.parse(entry)?.hostPort ?? entry"), "the pre-resolution strips the quota and pace fields before it reads the host (else the host would be host:port)")
     // 2026-11-07, the user's design: a fourth field, host:port:quota:pace —
     // the relay's pace in KiB/s in both directions, 0 = no pacer; it rides on
     // the quota field (turnOverridePace reads the pace and hands the rest to
@@ -5061,7 +5042,7 @@ do {
     // strconv.Itoa(n)): `0:00` and `10:0247` passed here and Go dropped the
     // relay from the list (the user's review of 15c8e98).
     for bad in ["relay.example:19302:10:65536", "relay.example:19302:0:65536", "relay.example:19302:1:2:3", "relay.example:19302:x", "relay.example:19302::500", "relay.example:0", "relay.example", "relay.example:19302:-1", "[2001:db8::1]", "2001:db8::1:19302", "198.51.100.7:19302:0:00", "198.51.100.7:19302:10:0247", "198.51.100.7:19302:00", "198.51.100.7:19302:010:5"] {
-        check(TurnOverrideEntry.parse(bad) == nil, "🚨 the strict parser refuses \(bad)")
+        check(TurnOverrideEntry.parse(bad) == nil, "the strict parser refuses \(bad)")
     }
     check(cv.contains("host:port[:quota[:pace]] entries (or \\(turnServersVK))"), "the validator's warning names the pace field")
     // A list typed without its quota field read as a quota defect: the parsed
@@ -5070,11 +5051,10 @@ do {
     check(tm.contains("turnServerOverrideText: s.turnServerOverride,"), "the config carries the override field's own text, unparsed")
     let written = tm.range(of: "TURN relay override as written in the settings:")
     let resolve = tm.range(of: "let vkHostIPs = await preResolveHosts(config: config, within: nil)")
-    check(written != nil && resolve != nil && written!.lowerBound < resolve!.lowerBound, "🚨 the connect logs the override as written before anything acts on the list")
-    check(tm.contains("as written in the settings: \\(config.turnServerOverrideText"), "🚨 the line says the field's text, not the parsed list")
+    check(written != nil && resolve != nil && written!.lowerBound < resolve!.lowerBound, "the connect logs the override as written before anything acts on the list")
+    check(tm.contains("as written in the settings: \\(config.turnServerOverrideText"), "the line says the field's text, not the parsed list")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // THE INNER TRAFFIC LINE'S SWITCH (Settings › Advanced › Logging): one key from
 // the toggle to Go on both paths — the config of the next start and the message
 // to a running tunnel — and through a backup. The counter itself is Go's
@@ -5093,7 +5073,7 @@ do {
                              "Text(\"Logging\")"]),
           "the toggle sits in the Logging section right under «Detailed log every second» and is pushed to a running tunnel")
     check(!source("VKTurnProxy/VKTurnProxy/ContentView.swift").contains("innerTrafficLog"),
-          "🚨 the key is not declared in ContentView — an @AppStorage there re-renders the NavigationView's host and pops the pushed screen")
+          "the key is not declared in ContentView — an @AppStorage there re-renders the NavigationView's host and pops the pushed screen")
 
     let manager = codeWithoutComments("VKTurnProxy/VKTurnProxy/TunnelManager.swift")
     check(manager.contains("innerTrafficLog: d.bool(forKey: \"innerTrafficLog\")")
@@ -5130,7 +5110,6 @@ do {
           "a backup exports the switch and a restore sets it only when the backup has it")
 }
 
-// ───────────────────────────────────────────────────────────────────────────
 // The seed carries every relay VK named (2026-11-18): a cold cache had ONE
 // relay — the probe's answer and seeded_turn named the first alone — and a
 // relay that answers TURN and does not forward left the bootstrap nowhere to go.
@@ -5187,7 +5166,7 @@ do {
 // The calls-only link (anton48/vk-turn-proxy-ios#119): `vkturnproxy://` with
 // "type":"calls" replaces the GLOBAL call list and touches no server.
 //
-// 🚫 The kind is the envelope's `type` and nothing else — a connection payload
+// The kind is the envelope's `type` and nothing else — a connection payload
 // without its server is refused, never read as a call list. The dispatch, the
 // line rules, the wording and the write are in CallListLink.swift and are RUN
 // here; the scans below pin only where they are plugged in.
@@ -5300,7 +5279,7 @@ do {
           "a calls payload decodes into the list and the switch")
     check(decoded(#"{"version":1,"type":"calls","settings":{"vkLink":"\#(link(1))","peerAddress":"relay.example:1","privateKey":"k","serverName":"x"}}"#)
             == .success(CallListImport(links: [link(1)], skipped: 0, vkAuth: nil)),
-          "🚫 whatever else a calls payload carries is not read — it cannot bring a server with it")
+          "whatever else a calls payload carries is not read — it cannot bring a server with it")
     if case .failure(.notJSON) = decoded(#"{"version":1,"type":"calls","settings":{"vkAuth":true}}"#) {} else {
         check(false, "a calls payload without vkLink is a decode error")
     }
@@ -5356,7 +5335,7 @@ do {
           "behind the sentence that turns the switch on, «that switch» is the one just named")
     check(msg(nil, true).contains(named) && msg(true, true).contains(named)
           && !msg(nil, true).contains("that switch") && !msg(true, true).contains("that switch"),
-          "🚨 with the switch already on nothing above has named it — the account sentence names it itself")
+          "with the switch already on nothing above has named it — the account sentence names it itself")
     check(source("VKTurnProxy/VKTurnProxy/ContentView.swift").contains("Toggle(\"Use VK account (cookie) auth\", isOn:"),
           "…by the very label the switch carries in Settings")
     check(CallListRules.receipt(new: 2, old: 5) == "VK call links replaced: 2 now (5 before). No server was added or changed. Reconnect to use them.",
@@ -5400,7 +5379,7 @@ do {
           "a tapped link and a pasted one both come back as one of the two kinds")
     let appConfig = source("VKTurnProxy/VKTurnProxy/AppConfig.swift")
     check(appConfig.contains("    let vkLink: String\n    let peerAddress: String\n"),
-          "🚫 a connection link's vkLink and peerAddress stay required — a link without its server is an error, not a call list")
+          "a connection link's vkLink and peerAddress stay required — a link without its server is an error, not a call list")
     let applyBody: String = {
         guard let a = backup.range(of: "static func applyCallListLink("),
               let z = backup.range(of: "/// Strip ASCII control characters", range: a.upperBound..<backup.endIndex) else { return "" }
@@ -5533,11 +5512,11 @@ do {
     let goWS = source("pkg/proxy/creds_workspace.go")
     check(goWS.contains("workspaceCallsHost = \"\(CallListRules.workspaceCallsHost)\"")
           && goWS.contains("workspaceAPIBase = \"https://\(CallListRules.workspaceAPIHost)/"),
-          "🚨 the WorkSpace calls host and API host are the ones Go's front names (creds_workspace.go)")
+          "the WorkSpace calls host and API host are the ones Go's front names (creds_workspace.go)")
     check(goWS.contains("workspaceOKAPIServer = \"https://\(CallListRules.callAPIHost)\"\n"),
-          "🚨 the call API host the app resolves before a connect is the one Go's fronts ask (creds_workspace.go's workspaceOKAPIServer)")
+          "the call API host the app resolves before a connect is the one Go's fronts ask (creds_workspace.go's workspaceOKAPIServer)")
     check(source("pkg/proxy/creds_vkcalls.go").contains("\tvkCallsAPIHost = \"\(CallListRules.vkCallsAPIHost)\"\n"),
-          "🚨 the VK Calls API host the app resolves is the one Go's anonymous path asks first (creds_vkcalls.go's vkCallsAPIHost)")
+          "the VK Calls API host the app resolves is the one Go's anonymous path asks first (creds_vkcalls.go's vkCallsAPIHost)")
 
     // — where it is plugged in —
     let tm = source("VKTurnProxy/VKTurnProxy/TunnelManager.swift")
@@ -5572,7 +5551,7 @@ do {
     check(tm.components(separatedBy: "await preResolveHosts(config: config, within: ").count - 1 == 2
           && tm.contains("let vkHostIPs = await preResolveHosts(config: config, within: nil)\n")
           && tm.contains("let vkHostIPs = await preResolveHosts(config: config, within: Self.uiLessPreResolveBudget)\n"),
-          "🚨 both ways a start begins make it — the Connect button's unbounded, the one without UI (the card's switch, a DIRECT repair) inside a bound")
+          "both ways a start begins make it — the Connect button's unbounded, the one without UI (the card's switch, a DIRECT repair) inside a bound")
     do {
         var uiLess = false
         if let sw = tm.range(of: "func switchAndReconnect(") {
@@ -5584,14 +5563,14 @@ do {
                 uiLess = stop.lowerBound < pre.lowerBound && pre.lowerBound < probe.lowerBound && probe.lowerBound < start.lowerBound
             }
         }
-        check(uiLess, "🚨 the start without UI resolves behind the stop of the old tunnel and hands the addresses to its probe AND to the extension")
+        check(uiLess, "the start without UI resolves behind the stop of the old tunnel and hands the addresses to its probe AND to the extension")
     }
     check(tm.contains("switch await probeVKCreds(linkID: linkID, vkHostIPsJSON: Self.hostIPsJSON(vkHostIPs)) {")
           && !tm.contains("vkHostIPsJSON: \"\""),
           "the UI-less probe is handed the addresses — no probe is called with an empty list spelled out")
     check(!tm.contains("vkHostIPs: [String: [String]] = [:]")
           && tm.components(separatedBy: "vkHostIPs: [String: [String]],\n").count - 1 == 2,
-          "🚨 neither the start nor the config builder has a default for the addresses: a caller cannot leave them out")
+          "neither the start nor the config builder has a default for the addresses: a caller cannot leave them out")
     // — the bounded lookups, run —
     do {
         let t0 = Date()
@@ -5607,8 +5586,8 @@ do {
         }
         let bounded = Date().timeIntervalSince(t1)
         check(partial == ["a.example": ["192.0.2.2"], "b.example": ["192.0.2.2"]],
-              "🚨 a lookup that is still out at the bound is left out — the names that answered are returned (got \(partial.keys.sorted()))")
-        check(bounded >= 0.35 && bounded < 2, "🚨 …at the bound, not when the slow lookup comes back (took \(bounded) s; the bound 0.4, the slow lookup 3)")
+              "a lookup that is still out at the bound is left out — the names that answered are returned (got \(partial.keys.sorted()))")
+        check(bounded >= 0.35 && bounded < 2, "…at the bound, not when the slow lookup comes back (took \(bounded) s; the bound 0.4, the slow lookup 3)")
         let t2 = Date()
         // Four lookups of half a second: about 0.5 s side by side, 2 s one
         // after another — the line between them a second from either.
@@ -5670,7 +5649,7 @@ do {
         ("nothing", ""),
     ] {
         check(WorkspaceCallCreation.outcome(bridgeAnswer: answer(["status": "ok", "link": link])) == notRead,
-              "🚨 an ok answer is refused when the list's own rule does not read its link as WorkSpace's: \(what)")
+              "an ok answer is refused when the list's own rule does not read its link as WorkSpace's: \(what)")
     }
     check(WorkspaceCallCreation.outcome(bridgeAnswer: answer(["status": "ok"])) == notRead,
           "an ok answer with no link is refused")
@@ -5681,14 +5660,14 @@ do {
     check(WorkspaceCallCreation.outcome(bridgeAnswer: answer(["status": "network", "kind": " no such host ", "message": " \(raw)\n", "log": " \(rawSaid)\n"]))
             == .network(kind: "no such host", detail: raw, log: rawSaid)
           && WorkspaceCallCreation.outcome(bridgeAnswer: answer(["status": "network"])) == .network(kind: "", detail: "", log: ""),
-          "🚨 the network's own failure is read as that — its kind, the library's text and the library's words for the log, each trimmed")
+          "the network's own failure is read as that — its kind, the library's text and the library's words for the log, each trimmed")
     // The service's own text inside a refusal — it has quoted the session key.
     let quoted = "SECRET-QUOTED-BY-THE-SERVICE"
     let refusal = "workspace step4 (auth.anonymLogin): okcdn error 102: PARAM_SESSION_KEY : session_key \(quoted) is not valid"
     let refusalSaid = "step4 (auth.anonymLogin): okcdn error 102"
     check(WorkspaceCallCreation.outcome(bridgeAnswer: answer(["status": "error", "message": refusal, "log": " \(refusalSaid) "])) == .failed(refusal, log: refusalSaid)
           && WorkspaceCallCreation.outcome(bridgeAnswer: answer(["status": "error", "message": refusal])) == .failed(refusal, log: ""),
-          "🚨 an error carries its text for the screen and, apart from it, the library's words for the log — none when the library sent none")
+          "an error carries its text for the screen and, apart from it, the library's words for the log — none when the library sent none")
     check(WorkspaceCallCreation.outcome(bridgeAnswer: answer(["status": "error", "message": raw])) == .failed(raw),
           "an error whose WORDS speak of the network is an error: the status says whose failure it is")
     check(WorkspaceCallCreation.outcome(bridgeAnswer: answer(["status": "error", "message": " workspace step1 (auth/guest): status 40000 \n"]))
@@ -5729,7 +5708,7 @@ do {
     check(noNetwork == WorkspaceCallCreation.Applied(list: nil, status: "No call link was obtained: a network error (no such host). Check the connection and try again.\n" + raw)
           && WorkspaceCallCreation.apply(.network(kind: "", detail: ""), to: [vk], cookieAuth: true)
             == WorkspaceCallCreation.Applied(list: nil, status: "No call link was obtained: a network error. Check the connection and try again."),
-          "🚨 the network's failure is said in words first — the kind in them, the library's text on a line behind — and changes no list")
+          "the network's failure is said in words first — the kind in them, the library's text on a line behind — and changes no list")
     check(WorkspaceCallCreation.creatingStatus == "Creating a VK WorkSpace call…", "the line while a creation is under way")
 
     // — a press that added no link does not look like one that did —
@@ -5740,7 +5719,7 @@ do {
                             ("the network's failure", .network(kind: "no such host", detail: raw)),
                             ("a link that is in the list already", .created(link: vk))] {
         check(WorkspaceCallCreation.apply(outcome, to: [vk], cookieAuth: false).isWarning,
-              "🚨 a press that added no link is a WARNING, not the quiet line of a created call: \(what)")
+              "a press that added no link is a WARNING, not the quiet line of a created call: \(what)")
     }
 
     // — the press and its outcome are lines of the log —
@@ -5749,28 +5728,28 @@ do {
     let madeLine = WorkspaceCallCreation.logLine(created, made)
     check(madeLine == "[UI] Get WorkSpace call URL: Call created and added as the first link. The next connect joins it as a guest."
           && !madeLine.contains(code) && !madeLine.contains("calls.myteam"),
-          "🚨 a created call is a line of the log that carries nothing of its link")
+          "a created call is a line of the log that carries nothing of its link")
     let captchaLine = WorkspaceCallCreation.logLine(.captcha, WorkspaceCallCreation.apply(.captcha, to: [vk], cookieAuth: false))
     check(captchaLine == "[UI] Get WorkSpace call URL: VK asked for a captcha. No call link was obtained. Try again later or from another network.",
           "a captcha is a line of the log in the screen's words — they are this side's own")
-    // 🚨 The library's TEXT of a failure never reaches the log: it may be the
+    // The library's TEXT of a failure never reaches the log: it may be the
     // service's own, and the log is what a user exports and sends.
     let refused = WorkspaceCallCreation.Outcome.failed(refusal, log: refusalSaid)
     let refusedApplied = WorkspaceCallCreation.apply(refused, to: [vk], cookieAuth: false)
     let refusedLine = WorkspaceCallCreation.logLine(refused, refusedApplied)
     check(refusedApplied.status.contains(quoted), "the fixture does what it is for: the screen's line of a refusal carries the service's text")
     check(refusedLine == "[UI] Get WorkSpace call URL: No call link was obtained: " + refusalSaid && !refusedLine.contains(quoted),
-          "🚨 a refusal is a line of the log by its step and code — the library's words for the log — and NOT by the text the screen shows")
+          "a refusal is a line of the log by its step and code — the library's words for the log — and NOT by the text the screen shows")
     let unsaid = WorkspaceCallCreation.Outcome.failed(refusal)
     let unsaidLine = WorkspaceCallCreation.logLine(unsaid, WorkspaceCallCreation.apply(unsaid, to: [vk], cookieAuth: false))
     check(unsaidLine == "[UI] Get WorkSpace call URL: No call link was obtained: the reason is on the screen and is kept out of the log"
           && !unsaidLine.contains(quoted),
-          "🚨 a failure the library sent no words for is said in the log as that — its text is still kept out")
+          "a failure the library sent no words for is said in the log as that — its text is still kept out")
     let lost = WorkspaceCallCreation.Outcome.network(kind: "no such host", detail: raw + " " + quoted, log: rawSaid)
     let lostLine = WorkspaceCallCreation.logLine(lost, WorkspaceCallCreation.apply(lost, to: [vk], cookieAuth: false))
     check(lostLine == "[UI] Get WorkSpace call URL: No call link was obtained: a network error (no such host). Check the connection and try again. — " + rawSaid
           && !lostLine.contains(quoted) && !lostLine.contains("api.example.invalid") && !lostLine.contains("\n"),
-          "🚨 the network's failure is a line of the log in this side's words and the library's words for the log — not the library's text; ONE line")
+          "the network's failure is a line of the log in this side's words and the library's words for the log — not the library's text; ONE line")
     check(WorkspaceCallCreation.logLine(notRead, WorkspaceCallCreation.apply(notRead, to: [vk], cookieAuth: false))
             == "[UI] Get WorkSpace call URL: No call link was obtained: " + notReadWhy,
           "a failure of this side's own making is said in the log in its own words")
@@ -5782,7 +5761,7 @@ do {
     // — one creation at a time, and its outcome against the STORED list —
     var op = WorkspaceCallCreation.Operation()
     check(op.begin() && !op.begin() && !op.begin(),
-          "🚨 the first press owns the creation; a press while it runs is refused, however many")
+          "the first press owns the creation; a press while it runs is refused, however many")
     op.end()
     check(op.begin(), "when the creation has ended a press owns the next one")
     let d = freshDefaults("swiftcheck.workspace.call")
@@ -5794,7 +5773,7 @@ do {
           "an outcome is carried out against the stored list: the made link first, with the switch off")
     check(WorkspaceCallCreation.store(.created(link: ws2), in: d).status == "Call created and added as the first link. The next connect joins it as a guest."
           && d.string(forKey: CallListRules.vkLinkKey) == ws2 + "\n" + ws + "\n" + vk,
-          "🚨 a second outcome reads the list as it is THEN: the link stored meanwhile stays, under the new one")
+          "a second outcome reads the list as it is THEN: the link stored meanwhile stays, under the new one")
     d.set(true, forKey: CallListRules.vkAuthKey)
     check(WorkspaceCallCreation.store(.created(link: ws2 + "x"), in: d).status == "Call created and added as the first link. It is not used while “Use VK account (cookie) auth” is on.",
           "the cookie switch is read from the store at that moment too")
@@ -5827,16 +5806,16 @@ do {
           && creator.components(separatedBy: "operation.begin()").count - 1 == 1
           && creator.components(separatedBy: "WorkspaceCallsAPI.createCall()").count - 1 == 1
           && creator.contains("static let shared = WorkspaceCallCreator()") && creator.contains("private init() {}"),
-          "🚨 the lock is taken at the press, before anything is awaited, in the app's one creator; the outcome is stored and the lock let go at the end")
+          "the lock is taken at the press, before anything is awaited, in the app's one creator; the outcome is stored and the lock let go at the end")
     check(creator.contains("@Published private(set) var statusIsWarning = false")
           && creator.contains("    private func say(_ line: String) {\n        NSLog(\"%@\", line)\n        SharedLogger.shared.log(line)\n    }")
           && creator.components(separatedBy: "say(").count - 1 == 3
           && creator.components(separatedBy: "statusIsWarning = ").count - 1 == 3,
-          "🚨 the creator publishes whether its line is a warning — cleared at a press, set from the outcome — and writes the press and the outcome to the log file")
+          "the creator publishes whether its line is a warning — cleared at a press, set from the outcome — and writes the press and the outcome to the log file")
     check(!cv.contains("WorkspaceCallsAPI.createCall()") && !cv.contains("WorkspaceCallCreation.Operation")
           && !cv.contains("wsCallCreating") && !cv.contains("@State private var wsCall")
           && cv.contains("@ObservedObject private var wsCreator = WorkspaceCallCreator.shared"),
-          "🚨 the settings screen holds no state of the creation — a screen opened again is a new view; it observes the app's one creator")
+          "the settings screen holds no state of the creation — a screen opened again is a new view; it observes the app's one creator")
     if let label = cv.range(of: "Label(\"Get WorkSpace call URL\", systemImage: \"person.badge.plus\")"),
        let button = cv.range(of: "Button {\n                    wsCreator.press()\n                } label: {\n                    ", options: .backwards, range: cv.startIndex..<label.lowerBound),
        let end = cv.range(of: "            Section {", range: label.upperBound..<cv.endIndex) {
@@ -5876,7 +5855,7 @@ do {
                         "GoRuntimeLog.prepare()",
                         "guard let answer = wgCreateWorkspaceCall() else {"])
           && api.components(separatedBy: "GoRuntimeLog.prepare()").count - 1 == 1,
-          "🚨 a creation sets Go's time zone and log file BEFORE it asks Go for anything — no connect may have run in this launch")
+          "a creation sets Go's time zone and log file BEFORE it asks Go for anything — no connect may have run in this launch")
     check(inOrder(tmLog, ["private func runConnectAttempt(config: TunnelConfig) async {",
                           "GoRuntimeLog.prepare()",
                           "let manager = try await getOrCreateManager()"])
@@ -5900,13 +5879,13 @@ do {
           && rule.contains("case \"network\":") && rule.contains("dict[\"kind\"] as? String")
           && bridge.components(separatedBy: "resp[\"log\"] = proxy.WorkspaceFailureForLog(err)").count - 1 == 3
           && rule.contains("(dict[\"log\"] as? String ?? \"\")"),
-          "🚨 the two sides exchange the same words: status ok / captcha / network, link, kind, message, log — the network's failure told by its TYPE, every failure with the library's words for the log")
+          "the two sides exchange the same words: status ok / captcha / network, link, kind, message, log — the network's failure told by its TYPE, every failure with the library's words for the log")
     if let from = rule.range(of: "static func logLine(_ outcome: Outcome, _ applied: Applied) -> String {"),
        let to = rule.range(of: "\n    }\n", range: from.upperBound..<rule.endIndex) {
         let body = String(rule[from.upperBound..<to.lowerBound])
         check(body.contains("case let .network(kind, _, log):") && body.contains("case let .failed(_, log):")
               && body.contains("case .created, .captcha:\n            said = applied.status"),
-              "🚨 the log's line takes a failure's words for the log and never binds its text — the screen's line is used only where every word is this side's")
+              "the log's line takes a failure's words for the log and never binds its text — the screen's line is used only where every word is this side's")
     } else {
         check(false, "the rule has its one logLine(_:_:)")
     }
@@ -5917,16 +5896,16 @@ do {
     let tm = source("VKTurnProxy/VKTurnProxy/TunnelManager.swift")
     check(bridge.contains("func probeFailure(resp map[string]interface{}, err error) {\n\tresp[\"status\"] = \"error\"\n\tresp[\"message\"] = proxy.WorkspaceFailureDetail(err)\n\tresp[\"log\"] = err.Error()\n")
           && bridge.contains("\t\t} else {\n\t\t\tprobeFailure(resp, err)\n\t\t}"),
-          "🚨 the probe answers a failed mint with a message for the screen and, apart from it, the error's own text for the log")
+          "the probe answers a failed mint with a message for the screen and, apart from it, the error's own text for the log")
     check(tm.contains("case error(message: String, log: String)")
           && tm.contains("return .error(message: msg, log: dict[\"log\"] as? String ?? \"a probe error with no words for the log\")")
           && tm.components(separatedBy: ".error(message: msg").count - 1 == 1,
-          "🚨 the app reads the probe's words for the log from \"log\" — and writes nothing of the message when there are none")
+          "the app reads the probe's words for the log from \"log\" — and writes nothing of the message when there are none")
     check(tm.contains("case .error(let msg, let logged):\n                    SharedLogger.shared.log(\"[AppDebug] VKAuth: probe error: \\(logged)\")\n                    errorMessage = \"Не удалось подключиться: \\(msg)\"")
           && tm.contains("case .error(let msg, let logged):\n                    SharedLogger.shared.log(\"[AppDebug] pre-bootstrap: error: \\(logged)\")\n                    errorMessage = \"Не удалось подключиться: \\(msg)\"")
           && tm.components(separatedBy: "case .error(let msg").count - 1 == 2
           && !tm.contains("probe error: \\(msg)") && !tm.contains("pre-bootstrap: error: \\(msg)"),
-          "🚨 both places that meet a failed probe SHOW the message and LOG the words for the log — never the message")
+          "both places that meet a failed probe SHOW the message and LOG the words for the log — never the message")
     check(tm.contains("log: \"wgProbeVKCreds invalid JSON (\\(jsonStr.count) characters)\")")
           && tm.contains("ProbeResult.error(message: \"wgProbeVKCreds returned NULL\", log: \"wgProbeVKCreds returned NULL\")"),
           "an answer of the bridge that is no JSON is said in the log by its length, not by its text")

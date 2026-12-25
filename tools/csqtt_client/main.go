@@ -4,7 +4,7 @@
 // staging ground for pkg/csqtt before it becomes a transport of the iOS app.
 //
 // Stage 2 (this file): ONE worker. Mint VK TURN credentials the way the app
-// does, allocate a relay, GETCONF → TUNCONF, READY → READY_OK, then send
+// does, allocate a relay, GETCONF -> TUNCONF, READY -> READY_OK, then send
 // hand-built ICMP echoes through the tunnel and read the replies back. No
 // TUN device is involved, so this runs anywhere Go does; the independent
 // instrument is the server's own log ("GETCONF … -> TUNCONF" for our
@@ -60,9 +60,9 @@ func main() {
 	turnTransport := flag.String("turn-transport", "udp", "control transport to the VK relay: udp (the reference client's default) or tcp (what the iOS app ships)")
 	turnDebug := flag.Bool("turn-debug", false, "trace every STUN/TURN transaction (pion logger at trace level)")
 	tunMode := flag.Bool("tun", false, "stage 3: bring up a real tun with -workers workers and route -route hosts through it (FreeBSD)")
-	// 🚨 NOT "tun": wireguard-go creates tun0 and RENAMES it to the requested
+	// NOT "tun": wireguard-go creates tun0 and RENAMES it to the requested
 	// name, and renaming to the bare clone prefix double-faults the FreeBSD
-	// 15.1 kernel ("tun0: changing name to 'tun'" → "panic: double fault",
+	// 15.1 kernel ("tun0: changing name to 'tun'" -> "panic: double fault",
 	// 2026-09-04, the whole host rebooted). A normal name like wg0/csqtt0 is
 	// the path every wireguard-go user takes.
 	tunName := flag.String("tun-name", "csqtt0", "tun interface name; never a bare clone prefix such as \"tun\"")
@@ -122,7 +122,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("resolve server: %v", err)
 	}
-	log.Printf("server %s → %s  device=%s gen=%d salt=%s mode=%s revision=%s", *server, peer, *deviceID, *generation, *salt, *modeName, *revision)
+	log.Printf("server %s -> %s  device=%s gen=%d salt=%s mode=%s revision=%s", *server, peer, *deviceID, *generation, *salt, *modeName, *revision)
 
 	if *tunMode {
 		var manual *proxy.TURNCreds
@@ -164,7 +164,7 @@ func main() {
 		}))
 	}
 
-	// ── credentials ──────────────────────────────────────────────────────
+	// credentials
 	var creds *proxy.TURNCreds
 	if *turnCreds != "" {
 		creds, err = parseManualCreds(*turnCreds)
@@ -178,7 +178,7 @@ func main() {
 	}
 	log.Printf("turn: relay %s (of %d) user=%s", creds.Address, len(creds.Addresses), creds.Username)
 
-	// ── allocation ───────────────────────────────────────────────────────
+	// allocation
 	lvl := logging.LogLevelWarn
 	if *turnDebug {
 		lvl = logging.LogLevelTrace
@@ -191,7 +191,7 @@ func main() {
 	defer relay.Close()
 	log.Printf("turn: allocated %s in %d ms (%s control, local %s)", relay.Conn.LocalAddr(), time.Since(t0).Milliseconds(), *turnTransport, relay.Local)
 
-	// ── obfuscation ──────────────────────────────────────────────────────
+	// obfuscation
 	key, err := csqtt.DeriveKey(*password)
 	if err != nil {
 		log.Fatal(err)
@@ -211,9 +211,9 @@ func main() {
 	}
 	go s.readLoop()
 
-	// ── handshake ────────────────────────────────────────────────────────
+	// handshake
 	req := csqtt.ConfigRequest("9000", *deviceID, *password, *generation, *salt, 1, *workers, *revision)
-	log.Printf("→ %s", strings.Replace(req, *password, "***", 1))
+	log.Printf("-> %s", strings.Replace(req, *password, "***", 1))
 	conf, err := s.getconf(ctx, req)
 	if err != nil {
 		log.Fatalf("GETCONF: %v", err)
@@ -227,7 +227,7 @@ func main() {
 		log.Printf("no READY_OK within 3 s (not a gate; the server also sets the tunnel up on first data)")
 	}
 
-	// ── ICMP through the tunnel ──────────────────────────────────────────
+	// ICMP through the tunnel
 	src := net.ParseIP(conf.TunnelIP).To4()
 	if src == nil {
 		log.Fatalf("tunnel ip %q is not IPv4", conf.TunnelIP)
@@ -239,7 +239,7 @@ func main() {
 		}
 	}
 	id := uint16(binary.BigEndian.Uint16(randomBytes(2)))
-	log.Printf("icmp: %s → %s, id %#x, %d echoes", src, dst, id, *pings)
+	log.Printf("icmp: %s -> %s, id %#x, %d echoes", src, dst, id, *pings)
 	var okCount int
 	for i := 1; i <= *pings && ctx.Err() == nil; i++ {
 		pkt := icmpEcho(src, dst, id, uint16(i), 56)
@@ -266,9 +266,9 @@ func main() {
 		s.idle(ctx, *stay)
 	}
 
-	// ── disconnect ───────────────────────────────────────────────────────
+	// disconnect
 	dreq := csqtt.DisconnectRequest(*deviceID, *salt)
-	log.Printf("→ %s", dreq)
+	log.Printf("-> %s", dreq)
 	if err := s.send([]byte(dreq)); err == nil {
 		s.waitFor(context.Background(), time.Second, func(p []byte) bool { return string(p) == csqtt.DisconnectedResponse })
 	}
@@ -279,7 +279,7 @@ func main() {
 	}
 }
 
-// ─── session ─────────────────────────────────────────────────────────────
+// session
 
 type session struct {
 	relay   net.PacketConn
@@ -362,19 +362,19 @@ func (s *session) readLoop() {
 func (s *session) logControl(p []byte) {
 	switch {
 	case csqtt.IsPanelRestart(p):
-		log.Printf("← PANEL_RESTART (server restarting)")
+		log.Printf("<- PANEL_RESTART (server restarting)")
 	case len(p) > 0 && p[0] == 0xff:
 		if cmd, ok := csqtt.ParseStreamRepair(p); ok {
-			log.Printf("← STREAM_REPAIR seq=%d desired=%d restart=%v", cmd.Sequence, cmd.DesiredCount, cmd.WorkerIDs)
+			log.Printf("<- STREAM_REPAIR seq=%d desired=%d restart=%v", cmd.Sequence, cmd.DesiredCount, cmd.WorkerIDs)
 		} else if cmd, ok := csqtt.ParseStreamAlive(p); ok {
-			log.Printf("← STREAM_ALIVE seq=%d desired=%d alive=%v", cmd.Sequence, cmd.DesiredCount, cmd.WorkerIDs)
+			log.Printf("<- STREAM_ALIVE seq=%d desired=%d alive=%v", cmd.Sequence, cmd.DesiredCount, cmd.WorkerIDs)
 		} else if csqtt.IsIdleKeepalive(p) {
-			log.Printf("← keepalive (%d B)", len(p))
+			log.Printf("<- keepalive (%d B)", len(p))
 		} else {
-			log.Printf("← unknown control %x", p)
+			log.Printf("<- unknown control %x", p)
 		}
 	default:
-		log.Printf("← %s", p)
+		log.Printf("<- %s", p)
 	}
 }
 
@@ -435,7 +435,7 @@ func (s *session) idle(ctx context.Context, d time.Duration) {
 				return
 			}
 			if !csqtt.IsControl(p) && !csqtt.IsIdleKeepalive(p) {
-				log.Printf("← data %d B (unsolicited)", len(p))
+				log.Printf("<- data %d B (unsolicited)", len(p))
 			}
 		}
 	}
@@ -454,7 +454,7 @@ func parseManualCreds(s string) (*proxy.TURNCreds, error) {
 	return &proxy.TURNCreds{Username: user, Password: pass, Address: addr, Addresses: []string{addr}}, nil
 }
 
-// ─── ICMP ─────────────────────────────────────────────────────────────────
+// ICMP
 
 // icmpEcho builds an IPv4 ICMP echo request from src to dst with a payload
 // of the given length, checksums filled.
@@ -520,7 +520,7 @@ func gatewayOf(ip net.IP) net.IP {
 	return gw
 }
 
-// ─── misc ─────────────────────────────────────────────────────────────────
+// misc
 
 func mustURL(s string) *url.URL {
 	u, err := url.Parse(s)

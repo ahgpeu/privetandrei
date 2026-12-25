@@ -19,7 +19,7 @@ library needs nothing outside the standard library.
 
 1-3 cannot be caught by their values on the machine we test on, which is why they
 are source scans; 4 and 5 can, and are — a scan for them would be ceremony.
-🚨 **A scan can only find a token somebody thought to name, so it cannot see a
+**A scan can only find a token somebody thought to name, so it cannot see a
 divergence nobody documented.** That is what
 `TestForkDivergesFromUpstreamExactlyHere` is for: it diffs this tree against
 pristine upstream in the module cache and compares the result to **`FORK.patch`**
@@ -72,7 +72,7 @@ lie.** We expose this number to users as "Threads". A control that silently mean
 "at most this many, for a while" is a defect of the interface whatever its effect
 on throughput, and it makes a fixed-`t` comparison meaningless.
 
-⚠️ What we deliberately KEEP from 1.7.11 is its confirmed-byte accounting: upload
+What we deliberately KEEP from 1.7.11 is its confirmed-byte accounting: upload
 bytes count only after the server's response, so redirected or rejected requests
 no longer inflate the total the way they did in 1.7.10.
 
@@ -128,7 +128,7 @@ rather than ×2, and a sweep across the ladder compares two different regimes
 without saying so. That is the same defect as divergence 1 — **the knob lies** —
 not a throughput argument.
 
-🚨 **It is invisible on the machine we develop on.** The clamp is
+**It is invisible on the machine we develop on.** The clamp is
 `min(NumCPU, workerLimit)` with `workerLimit <= 8` as its own precondition, so on
 any host with 8 or more cores it is the identity. No value-based test can catch
 it here; that is why the guard is a source scan.
@@ -205,7 +205,7 @@ a.doer.Transport == b       true    constructing b rewired a
 That is not theoretical here: this app fetches the SERVER LIST while a
 measurement is running, so the second `New()` lands mid-phase.
 
-🚨 **`WithDoer` does not save you, and fails in a way that looks like it worked.**
+**`WithDoer` does not save you, and fails in a way that looks like it worked.**
 The default config is applied *before* the option loop, so the global is already
 rewired; and the private client is then left with **`Transport == nil`**, silently
 falling back to `http.DefaultTransport` — losing the dialer, the User-Agent and
@@ -240,14 +240,14 @@ returned at 4.00 s** of a 4 s capture, with only 2 of 9186 requests reaching the
 server after the cancel. A download+upload run burned **two** full capture times,
 up to ~40 s in research mode, at up to 32 threads, in the app.
 
-🚨 **`closeFunc` is the SINGLE shutdown path.** It is `sync.Once`-wrapped and also
+**`closeFunc` is the SINGLE shutdown path.** It is `sync.Once`-wrapped and also
 drains and closes `stopCapture` (ending the `rateCapture` goroutine) and calls
 `cancel()`. Three owners now funnel through it — the capture timer, the early-stop
 path, and this watcher — which is exactly what makes them composable. Ending a
 phase by any other route (setting `running`, closing `stopCapture`) breaks the
 double-send invariant.
 
-⚠️ `running` is **manager-wide**, not per-direction, so the watcher is a per-phase
+`running` is **manager-wide**, not per-direction, so the watcher is a per-phase
 guard clearing a manager-scoped flag. That is safe only because download and
 upload are serial. The pre-existing capture timer has the identical scope
 mismatch; anything proposing concurrent directions on one `DataManager` must
@@ -277,7 +277,7 @@ go func() {
 }()
 ```
 
-🚨 **Position is load-bearing**: spawning it any earlier races the `td.closeFunc`
+**Position is load-bearing**: spawning it any earlier races the `td.closeFunc`
 assignment against `rateCapture`, which already reads that field.
 `defer close(stopWatch)` runs after `wg.Wait()`, so the watcher cannot outlive the
 phase even if a future caller passes the parent context.
@@ -289,6 +289,6 @@ phase even if a future caller passes the parent context.
 
 Guard: `fork_cancel_test.go`, which enters through `downloadTestContext` /
 `uploadTestContext` with an injected request func and no network (0.2 s).
-🚨 **A test that calls `Start` directly is GREEN while the defect is live** —
+**A test that calls `Start` directly is GREEN while the defect is live** —
 verified by putting `context.Background()` back at `request.go:123`: the direct
 test passed, this one failed on `download` and passed on `upload`.

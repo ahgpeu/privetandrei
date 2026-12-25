@@ -42,7 +42,7 @@ type Config struct {
 	UseDTLS          bool          // true = DTLS obfuscation (default mode)
 	UseUDP           bool          // true = UDP to TURN, false = TCP
 	NumConns         int           // number of concurrent connections (default 1)
-	CredPoolCooldown time.Duration // post-failure cooldown per slot in the cred pool; <=0 → default 2m
+	CredPoolCooldown time.Duration // post-failure cooldown per slot in the cred pool; <=0 -> default 2m
 	CaptchaSolver    CaptchaSolver // called when VK requires captcha (may be nil)
 	// SeededTURN, if non-nil, pre-populates credPool slot 0 with these
 	// credentials so the first conn establishes immediately without
@@ -111,8 +111,8 @@ type Config struct {
 
 	// UseWrapA enables the "SRTP-WRAP-A" 4th transport mode, wire-compatible
 	// with amurcanov's proxy-turn-vk-android server (Android-only client; our
-	// iOS users keep asking how to reach it). Stack: UDP/VK-TURN → WRAP-A
-	// RTP-obfs (see wrapa.go) → plain DTLS (amurcanov's config) → GETCONF
+	// iOS users keep asking how to reach it). Stack: UDP/VK-TURN -> WRAP-A
+	// RTP-obfs (see wrapa.go) -> plain DTLS (amurcanov's config) -> GETCONF
 	// auto-provisioning + WireGuard. Despite the name it is NOT SRTP. The
 	// server mints our WireGuard keypair + IP via GETCONF (see getconf.go),
 	// so the user enters NO WG keys — only the server address + password.
@@ -126,7 +126,7 @@ type Config struct {
 	// DeviceID is the stable per-install identifier sent in GETCONF. The
 	// server keys the minted WireGuard device on it, so it must be constant
 	// across all conns of a tunnel (and ideally across launches — the bridge
-	// generates+persists one). Empty → NewProxy generates a random UUID for
+	// generates+persists one). Empty -> NewProxy generates a random UUID for
 	// this session.
 	DeviceID string
 
@@ -183,7 +183,7 @@ type Stats struct {
 // Proxy manages the DTLS+TURN tunnel to the peer server.
 type Proxy struct {
 	config Config
-	ctx    context.Context // global lifetime (wgTurnOn → wgTurnOff)
+	ctx    context.Context // global lifetime (wgTurnOn -> wgTurnOff)
 	cancel context.CancelFunc
 
 	peer   *net.UDPAddr
@@ -212,7 +212,7 @@ type Proxy struct {
 	// marks of the two bridge queues, updated at the PRODUCER and read-and-reset
 	// each memstats tick — the same shape as rtpChPeak above.
 	//
-	// 🚨 THEY REPLACE AN INSTANTANEOUS SAMPLE THAT WAS WORSE THAN USELESS. The
+	// THEY REPLACE AN INSTANTANEOUS SAMPLE THAT WAS WORSE THAN USELESS. The
 	// old HEARTBEAT line printed `sendCh=%d/%d` as len() at the sampling moment.
 	// These queues drain in microseconds, so an every-5s sample reads 0 almost
 	// always — and a run of zeroes then looks like evidence that the uplink never
@@ -257,7 +257,7 @@ type Proxy struct {
 	// this begins; they are consecutive, not overlapping, and must never be
 	// added together as if they were one wait.
 	//
-	// 🚨 What it CANNOT see, and what sockStats below exists for: `Write`
+	// What it CANNOT see, and what sockStats below exists for: `Write`
 	// returning means the kernel took the bytes, not that they left. A zero here
 	// with a deep `sb=` there is a real state — the socket accepts instantly and
 	// the packet still waits.
@@ -272,7 +272,7 @@ type Proxy struct {
 	// HKDF obfuscation key (nil unless UseWrapA). The provision is the
 	// server-minted WireGuard config from GETCONF, populated exactly once by
 	// the first runWrapASession (wrapAProvOnce) and broadcast to waiters
-	// (bridge → Swift) by closing wrapAProvCh. wrapAProvCh is nil unless
+	// (bridge -> Swift) by closing wrapAProvCh. wrapAProvCh is nil unless
 	// UseWrapA.
 	wrapAKey      []byte
 	wrapAProvOnce sync.Once
@@ -371,7 +371,7 @@ type Proxy struct {
 	lastWakeTxBytes atomic.Int64
 
 	// Snapshot of txBytes at the previous watchdog tick. Used to gate
-	// Condition 1 ("no DTLS RX for 2m+ with active conns → reconnect")
+	// Condition 1 ("no DTLS RX for 2m+ with active conns -> reconnect")
 	// on actual user activity: without this gate, a phone sitting idle
 	// on the lock screen with WireGuard keepalives flowing but no real
 	// traffic looks identical to a broken tunnel. vpn.wifi.5.log on
@@ -401,9 +401,9 @@ type Proxy struct {
 	// while extension was dead) into our process. The packet RATE
 	// (delta per 10s memstats tick) shows this as a burst that the
 	// byte counters obscure when packet sizes are small. Counted at the
-	// WG-bind boundary: SendPacket (app→tunnel direction) increments
+	// WG-bind boundary: SendPacket (app->tunnel direction) increments
 	// txPackets per packet WG asked us to send. ReceivePacket
-	// (tunnel→app) increments rxPackets per packet we delivered to WG
+	// (tunnel->app) increments rxPackets per packet we delivered to WG
 	// for decap. Suspect signature: SendPacket rate >>500/s briefly on
 	// fresh-extension attach.
 	txPackets   atomic.Int64
@@ -539,7 +539,7 @@ type Proxy struct {
 	// when "TURN relay allocated" fires; cleared (set to "") when the
 	// session ends. The value reflects the bind moment — if iOS later
 	// rebinds the underlying socket on a path change (we observed this
-	// 2026-05-06 wifi→cellular→wifi: 30 sockets had their reported
+	// 2026-05-06 wifi->cellular->wifi: 30 sockets had their reported
 	// LocalAddr silently shift), this stored value lags reality, which
 	// is the WHOLE POINT: the gap between this and the live os-default
 	// is exactly the diagnostic signal we want to see.
@@ -704,7 +704,7 @@ func NewProxy(cfg Config) *Proxy {
 	return p
 }
 
-// applyGOMAXPROCS is Start's thread count: 0 → 2 (the app), > 0 → n, < 0 →
+// applyGOMAXPROCS is Start's thread count: 0 -> 2 (the app), > 0 -> n, < 0 ->
 // Go's own default left in place (Config.GOMAXPROCS).
 func applyGOMAXPROCS(n int) {
 	switch {
@@ -827,7 +827,7 @@ func (p *Proxy) Start() error {
 	// reporting (a) the OS default-route source IP right now, sampled
 	// via a fresh dial, and (b) how many of our conns are still bound
 	// to that same IP vs lagging on a stale one. Diagnostic for the
-	// silent-rebind pattern surfaced 2026-05-06 wifi→cellular→wifi:
+	// silent-rebind pattern surfaced 2026-05-06 wifi->cellular->wifi:
 	// 30 sockets allocated on 10.101.39.17 had their reported
 	// LocalAddr quietly become 192.168.4.21 with NO [PathMonitor]
 	// event between the allocation and the failure, masking the fact
@@ -887,7 +887,7 @@ func (p *Proxy) captchaPending() bool {
 // The connection start, at package scope so anything that has to WAIT for the
 // pool computes the wait from the same numbers that create it.
 //
-// 🚨 These were local constants inside startConnections until 2026-08-10, and
+// These were local constants inside startConnections until 2026-08-10, and
 // the synthetic uplink duly picked its 90-second timeout by eyeballing the
 // code — while the 30-conn ramp of that day took 106.8 s BY CONSTRUCTION. It
 // gave up 17 seconds short of a full pool and cost a device run. Anything
@@ -899,14 +899,14 @@ func (p *Proxy) captchaPending() bool {
 // shape the path-change restart has used since build 360 (thirty re-dials
 // within a second; 30/30 in 1.3–2.6 s, no 486 across four switches, §57).
 //
-// 🚫 Until 2026-09-07 the start was bi-modal — ten at 200 ms, then one every
+// Until 2026-09-07 the start was bi-modal — ten at 200 ms, then one every
 // 5 s, 1m46.8s to thirty — from commit d2a1a6a (2026-04-28), which read an
 // April log (conns 10–15 hitting 486 on ONE credential) as a token bucket
 // refilling one allocation per 20–30 s and paced the rest to that refill.
 // The measurement of 2026-06-28 (tools/turn_quota_test) replaced the model:
 // VK caps SIMULTANEOUS allocations at ~10 per (identity, relay), nothing
 // refills, and the pool hands every ten connections their own identity
-// (connIdx/10 → slot). The 5 s then paced nothing: the grower and Phase 2 mint slots
+// (connIdx/10 -> slot). The 5 s then paced nothing: the grower and Phase 2 mint slots
 // 1 and 2 within seconds of the bootstrap regardless, so the ramp only delayed
 // the USE of credentials that already existed (build 368 on a warm cache:
 // conn 29 on cred 5, on disk from the start, established at +102 s). Mint
@@ -931,7 +931,7 @@ func restartStagger() time.Duration {
 
 // expectedRampTime is when the LAST connection of an n-connection pool is
 // launched at the latest, measured from startConnections. Establishment takes
-// longer still, so callers add their own slack. n ≥ 2 → connStartStagger.
+// longer still, so callers add their own slack. n ≥ 2 -> connStartStagger.
 func expectedRampTime(n int) time.Duration {
 	if n <= 1 {
 		return 0
@@ -1279,7 +1279,7 @@ func (w bootWait) firstEnd() (time.Time, bootWaitEnd) {
 // keeps its time. The extra attempts of one wait are bounded three ways: one
 // early attempt; no seat on a relay that was silent in this wait; and a cap.
 //
-// 🚫 The shapes this replaced, each found by review:
+// The shapes this replaced, each found by review:
 //
 //   - deaf behind the SCHEDULED attempt unless the pool itself had refused:
 //     the backoff's wait took its channel only then, so a first attempt that
@@ -1359,7 +1359,7 @@ func (p *Proxy) bootstrapWait(w bootWait, spawn func() error) (bootWaitEnd, erro
 	// forProbe: the wait listens on ONLY for the peer probe's alternate — it
 	// would be deaf otherwise, behind a failure the pool has nothing to say
 	// about. From there to its end nothing a wake brings is the scheduled
-	// attempt: a seat is an extra one. 🚫 Brought forward, the scheduled
+	// attempt: a seat is an extra one. Brought forward, the scheduled
 	// attempt was spent where the deaf wait had kept it — the bar on the good
 	// relay ran out at the 186th second, the relay still held the old seats,
 	// and the seventh attempt went there instead of the 225th second, where
@@ -1474,7 +1474,7 @@ func (p *Proxy) bootstrapWait(w bootWait, spawn func() error) (bootWaitEnd, erro
 			// next ask. That ask is what the wait is for; the look has armed
 			// the pool's wake for its moment (armPathAskWakeLocked).
 			//
-			// 🚫 But for the ONE look right behind the scheduled attempt's
+			// But for the ONE look right behind the scheduled attempt's
 			// refusal by the relay (firstBehindScheduled): there the relay
 			// that failed is dialled once more, as it was before the wait
 			// listened — a failure that was the moment's and not the relay's
@@ -1486,7 +1486,7 @@ func (p *Proxy) bootstrapWait(w bootWait, spawn func() error) (bootWaitEnd, erro
 		switch {
 		case look.ask:
 			// An ASK of the relay (pathask.go, fileask.go), whatever brought the
-			// look: an EXTRA attempt (below). 🚫 Not the scheduled one, though a
+			// look: an EXTRA attempt (below). Not the scheduled one, though a
 			// wake announced it: it is the relay's to refuse, the pool brings the
 			// next one at the next point — and with every such wake spending one
 			// of the seven a start on a cache the relay still held gave up at its
@@ -1816,7 +1816,7 @@ func (p *Proxy) ForceReconnect() {
 // 0 and we don't spuriously reconnect.
 //
 // vpn.wifi.4.log on 2026-05-01 showed the failure mode this targets:
-// 5m25s freeze 12:15:53→12:21:19 expired TURN permissions on 41 conns;
+// 5m25s freeze 12:15:53->12:21:19 expired TURN permissions on 41 conns;
 // user awake from 12:20 actively trying to use the network, but
 // recovery only completed at 12:26:08 via Condition 2 — a 6+ minute
 // outage observable to the user as "internet just doesn't work."
@@ -1893,17 +1893,17 @@ func (p *Proxy) wakeChannel() <-chan struct{} {
 // dead sockets. The watchdog detects this by tracking the last received packet.
 //
 // Three conditions trigger a full reconnect:
-//  1. No packets for 2 min with active connections → dead tunnel
-//  2. Pion permission/binding refresh failures persist past a threshold →
+//  1. No packets for 2 min with active connections -> dead tunnel
+//  2. Pion permission/binding refresh failures persist past a threshold ->
 //     silent partial degradation (some clients still alive, but server-side
 //     permissions are gone for the others; UI shows 10/10 with 0 reconnects
 //     while throughput collapses to 1/N)
-//  3. Zero active connections for 5+ min → bootstrap dead-end (cred fetch
+//  3. Zero active connections for 5+ min -> bootstrap dead-end (cred fetch
 //     can't get past captcha and the conn pool never establishes a single
 //     working session)
 //
 // Removed condition (vpn.wifi.5.log on 2026-04-30): "active < expected/2
-// for 5 min → reconnect". Designed for the post-sleep/wake quota cascade,
+// for 5 min -> reconnect". Designed for the post-sleep/wake quota cascade,
 // where most conns were stuck dormant. Now obsolete:
 //   - Stuck conns get killed by the zombie probe in 2 min, not 5+
 //   - markSaturated handles 486-cascade with a 3m cooldown that wakes
@@ -1916,14 +1916,14 @@ func (p *Proxy) wakeChannel() <-chan struct{} {
 // to `window` total duration. Purpose: confirm the extension process is
 // still alive at known timestamps when otherwise quiet (post-cold-start
 // SRTP MVP runs with no per-packet logging). If the heartbeats stop at
-// T+33s while NEVPNStatus → 1 fires at T+38s, we know the Go runtime
+// T+33s while NEVPNStatus -> 1 fires at T+38s, we know the Go runtime
 // hung at T+33s — vs if the heartbeat continues up to T+37s, the Go
 // runtime was fine and iOS killed it externally.
 //
 // Logs RSS + goroutine count so we also see the shape of the process before
 // the death.
 //
-// ⚠️ IT NO LONGER PRINTS THE QUEUE DEPTHS, deliberately. This heartbeat is
+// IT NO LONGER PRINTS THE QUEUE DEPTHS, deliberately. This heartbeat is
 // window-bounded — it is a cold-start liveness trace, and on 2026-08-08 it
 // expired ten seconds before the first speedtest of every measurement session,
 // so its `sendCh=0/256` never once described a loaded period. Worse, len() at
@@ -1966,7 +1966,7 @@ func (p *Proxy) runDiagnosticHeartbeat(ctx context.Context, window, interval tim
 
 // noteServerAnswered is called where a session function logs "session
 // established" behind a handshake the SERVER answered through the relay (DTLS,
-// SRTP, WRAP-A's getconf) — 🚫 not by the direct transport, whose "established"
+// SRTP, WRAP-A's getconf) — not by the direct transport, whose "established"
 // is the relay's answer alone.
 func (p *Proxy) noteServerAnswered() { p.lastRecvTime.Store(time.Now().Unix()) }
 
@@ -2008,7 +2008,7 @@ func (p *Proxy) runWatchdog() {
 				// Pion errors that hit the counter during freeze are
 				// almost always freeze artifacts: refresh transactions
 				// issued pre-freeze get late responses post-wake (no
-				// matching transaction → counted), and TURN permissions
+				// matching transaction -> counted), and TURN permissions
 				// that expired during the freeze return 400 Bad Request
 				// on the first post-wake refresh attempt. Reset both
 				// counters so Condition 2 only fires on errors that
@@ -2037,7 +2037,7 @@ func (p *Proxy) runWatchdog() {
 			active := p.activeConns.Load()
 
 			// Condition 1: User is sending but the tunnel isn't returning
-			// anything → dead tunnel. The TX-delta gate is critical: without
+			// anything -> dead tunnel. The TX-delta gate is critical: without
 			// it, a genuinely idle phone (lock-screen, no app traffic, just
 			// WireGuard keepalives at ~2 B/s) trips this every ~2 minutes
 			// because lastRecvTime — which only updates on DTLS-decrypted
@@ -2066,7 +2066,7 @@ func (p *Proxy) runWatchdog() {
 			// Condition 2 removed in build 66 (2026-05-09).
 			//
 			// Was: "5+ pion permission/binding errors AND first error
-			// >90s ago → ForceReconnect", originally tuned to catch slow
+			// >90s ago -> ForceReconnect", originally tuned to catch slow
 			// silent degradation from vpn11.log where ~1 real VK rejection
 			// per 2-min refresh cycle accumulated over many cycles.
 			//
@@ -2091,7 +2091,7 @@ func (p *Proxy) runWatchdog() {
 			// Condition 3: Zero active connections for too long.
 			// Conditions 1 and 2 both require active>0, so a hard
 			// bootstrap dead-end (e.g. all retry attempts hit cred-486
-			// → "first connection failed" → no more retries) leaves
+			// -> "first connection failed" -> no more retries) leaves
 			// the watchdog mute and the tunnel stays down indefinitely.
 			// Observed in vpn.lte.0.log on 2026-04-29 at 09:05:52 —
 			// log just trails into background captcha activity with
@@ -2141,7 +2141,7 @@ func notePeak(mark *atomic.Int64, depth int) {
 
 // SendPacket sends a WireGuard packet through the tunnel.
 func (p *Proxy) SendPacket(data []byte) error {
-	// 🚨 THE COPY STAYS, and pooling is exactly why it must. Both producers
+	// THE COPY STAYS, and pooling is exactly why it must. Both producers
 	// REUSE their argument: synth.go re-sends one mutated buffer per burst and
 	// turnbind/bind.go passes wireguard-go's staged buffers, reclaimed the
 	// moment Send returns. Aliasing `data` would put one backing array behind
@@ -2154,7 +2154,7 @@ func (p *Proxy) SendPacket(data []byte) error {
 	// against the make+copy already above it; the dequeue side adds none,
 	// reusing the time.Now() it needs for the write deadline anyway.
 	//
-	// ⚠️ The stamp is taken BEFORE the send, which is the closest a producer can
+	// The stamp is taken BEFORE the send, which is the closest a producer can
 	// get: entering the channel and returning from the send are the same event,
 	// so nothing later can observe the true instant. On the fast path below the
 	// gap is a few nanoseconds. On the SLOW path the packet also carries its own
@@ -2230,7 +2230,7 @@ func (p *Proxy) ReceivePacket(buf []byte) (int, error) {
 // until the proxy stops. The proxy's own stop still returns ctx.Err(), which
 // turnbind maps to the same net.ErrClosed. A nil `done` never fires.
 //
-// 🚨 A CLOSED BIND TAKES PRECEDENCE OVER A QUEUED PACKET. The select below
+// A CLOSED BIND TAKES PRECEDENCE OVER A QUEUED PACKET. The select below
 // picks at random among its ready cases, so with `done` closed AND a packet
 // queued a call could still return data: in the user's reproduction on
 // build 386, 40 of 100 calls made AFTER Close returned a packet, and after a
@@ -2251,14 +2251,14 @@ func (p *Proxy) ReceivePacketUntil(done <-chan struct{}, buf []byte) (int, error
 	select {
 	case pkt := <-p.recvCh:
 		// Downlink disorder is measured HERE and not at the producer side of
-		// recvCh. 🚨 That is not a detail: enqueueRecv is entered by up to 30
+		// recvCh. That is not a detail: enqueueRecv is entered by up to 30
 		// goroutines that then race independently for the channel, so the order
 		// observed there is the order they ARRIVED, not the order they won —
 		// measured at ~10x less disorder than the queue actually delivers, and
 		// always in the direction that would have produced the false reading
 		// "the downlink arrives near-ordered". This point is single-threaded
-		// (one conn.ReceiveFunc ⇒ one RoutineReceiveIncoming) and is by
-		// construction the order wireguard-go gets. → rxreorder.go
+		// (one conn.ReceiveFunc => one RoutineReceiveIncoming) and is by
+		// construction the order wireguard-go gets. -> rxreorder.go
 		downlinkReorder.observeRx(pkt)
 		n := copy(buf, pkt)
 		// pkt was allocated via recvPktPoolGet by the producer recv
@@ -2422,7 +2422,7 @@ func (p *Proxy) RefreshCaptchaURL() string {
 		// anonymous API call, while the actual GetVKCreds flow includes PoW check
 		// which often triggers BOT+slider even when step2 didn't.
 		// Do NOT unblock the captchaCh goroutine here — that causes a rapid
-		// "cooled → retry → slider → freeze → cooled" ping-pong cycle with
+		// "cooled -> retry -> slider -> freeze -> cooled" ping-pong cycle with
 		// multiple broken WebViews flashing on screen.
 		// The goroutine has its own periodic retry (every 2 min) that will
 		// detect when VK truly cools down by attempting the full credential flow.
@@ -2599,7 +2599,7 @@ func (p *Proxy) runConnection(sessCtx context.Context, linkID string, readyCh ch
 			err = p.runDirectSession(connCtx, linkID, readyCh, &signaled, connIdx)
 		}
 		// The retry floor's streak (retryfloor.go) ends on a session that CAME
-		// UP in this iteration — whatever it returned afterwards. 🚨 Asked here,
+		// UP in this iteration — whatever it returned afterwards. Asked here,
 		// not under `err != nil` below: runSRTPSession and runDTLSSession return
 		// nil after wg.Wait, also when an established session has dropped, and
 		// the next iteration can no longer see this one's stamp (it asks
@@ -2716,7 +2716,7 @@ func (p *Proxy) runConnection(sessCtx context.Context, linkID string, readyCh ch
 					// this as a fresh start instead of letting the
 					// next failure immediately re-trigger dormancy.
 					//
-					// 🚨 Not the retry floor's streak: after a network-class
+					// Not the retry floor's streak: after a network-class
 					// failure waitRetry has already held this wake back under
 					// the floor, and the streak resets only on evidence that
 					// the network works (retryfloor.go).
@@ -2765,13 +2765,13 @@ func (p *Proxy) directMode() bool {
 //
 // CORRECTION 2026-06-08: the previous version of this comment claimed conns
 // on a relay != Swift's serverAddress get "recursive-routed back through the
-// tunnel → ~0.5 Mbps". That is EMPIRICALLY FALSE (08.06.2026/vpn.change.
+// tunnel -> ~0.5 Mbps". That is EMPIRICALLY FALSE (08.06.2026/vpn.change.
 // address.log): with serverAddress = relay B, ~10 conns ran on relay A (the
 // NON-serverAddress relay) and carried FULL speed both idle and under a
 // speedtest (~86 KB/s TX/conn, 8.7 MB cum), all on the physical interface
 // (local=192.168.4.21). The extension's own TURN sockets never traverse its
 // own tunnel regardless of destination, so a conn's relay need not match
-// serverAddress — there is no recursion. (The old "155→90 → 0.5 Mbps"
+// serverAddress — there is no recursion. (The old "155->90 -> 0.5 Mbps"
 // anecdote was almost certainly the old relay being DEAD, not recursion.) We
 // still don't actively rotate — no demonstrated throughput win — but a
 // relay/serverAddress mismatch is harmless. See
@@ -2882,7 +2882,7 @@ func (p *Proxy) fetchFreshCreds(allowCaptchaBlock bool, slot int) (string, *TURN
 			}
 		}
 
-		// solver=nil → CaptchaRequiredError surfaces instead of blocking.
+		// solver=nil -> CaptchaRequiredError surfaces instead of blocking.
 		// savedClientID="" preserves existing mid-session behavior — proxy.go
 		// doesn't track client_id on captcha-retry today (independent of the
 		// pre-bootstrap captcha flow which does pin client_id strictly).
@@ -3028,7 +3028,7 @@ func (p *Proxy) runDTLSSession(sessCtx context.Context, linkID string, readyCh c
 	// teardown (over UDP: the relay's answer to the deallocate).
 	defer p.joinRelayLeg(&leg, connCancel, connIdx)
 
-	// DTLS handshake — packets go through conn1 → conn2 → TURN relay → peer
+	// DTLS handshake — packets go through conn1 -> conn2 -> TURN relay -> peer
 	// Start its deadline only after the TURN leg has permission to send.
 	select {
 	case <-leg.ready:
@@ -3241,7 +3241,7 @@ func (p *Proxy) runDTLSSession(sessCtx context.Context, linkID string, readyCh c
 					// ONE verdict for both session kinds (pingWriteFailed, wakeprobe.go,
 					// build 469): the connection gone ends the session here; any other
 					// error leaves the goroutine — and the zombie detector below — alive.
-					// 🚫 Never a bare return here: up to 468 it took the detector with
+					// Never a bare return here: up to 468 it took the detector with
 					// it, and nobody else ends a dead connection on an idle phone.
 					if p.pingWriteFailed(connCtx, connIdx, credSlot, "", err, connCancel) {
 						return
@@ -3339,11 +3339,11 @@ func (p *Proxy) runDTLSSession(sessCtx context.Context, linkID string, readyCh c
 
 	defer p.joinPingLoop(connCancel, pingDone, connIdx, "")
 
-	// Bidirectional forwarding: sendCh ↔ dtlsConn (long-lived)
+	// Bidirectional forwarding: sendCh <-> dtlsConn (long-lived)
 	var wg sync.WaitGroup
 	wg.Add(2)
 
-	// Send: sendCh → dtlsConn
+	// Send: sendCh -> dtlsConn
 	go func() {
 		defer wg.Done()
 		defer connCancel()
@@ -3355,7 +3355,7 @@ func (p *Proxy) runDTLSSession(sessCtx context.Context, linkID string, readyCh c
 			return werr
 		}
 		for {
-			// 🚨 RESERVE BEFORE THE DEQUEUE, at all four writer sites — see
+			// RESERVE BEFORE THE DEQUEUE, at all four writer sites — see
 			// uplinkpace.go for why this ordering IS the correctness argument:
 			// a writer that took the packet first would hold it inside its own
 			// goroutine, where the other 29 writers cannot steal it. Off by
@@ -3379,7 +3379,7 @@ func (p *Proxy) runDTLSSession(sessCtx context.Context, linkID string, readyCh c
 		}
 	}()
 
-	// Receive: dtlsConn → recvCh
+	// Receive: dtlsConn -> recvCh
 	// Use short read deadline (30s) to keep the goroutine active for iOS
 	// (Read syscalls count as visible activity). On timeout, check GLOBAL
 	// lastRecvTime — if the tunnel has received ANY packet recently via
@@ -3457,7 +3457,7 @@ func (p *Proxy) runDTLSSession(sessCtx context.Context, linkID string, readyCh c
 					// Capture the previous pong timestamp and seq BEFORE
 					// overwriting them — needed to detect long silences
 					// in the echo stream and to attribute them to seqs
-					// (e.g. "the gap straddled seq 17 → 19, so seq 18's
+					// (e.g. "the gap straddled seq 17 -> 19, so seq 18's
 					// echo was lost"). Useful for "probing was working,
 					// went silent for N seconds, then came back" patterns
 					// that don't trip the zombie killer (which only fires
@@ -3561,7 +3561,7 @@ func (p *Proxy) runDirectSession(sessCtx context.Context, linkID string, readyCh
 	// Signal proxy-lifetime bootstrap ready (sync.Once, idempotent).
 	p.signalBootstrapDone(nil)
 
-	// 🚨 No session-up stamp here: this line precedes the allocation (the
+	// No session-up stamp here: this line precedes the allocation (the
 	// session IS the TURN relay, started a moment ago and not yet answered). The
 	// retry floor's evidence for the direct mode is the allocation itself —
 	// runTURN stamps it (retryfloor.go).
@@ -3637,7 +3637,7 @@ func (p *Proxy) runDirectSession(sessCtx context.Context, linkID string, readyCh
 			return werr
 		}
 		for {
-			// 🚨 RESERVE BEFORE THE DEQUEUE — see uplinkpace.go.
+			// RESERVE BEFORE THE DEQUEUE — see uplinkpace.go.
 			ticket := p.paceReserve(connIdx)
 			select {
 			case <-connCtx.Done():
@@ -3681,15 +3681,15 @@ func (p *Proxy) runDirectSession(sessCtx context.Context, linkID string, readyCh
 	return nil
 }
 
-// ─── WRAP-A transport (Config.UseWrapA=true) ───────────────────────────────
+// WRAP-A transport (Config.UseWrapA=true)
 //
 // runWrapASession is the fourth dispatch target (alongside runDTLSSession /
 // runSRTPSession / runDirectSession), selected via Config.UseWrapA. It speaks
 // amurcanov's proxy-turn-vk-android wire protocol so our iOS client can reach
 // his Android-only server:
 //
-//	VK-TURN relay → WRAP-A RTP-obfs (wrapa.go) → plain DTLS (his config) →
-//	GETCONF auto-provisioning (getconf.go) → WireGuard
+//	VK-TURN relay -> WRAP-A RTP-obfs (wrapa.go) -> plain DTLS (his config) ->
+//	GETCONF auto-provisioning (getconf.go) -> WireGuard
 //
 // It reuses runTURN for the relay (all the cred / quota / keepalive /
 // reconnect machinery) by inserting the WRAP-A obfuscation as a
@@ -3726,7 +3726,7 @@ func (p *Proxy) runWrapASession(sessCtx context.Context, linkID string, readyCh 
 	legStart := time.Now()                               // before this session's relay leg begins its Allocate: a 486 is ordered by it (markSaturatedAt)
 	defer func() { p.releaseLease(currentSlot, currentCreds, currentAddr, &leg.gave) }()
 
-	// TURN relay underneath (conn2 ↔ VK relay). Same pattern as
+	// TURN relay underneath (conn2 <-> VK relay). Same pattern as
 	// runDTLSSession: any TURN exit cancels the conn so the outer loop
 	// rebuilds it, and the relay leg is JOINED before this session returns —
 	// behind the credential's release above, so ahead of it, and ahead of every
@@ -3830,7 +3830,7 @@ func (p *Proxy) runWrapASession(sessCtx context.Context, linkID string, readyCh 
 		}
 	}()
 
-	// Send: sendCh → dtlsConn (shared across all conns; WG packets land on
+	// Send: sendCh -> dtlsConn (shared across all conns; WG packets land on
 	// whichever conn's goroutine grabs them).
 	go func() {
 		defer wg.Done()
@@ -3843,7 +3843,7 @@ func (p *Proxy) runWrapASession(sessCtx context.Context, linkID string, readyCh 
 			return werr
 		}
 		for {
-			// 🚨 RESERVE BEFORE THE DEQUEUE — see uplinkpace.go.
+			// RESERVE BEFORE THE DEQUEUE — see uplinkpace.go.
 			ticket := p.paceReserve(connIdx)
 			select {
 			case <-connCtx.Done():
@@ -3860,7 +3860,7 @@ func (p *Proxy) runWrapASession(sessCtx context.Context, linkID string, readyCh 
 		}
 	}()
 
-	// Receive: dtlsConn → recvCh. Mirrors runDTLSSession's global-health
+	// Receive: dtlsConn -> recvCh. Mirrors runDTLSSession's global-health
 	// staleness handling (don't kill a conn that simply didn't get packets;
 	// only reconnect when the whole tunnel is stale) + iOS-freeze detection.
 	go func() {
@@ -4162,7 +4162,7 @@ func (p *Proxy) runTURN(ctx context.Context, turnAddr string, creds *TURNCreds, 
 		}
 	}()
 
-	// Bidirectional forwarding: conn2 ↔ relayConn
+	// Bidirectional forwarding: conn2 <-> relayConn
 	var wg sync.WaitGroup
 	wg.Add(2)
 	turnCtx, turnCancel := context.WithCancel(ctx)
@@ -4188,15 +4188,15 @@ func (p *Proxy) runTURN(ctx context.Context, turnAddr string, creds *TURNCreds, 
 		// above, set after wg.Wait), so a stuck write returns now rather
 		// than in 500 ms — and, set BEFORE the Close below, it also fails
 		// the first write of any transaction registered AFTER that Close
-		// (the user's review of 394: cancel → Close → a fresh
-		// CreatePermission registers → pion's whole ladder).
+		// (the user's review of 394: cancel -> Close -> a fresh
+		// CreatePermission registers -> pion's whole ladder).
 		_ = turnConn.SetWriteDeadline(time.Now())
 		// The forwarder may instead be WAITING in a transaction — the
 		// permission pion asks for on the first packet to the peer, against
 		// a relay that took the allocation and answers nothing more. No
 		// deadline reaches that wait; until build 394 it ended only when
 		// pion's next retransmit write failed the deadline — the rtx ladder
-		// 200 → 400 → 800 → 1600 ms, 1.1–2.1 s after the cancel (Sep 6 §63's
+		// 200 -> 400 -> 800 -> 1600 ms, 1.1–2.1 s after the cancel (Sep 6 §63's
 		// narrower window). Closing the client closes its transaction map
 		// and nothing else — the socket stays ours for the deallocate — and
 		// a closed transaction returns errTransactionClosed at once; the
@@ -4220,7 +4220,7 @@ func (p *Proxy) runTURN(ctx context.Context, turnAddr string, creds *TURNCreds, 
 	var peerAddr atomic.Value
 
 	// WRAP layer (see pkg/proxy/wrap.go): when enabled, every UDP datagram
-	// that crosses the conn2 ↔ relay boundary is wrapped in an SRTP-shaped
+	// that crosses the conn2 <-> relay boundary is wrapped in an SRTP-shaped
 	// envelope (RTP header + explicit nonce + ChaCha20-Poly1305 AEAD
 	// ciphertext + tag) so VK's TURN-relay payload classifier matches it
 	// as RTP media and forwards it on the fast path instead of shaping /
@@ -4259,7 +4259,7 @@ func (p *Proxy) runTURN(ctx context.Context, turnAddr string, creds *TURNCreds, 
 		}
 	}
 
-	// conn2 → relay
+	// conn2 -> relay
 	// No select{default} polling — context cancellation is handled via deadline
 	// set in context.AfterFunc above, which unblocks ReadFrom.
 	go func() {
@@ -4280,7 +4280,7 @@ func (p *Proxy) runTURN(ctx context.Context, turnAddr string, creds *TURNCreds, 
 			n, addr, err := conn2.ReadFrom(buf)
 			if err != nil {
 				if ctx.Err() == nil {
-					log.Printf("proxy: [conn %d] runTURN conn2→relay: ReadFrom error: %v (ctx=%v)", connIdx, err, ctx.Err())
+					log.Printf("proxy: [conn %d] runTURN conn2->relay: ReadFrom error: %v (ctx=%v)", connIdx, err, ctx.Err())
 				}
 				return
 			}
@@ -4289,7 +4289,7 @@ func (p *Proxy) runTURN(ctx context.Context, turnAddr string, creds *TURNCreds, 
 			if useWrap {
 				wn, werr := wc.wrapInto(wireBuf, buf[:n])
 				if werr != nil {
-					log.Printf("proxy: [conn %d] runTURN conn2→relay: wrap error: %v", connIdx, werr)
+					log.Printf("proxy: [conn %d] runTURN conn2->relay: wrap error: %v", connIdx, werr)
 					return
 				}
 				out = wireBuf[:wn]
@@ -4297,7 +4297,7 @@ func (p *Proxy) runTURN(ctx context.Context, turnAddr string, creds *TURNCreds, 
 			if useWrapS {
 				wn, werr := wcs.WrapInto(wireBuf, buf[:n])
 				if werr != nil {
-					log.Printf("proxy: [conn %d] runTURN conn2→relay: wrap-S error: %v", connIdx, werr)
+					log.Printf("proxy: [conn %d] runTURN conn2->relay: wrap-S error: %v", connIdx, werr)
 					return
 				}
 				out = wireBuf[:wn]
@@ -4309,7 +4309,7 @@ func (p *Proxy) runTURN(ctx context.Context, turnAddr string, creds *TURNCreds, 
 				// pool hears it from here (peerrefused.go).
 				_ = p.relayRefusedPeer(connIdx, turnAddr, attempt, err)
 				if ctx.Err() == nil {
-					log.Printf("proxy: [conn %d] runTURN conn2→relay: WriteTo error: %v (ctx=%v)", connIdx, err, ctx.Err())
+					log.Printf("proxy: [conn %d] runTURN conn2->relay: WriteTo error: %v (ctx=%v)", connIdx, err, ctx.Err())
 				}
 				return
 			}
@@ -4329,7 +4329,7 @@ func (p *Proxy) runTURN(ctx context.Context, turnAddr string, creds *TURNCreds, 
 		}
 	}()
 
-	// relay → conn2
+	// relay -> conn2
 	go func() {
 		defer wg.Done()
 		defer turnCancel()
@@ -4352,7 +4352,7 @@ func (p *Proxy) runTURN(ctx context.Context, turnAddr string, creds *TURNCreds, 
 			n, from, err := relayConn.ReadFrom(buf)
 			if err != nil {
 				if ctx.Err() == nil {
-					log.Printf("proxy: [conn %d] runTURN relay→conn2: ReadFrom error: %v (ctx=%v)", connIdx, err, ctx.Err())
+					log.Printf("proxy: [conn %d] runTURN relay->conn2: ReadFrom error: %v (ctx=%v)", connIdx, err, ctx.Err())
 				}
 				return
 			}
@@ -4368,7 +4368,7 @@ func (p *Proxy) runTURN(ctx context.Context, turnAddr string, creds *TURNCreds, 
 			if useWrap {
 				m, werr := wc.unwrapPacket(buf[:n], plain)
 				if werr != nil {
-					log.Printf("proxy: [conn %d] runTURN relay→conn2: unwrap error: %v (n=%d)", connIdx, werr, n)
+					log.Printf("proxy: [conn %d] runTURN relay->conn2: unwrap error: %v (n=%d)", connIdx, werr, n)
 					// Drop and continue rather than tearing down the TURN
 					// session for one bad packet — typically just a stray
 					// from before the WRAP-side server (or wrong key) was up.
@@ -4379,19 +4379,19 @@ func (p *Proxy) runTURN(ctx context.Context, turnAddr string, creds *TURNCreds, 
 			if useWrapS {
 				m, werr := wcs.UnwrapPacket(buf[:n], plain)
 				if werr != nil {
-					log.Printf("proxy: [conn %d] runTURN relay→conn2: unwrap-S error: %v (n=%d)", connIdx, werr, n)
+					log.Printf("proxy: [conn %d] runTURN relay->conn2: unwrap-S error: %v (n=%d)", connIdx, werr, n)
 					continue
 				}
 				payload = plain[:m]
 			}
 			addr, ok := peerAddr.Load().(net.Addr)
 			if !ok {
-				log.Printf("proxy: [conn %d] runTURN relay→conn2: peerAddr not set, exiting", connIdx)
+				log.Printf("proxy: [conn %d] runTURN relay->conn2: peerAddr not set, exiting", connIdx)
 				return
 			}
 			if _, err = conn2.WriteTo(payload, addr); err != nil {
 				if ctx.Err() == nil {
-					log.Printf("proxy: [conn %d] runTURN relay→conn2: WriteTo error: %v (ctx=%v)", connIdx, err, ctx.Err())
+					log.Printf("proxy: [conn %d] runTURN relay->conn2: WriteTo error: %v (ctx=%v)", connIdx, err, ctx.Err())
 				}
 				return
 			}
@@ -4598,7 +4598,7 @@ var TaskVMInfoFn func() TaskVMInfo
 
 // logMemStatsLoop ticks every 10s (was 60s pre-build-138 — bumped for
 // finer-grained jetsam-spike attribution after observing phys_footprint
-// silently growing 22→50 MB in <50s on 2026-05-26 16:26:45 between
+// silently growing 22->50 MB in <50s on 2026-05-26 16:26:45 between
 // two 60s samples, leaving us blind to the spike shape) and emits
 // one runtime.MemStats + task_vm_info line per tick. Diagnostic for
 // the "silent extension kill" failure mode where iOS jetsam terminates
@@ -4656,12 +4656,12 @@ var TaskVMInfoFn func() TaskVMInfo
 //     heavy alloc churn even if heap-alloc is steady.
 //
 // Correlation playbook for jetsam attribution:
-//   - rss rising + sys rising together → Go-side allocation. Look at
+//   - rss rising + sys rising together -> Go-side allocation. Look at
 //     heap-alloc, heap-objects, stack for the source.
-//   - rss rising + sys flat → non-Go allocation. Check vm-internal
+//   - rss rising + sys flat -> non-Go allocation. Check vm-internal
 //     delta (probably the same magnitude as rss delta). If so, it's
 //     Swift / framework / mbuf accumulation we can't see from Go.
-//   - vm-compressed rising → system memory pressure, not our fault.
+//   - vm-compressed rising -> system memory pressure, not our fault.
 //     Check for unrelated jetsam events in sysdiagnose PowerLog.
 //
 // Final dump on shutdown captures the moment-of-death snapshot in
@@ -4672,7 +4672,7 @@ var TaskVMInfoFn func() TaskVMInfo
 // forceLegacyCaptcha, and for the same reason: the app and the extension are
 // separate processes with their own copy of this library.
 //
-// 🎯 WHY IT EXISTS. The 1 s cadence is what makes the tunnel readable at the
+// WHY IT EXISTS. The 1 s cadence is what makes the tunnel readable at the
 // timescale the upload question lives at — the phone's offer against the
 // server's ΣUP, second by second (2026-08-11). Until now it could only be
 // reached by TRIPPING AN ALLOC-SPIKE, i.e. at moments chosen by the garbage
@@ -4691,7 +4691,7 @@ func SetMemstatsFastTicks(on bool) { memstatsFastTicks.Store(on) }
 
 // memstatsCadence picks the tick interval, and is the ONLY thing that does.
 //
-// 🚨 It is a separate function so the rule is testable and so there is exactly
+// It is a separate function so the rule is testable and so there is exactly
 // one of it. Before build 229 the ALLOC-SPIKE path reset the ticker itself; add
 // a second reason to be at 1 s and the two undo each other — a spike landing
 // while the switch is on would drop back to 10 s when the SPIKE's window closed,
@@ -4702,14 +4702,14 @@ func SetMemstatsFastTicks(on bool) { memstatsFastTicks.Store(on) }
 // move the cadence — the one case where the log would otherwise show the switch
 // changing and nothing happening.
 //
-// 🚨 THE REPORT THIS CAME FROM (2026-08-11). The switch was turned off at
+// THE REPORT THIS CAME FROM (2026-08-11). The switch was turned off at
 // 15:25:46 and the 1s lines kept coming; the run was read as "turning it off
 // does not work". It did work — an ALLOC-SPIKE at 15:25:29 held the window open
 // until 15:25:59, and the tunnel was stopped at 15:25:52, seven seconds before
 // the revert would have been logged. Reconstructing that took the log, the spike
 // list and arithmetic. The instrument should have said it.
 //
-// 🚫 The alternative fix — letting the switch cancel the spike window — was
+// The alternative fix — letting the switch cancel the spike window — was
 // rejected: that window is the jetsam diagnostic, it predates this switch and
 // has nothing to do with it, and a logging preference must not quietly disarm an
 // unrelated safety net. The wait is bounded by the window, ≤30 s.
@@ -4742,16 +4742,16 @@ func (p *Proxy) logMemStatsLoop(ctx context.Context) {
 	const highFreqInterval = 1 * time.Second
 	const highFreqDuration = 30 * time.Second
 	// Alert threshold for heap-alloc growth between consecutive ticks.
-	// Empirically (2026-05-27 09:45:29→09:45:39) jetsam was preceded by
+	// Empirically (2026-05-27 09:45:29->09:45:39) jetsam was preceded by
 	// heap-alloc +6.6 MB then +10.6 MB tick-over-tick. 5 MB is a tight
 	// gate that catches the spike pattern without triggering on normal
 	// fluctuation (typical tick-delta is ±2 MB under steady idle).
 	//
-	// ⚠️ IT IS A PER-TICK DELTA, AND SINCE BUILD 230 THE TICK LENGTH IS A
+	// IT IS A PER-TICK DELTA, AND SINCE BUILD 230 THE TICK LENGTH IS A
 	// VARIABLE. The 5 MB was calibrated against 10 s ticks; at 1 s it is a
 	// tenfold stricter growth RATE, and it samples the GC sawtooth rather than
 	// averaging over several cycles. So spike counts are not comparable between
-	// the two cadences — a definitional consequence, not a measured one. 🚨 The
+	// the two cadences — a definitional consequence, not a measured one. The
 	// 2026-08-11 log that raised the question cannot settle which way it goes:
 	// every loaded tick in it came after the switch was already on, so it has no
 	// 10 s control. Do not read a spike rate across cadences without one.
@@ -4773,7 +4773,7 @@ func (p *Proxy) logMemStatsLoop(ctx context.Context) {
 	// detected, switch to 1s cadence for the next 30s — captures what
 	// happens in the 10s slice between standard ticks where we've
 	// historically observed jetsam-preceding bursts but had no
-	// instrumentation (e.g. 2026-05-27 16:58:19 last snapshot → 16:58:37
+	// instrumentation (e.g. 2026-05-27 16:58:19 last snapshot -> 16:58:37
 	// kill = 18s blind window). Each new spike inside the high-freq
 	// window resets the 30s countdown so sustained spike patterns keep
 	// detailed instrumentation. Reverts to 10s cadence after the window
@@ -4813,8 +4813,8 @@ func (p *Proxy) logMemStatsLoop(ctx context.Context) {
 		}
 		// Per-tick packet rate deltas added build 140 for diagnostic of
 		// the kernel-buffered packet flood hypothesis. txPkt = WG packets
-		// app→tunnel direction (TUN→WG→bind.Send), rxPkt = WG packets
-		// tunnel→app direction (bind.Receive→WG→TUN). On the "startup"
+		// app->tunnel direction (TUN->WG->bind.Send), rxPkt = WG packets
+		// tunnel->app direction (bind.Receive->WG->TUN). On the "startup"
 		// label both deltas reflect the boot-to-startup window which is
 		// trivial so the number is small and meaningless — kept inline
 		// for format simplicity. On "tick" labels delta is per-10s.
@@ -4881,7 +4881,7 @@ func (p *Proxy) logMemStatsLoop(ctx context.Context) {
 			// STARVED (~100% of its loop inside tun.Read) or SLOW?
 			tunReadSummary(),
 			// The kernel's own view of the 30 outer sockets — the only thing
-			// that can see a packet waiting AFTER Write returned. 🚨 `sb`
+			// that can see a packet waiting AFTER Write returned. `sb`
 			// includes in-flight data by the SDK's own definition; read
 			// sockstats.go before quoting it.
 			p.sockStats.summary(),
@@ -4892,7 +4892,7 @@ func (p *Proxy) logMemStatsLoop(ctx context.Context) {
 		// The downlink's own disorder, on its own line so it can be diffed
 		// field-for-field against server1's `reorder(uplink)` line — the two
 		// numbers only mean anything next to each other. Silent when no
-		// transport packet arrived in the interval. → rxreorder.go
+		// transport packet arrived in the interval. -> rxreorder.go
 		downlinkReorder.dumpAndReset(time.Now())
 
 		// Alloc-spike alert (build 140): if heap-alloc grew more than
@@ -4927,7 +4927,7 @@ func (p *Proxy) logMemStatsLoop(ctx context.Context) {
 			inHighFreq = false
 		}
 
-		// 🚨 ONE PLACE DECIDES THE CADENCE (build 229). Two independent reasons
+		// ONE PLACE DECIDES THE CADENCE (build 229). Two independent reasons
 		// now want 1 s — the ALLOC-SPIKE window and the Diagnostics switch — and
 		// when each reset the ticker itself they could undo each other: a spike
 		// landing while the switch was on would drop back to 10 s when ITS
@@ -4941,9 +4941,9 @@ func (p *Proxy) logMemStatsLoop(ctx context.Context) {
 			curInterval = want
 			tick.Reset(want)
 			if want == highFreqInterval {
-				log.Printf("proxy: memstats → 1s cadence (%s)", why)
+				log.Printf("proxy: memstats -> 1s cadence (%s)", why)
 			} else {
-				log.Printf("proxy: memstats → normal cadence (%s)", normalInterval)
+				log.Printf("proxy: memstats -> normal cadence (%s)", normalInterval)
 			}
 		} else if forced != prevForced {
 			// The switch moved and the cadence did NOT. Say so, or the log shows
@@ -5065,7 +5065,7 @@ func (p *Proxy) OnPathChange() {
 func (p *Proxy) OnPathTransition() {
 	if p.credPool != nil {
 		// 5 seconds covers observed worst-case iface=other window of ~3.3s
-		// (vpn.over24h.log 15:26:08 → 15:26:11) with comfortable margin.
+		// (vpn.over24h.log 15:26:08 -> 15:26:11) with comfortable margin.
 		p.credPool.ExtendPauseAcquireForTransition(5 * time.Second)
 	}
 }
@@ -5441,7 +5441,7 @@ var probePingMagic = []byte{0xff, 'P', 'N', 'G'}
 // forwards the hello to its WireGuard, which drops it as malformed. Old server
 // + new client therefore costs one dropped 20-byte packet per probe interval.
 //
-// 🚫 NOT SENT IN WRAP-A OR WRAP-S. Those modes talk to a third party's server
+// NOT SENT IN WRAP-A OR WRAP-S. Those modes talk to a third party's server
 // (amurcanov's, samosvalishe's), which cannot act on grouping and whose
 // handling of an unknown sentinel we have never read. See sendGroupHello.
 var groupHelloMagic = []byte{0xff, 'G', 'R', 'P'}
@@ -5611,7 +5611,7 @@ func (p *Proxy) supersedeBytes() []byte {
 // start, shared by every conn, so the server can put this client's connections
 // on one socket toward WireGuard.
 //
-// 🚫 Skipped for WRAP-A / WRAP-S. Those peers are other people's servers
+// Skipped for WRAP-A / WRAP-S. Those peers are other people's servers
 // (amurcanov's, samosvalishe's); they cannot act on grouping, and putting an
 // unknown sentinel on their wire buys nothing while risking behaviour we have
 // never read. A failed random draw also disables it — the server then keeps
@@ -5714,7 +5714,7 @@ func (p *Proxy) sendPaceDeclaration(w io.Writer, connIdx int) {
 // so an old session's tick declared the NEW hand-out's stamp, and the old
 // session's end cleared the row under the new one, which then declared 0 (a
 // real successor with generation 0 displaces nobody). Now the stamp of THIS
-// hand-out comes back from the pool with the address (handOut →
+// hand-out comes back from the pool with the address (handOut ->
 // resolveTURNAddr) and the session hands it to its hello and its ticks; the
 // table row belongs to the session whose serial it holds (pathrestart.go).
 var groupReplaceMagic = []byte{0xff, 'R', 'E', 'P'}
@@ -5793,7 +5793,7 @@ func pongGapTail(prevSeq, seq uint64) string {
 // runSRTPSession) to ReceivePacket via p.recvCh. Producer-side Get in
 // each recv goroutine, consumer-side Put in ReceivePacket after the
 // caller's buf has been filled via copy. See srtpwrap.pktPool for the
-// symmetric pool on the demux→wrappedConn.Read hand-off; together they
+// symmetric pool on the demux->wrappedConn.Read hand-off; together they
 // eliminate ~10 MB/sec of GC churn under speedtest load (~2400 pps × 2
 // hand-off points × ~2 KB per packet allocation = ~10 MB/sec generated
 // garbage on the SRTP path pre-pool, observed as heap-alloc spikes to
@@ -5810,7 +5810,7 @@ var recvPktPool = sync.Pool{
 // sendPktPool is the TX twin of recvPktPool, for the WireGuard records
 // SendPacket hands to the writer goroutines through sendCh.
 //
-// 🚨 OWNERSHIP, and it is the whole correctness argument:
+// OWNERSHIP, and it is the whole correctness argument:
 //
 //	before the enqueue  — SendPacket owns the buffer, and Puts it on the one
 //	                      exit that never reaches the channel (ctx.Done)
@@ -5818,7 +5818,7 @@ var recvPktPool = sync.Pool{
 //	after the dequeue   — writePacket owns it, and returns it EXACTLY ONCE on
 //	                      every outcome, via a defer at the top of the function
 //
-// ⇒ there are exactly TWO Put sites in the tree and there must never be a
+// => there are exactly TWO Put sites in the tree and there must never be a
 // third. In particular: NOT in the four writer loops (proxy.go, the
 // `case item := <-p.sendCh` bodies) and NOT inside a `write` closure. Either
 // would be a DOUBLE Put — two of ~30 writer goroutines handed the same backing
@@ -5828,23 +5828,23 @@ var recvPktPool = sync.Pool{
 // blamed on the relay. `-race` does not catch it. `sendpktpool_test.go` counts
 // the sites for exactly this reason.
 //
-// ⚖️ ONE bounded leak is accepted rather than fixed, and it is written down so
+// ONE bounded leak is accepted rather than fixed, and it is written down so
 // nobody "fixes" it into the double above: teardown GCs up to the 256 items
 // still sitting in sendCh, which is created once and never drained. It
 // self-heals through New(), and it must NOT be answered by draining the channel
 // with a Put in a writer loop.
 //
-// 🚫 The write-error branch is deliberately NOT on that list. It does not leak —
+// The write-error branch is deliberately NOT on that list. It does not leak —
 // writePacket's defer covers it — and naming it as an accepted leak would point
 // at the exact branch where a "fix" is the double free above. *(Review-caught:
 // the earlier wording said "two leaks" and then retracted the first, which left
 // a phantom whose warning argued for the corruption it was meant to prevent.)*
 //
-// 🚨 AND IT MAKES A DEPENDENCY LOAD-BEARING that was previously irrelevant:
+// AND IT MAKES A DEPENDENCY LOAD-BEARING that was previously irrelevant:
 // every transport must COPY the payload before its Write returns. Verified for
 // the pinned versions — pion/dtls v3.0.10 (`ApplicationData.Marshal` does
 // `append([]byte{}, a.Data...)`, both the DTLS and WRAP-A paths), pion/rtp
-// v1.10.1 (`MarshalTo` → `copy(buf[offset:], payload)`, the SRTP path) and
+// v1.10.1 (`MarshalTo` -> `copy(buf[offset:], payload)`, the SRTP path) and
 // cbeuw/connutil v1.0.1 (`bytes.Buffer.Write`, the direct path). A bump that
 // introduced zero-copy of the application payload would break this silently.
 var sendPktPool = sync.Pool{
@@ -5908,7 +5908,7 @@ func isProbePacket(buf []byte) bool {
 	return true
 }
 
-// ─── SRTP transport (Config.UseSrtp=true) ─────────────────────────────────
+// SRTP transport (Config.UseSrtp=true)
 //
 // runSRTPSession is the third dispatch target alongside runDTLSSession and
 // runDirectSession (selected via Config.UseSrtp in runConnection). Tunnel
@@ -6158,7 +6158,7 @@ func (p *Proxy) runSRTPSession(sessCtx context.Context, linkID string, readyCh c
 	var wg sync.WaitGroup
 	wg.Add(2)
 
-	// Send: sendCh → srtpConn.
+	// Send: sendCh -> srtpConn.
 	go func() {
 		defer wg.Done()
 		defer connCancel()
@@ -6172,7 +6172,7 @@ func (p *Proxy) runSRTPSession(sessCtx context.Context, linkID string, readyCh c
 			return werr
 		}
 		for {
-			// 🚨 RESERVE BEFORE THE DEQUEUE — see uplinkpace.go.
+			// RESERVE BEFORE THE DEQUEUE — see uplinkpace.go.
 			ticket := p.paceReserve(connIdx)
 			select {
 			case <-connCtx.Done():
@@ -6195,7 +6195,7 @@ func (p *Proxy) runSRTPSession(sessCtx context.Context, linkID string, readyCh c
 		}
 	}()
 
-	// Recv: srtpConn → recvCh, dropping any probe pongs.
+	// Recv: srtpConn -> recvCh, dropping any probe pongs.
 	go func() {
 		defer wg.Done()
 		defer connCancel()
@@ -6334,7 +6334,7 @@ func (p *Proxy) setupSRTPSession(ctx context.Context, turnAddr string, creds *TU
 		if err != nil {
 			return nil, p.relayUnanswered(connIdx, credSlot, generation, creds, turnAddr, attempt, fmt.Errorf("dial tcp to relay: %w", err))
 		}
-		// 🚨 THE SECOND DIAL SITE, AND THE ONE THAT MATTERS. Build 233 registered
+		// THE SECOND DIAL SITE, AND THE ONE THAT MATTERS. Build 233 registered
 		// only runTURN's socket and shipped: SRTP is the production transport and
 		// dials here, so `sock=` never appeared in a single line of the first
 		// device run. Instrument BOTH or neither.
@@ -6391,7 +6391,7 @@ func (p *Proxy) setupSRTPSession(ctx context.Context, turnAddr string, creds *TU
 	p.turnRTTns.Store(int64(allocDur))
 	// A cancel while the permission's transaction is pending — a relay that
 	// took the allocation and then went silent, a switch in the RTT between
-	// the two — must not wait out pion's retransmit ladder (7 × 200 → 1600
+	// the two — must not wait out pion's retransmit ladder (7 × 200 -> 1600
 	// ms, 7.8 s): closing the client closes its transaction map and nothing
 	// else, and a closed transaction returns at once. But a Close alone
 	// releases only what is ALREADY registered: on a ctx cancelled before
@@ -6507,7 +6507,7 @@ type turnSessionClient interface {
 // a bound can go; on a relay that stopped taking bytes (a dead TCP relay,
 // the interface a path change just took away) each of those writes would
 // otherwise block for ever, and with it the session's Close and its restart.
-// A healthy relay finishes them in microseconds. 🚨 The deadline is absolute
+// A healthy relay finishes them in microseconds. The deadline is absolute
 // from Close's first statement: a Close during a saturated upload can cut
 // the close_notify and the deallocate behind a full send buffer, and the
 // allocation then lives out its lifetime at VK — the known price of a

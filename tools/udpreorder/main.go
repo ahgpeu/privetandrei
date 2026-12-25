@@ -79,7 +79,7 @@ func parseRate(s string) float64 {
 	return v * mult
 }
 
-// ─── sender ───────────────────────────────────────────────────────────────
+// sender
 
 func runSender(dst string, bps float64, size int, dur time.Duration, swapEvery int) {
 	if size < hdrLen {
@@ -142,7 +142,7 @@ func runSender(dst string, bps float64, size int, dur time.Duration, swapEvery i
 		float64(sent*uint64(size)*8)/elapsed.Seconds()/1e6)
 }
 
-// ─── receiver ─────────────────────────────────────────────────────────────
+// receiver
 
 type report struct {
 	Label        string  `json:"label"`

@@ -14,7 +14,7 @@ import (
 // the slot index it started with: by the time it returns, new connections
 // have refilled that slot and are counted on it. Found by the user's review
 // of build 375 (2026-09-08): on the real pool with a stub fetch the late
-// grower replaced the credential and reset active 10 → 0 — the sessions
+// grower replaced the credential and reset active 10 -> 0 — the sessions
 // lived on, unaccounted, and every later release, quota check and
 // path-change marking worked on a wrong count.
 

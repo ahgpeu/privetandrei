@@ -236,8 +236,8 @@ enum ConfigValidation {
         return nil
     }
 
-    /// WireGuard key field. `required` true → empty/invalid is an error;
-    /// false (preshared key) → empty is OK, non-empty-invalid is a warning.
+    /// WireGuard key field. `required` true -> empty/invalid is an error;
+    /// false (preshared key) -> empty is OK, non-empty-invalid is a warning.
     static func wgKey(_ s: String, label: String, required: Bool) -> Issue? {
         let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
         if t.isEmpty {

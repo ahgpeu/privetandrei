@@ -130,7 +130,7 @@ func TestCsqttPoolAdapterReportsARefusalAsTheProxyDoes(t *testing.T) {
 	second.Failed(errors.New("turn allocate: Allocate error response (error 401: Unauthorized)"), time.Now())
 	second.Release()
 	if after := pool.Stats().WithCreds; after != before-1 {
-		t.Fatalf("with-creds %d → %d after a 401, want the slot emptied", before, after)
+		t.Fatalf("with-creds %d -> %d after a 401, want the slot emptied", before, after)
 	}
 
 	third, err := a.creds(ctx, 1)
@@ -141,7 +141,7 @@ func TestCsqttPoolAdapterReportsARefusalAsTheProxyDoes(t *testing.T) {
 	third.Failed(errors.New("turn allocate: all retransmissions failed for 8f2c"), time.Now())
 	third.Release()
 	if s1 := pool.Stats(); s1.Saturated != s0.Saturated || s1.WithCreds != s0.WithCreds {
-		t.Fatalf("a timeout changed the pool (%+v → %+v) — only a refusal is the pool's business", s0, s1)
+		t.Fatalf("a timeout changed the pool (%+v -> %+v) — only a refusal is the pool's business", s0, s1)
 	}
 }
 

@@ -107,10 +107,10 @@ const (
 func IsDTLS(b byte) bool { return b >= 20 && b <= 63 }
 
 // IsRTP reports whether b looks like the first byte of an RTP/SRTP
-// packet (version-2 in top 2 bits → 128..191).
+// packet (version-2 in top 2 bits -> 128..191).
 func IsRTP(b byte) bool { return b >= 128 && b <= 191 }
 
-// ─── Client ───────────────────────────────────────────────────────────────
+// Client
 
 // Client performs a DTLS-SRTP handshake on top of an existing
 // PacketConn talking to remote, and returns a net.Conn whose Read/Write
@@ -196,7 +196,7 @@ func Client(ctx context.Context, underlay net.PacketConn, remote net.Addr, rxDep
 	return wrap, nil
 }
 
-// ─── Server ───────────────────────────────────────────────────────────────
+// Server
 
 // Server listens on a UDP socket and yields one wrapped conn per new
 // source address.
@@ -373,7 +373,7 @@ func (s *Server) handshakeAndPublish(src net.Addr, sess *serverSession) {
 	}
 }
 
-// ─── packetConnAdapter ────────────────────────────────────────────────────
+// packetConnAdapter
 
 // packetConnAdapter exposes a channel of demuxed DTLS bytes as a
 // net.PacketConn so pion/dtls can read handshake records from it
@@ -486,7 +486,7 @@ func (a *packetConnAdapter) setDl(t time.Time) {
 	}
 }
 
-// ─── wrappedConn — the SRTP-encrypted net.Conn ────────────────────────────
+// wrappedConn — the SRTP-encrypted net.Conn
 
 type wrappedConn struct {
 	underlay net.PacketConn
@@ -737,7 +737,7 @@ func (c *wrappedConn) deadlineExpired() bool {
 // design. The runSRTPSession recv goroutine re-arms the deadline before EVERY
 // Read (proxy.go), so at speedtest packet rates the old design allocated a
 // channel + a 30s-pending timer PER PACKET, and each pending timer's closure
-// pinned its channel for the full 30s → ~310k live objects accumulated under
+// pinned its channel for the full 30s -> ~310k live objects accumulated under
 // load, the dominant driver of the GC death-spiral that pushed phys_footprint
 // to the 50 MB iOS NE jetsam ceiling (confirmed 2026-05-29 via Mac pprof:
 // setDl make(chan) + time.newTimer = 98.7% of inuse_objects). Reusing one timer
@@ -796,7 +796,7 @@ func (c *wrappedConn) fireDeadline() {
 	}
 }
 
-// ─── client-side demux from a single-peer PacketConn ──────────────────────
+// client-side demux from a single-peer PacketConn
 
 func runDemuxFromPacketConn(ctx context.Context, raw net.PacketConn, dtlsCh, rtpCh chan<- []byte, rxDepthGauge *atomic.Int64) {
 	// Cancellation pattern: ReadFrom blocks until a packet actually
@@ -810,7 +810,7 @@ func runDemuxFromPacketConn(ctx context.Context, raw net.PacketConn, dtlsCh, rtp
 	// loop. iOS NetworkExtension monitors per-process CPU wakeup rate
 	// and terminates extensions that exceed its budget; build 117/118
 	// hit that ceiling at ~38s into every session, manifesting as a
-	// sudden NEVPNStatus → 1 with no graceful stopTunnel. Blocking
+	// sudden NEVPNStatus -> 1 with no graceful stopTunnel. Blocking
 	// ReadFrom with AfterFunc-driven cancellation has zero idle wakeups
 	// — the goroutine actually sleeps until a packet arrives or until
 	// the conn is being torn down. Matches the pattern legacy
@@ -864,7 +864,7 @@ func runDemuxFromPacketConn(ctx context.Context, raw net.PacketConn, dtlsCh, rtp
 			case rtpCh <- pkt:
 				// Build 145 diagnostic: record per-interval peak rtpCh depth
 				// here at the producer so the gauge captures the true
-				// high-water mark even while the consumer (wrappedConn.Read →
+				// high-water mark even while the consumer (wrappedConn.Read ->
 				// runSRTPSession recv) is blocked on a full recvCh — the exact
 				// backpressure case the rtpCh-bloat hypothesis targets. Single
 				// writer per conn; CAS-max against the gauge shared across conns.

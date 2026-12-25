@@ -20,7 +20,7 @@ import (
 // wrong from there: the path-change gate read the entries and said "nothing
 // live" with forty sessions up (no cascade arming), and an old session's
 // release(slot) took a seat off the NEW identity's count. These tests drive the
-// production refill (pickSlotToFill → tryFill), invalidate() and
+// production refill (pickSlotToFill -> tryFill), invalidate() and
 // invalidateEntry on a bare pool.
 
 const leaseTestRelay = "203.0.113.11:19302"

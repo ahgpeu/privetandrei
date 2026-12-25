@@ -15,7 +15,7 @@ import (
 
 // The floor's arithmetic: 250 ms doubling to an 8 s cap; nothing without a
 // streak; void once a session came up AFTER the last failure — and only
-// after; gone on a reset. Sabotages seen red: the cap dropped (k = 7 → 16 s);
+// after; gone on a reset. Sabotages seen red: the cap dropped (k = 7 -> 16 s);
 // the void rule dropped; the void rule blind to order (a session-up BEFORE
 // the failure voids it).
 func TestRetryFloorTable(t *testing.T) {

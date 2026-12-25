@@ -1,6 +1,6 @@
 // BackupManager.swift
 //
-// Export/Import/Reset of app state for the Settings → Backup & Restore
+// Export/Import/Reset of app state for the Settings -> Backup & Restore
 // section.
 //
 // Export builds an AppConfig snapshot of (1) all @AppStorage values via
@@ -97,7 +97,7 @@ enum BackupManager {
         let mtu = TunnelMTU.stored(in: d)
         // Exported since build 212, when this stopped being backup-only and got
         // a switch in Settings › Advanced. Before that it could be imported but
-        // never came back out, so a round-trip through Export → Import silently
+        // never came back out, so a round-trip through Export -> Import silently
         // turned it off.
         let forceLegacy = (d.object(forKey: "forceLegacyCaptcha") as? Bool) ?? false
         // Paced synthetic uplink (diagnostic). Exported so a measurement setup
@@ -275,7 +275,7 @@ enum BackupManager {
         } else {
             // Pre-179 backup: one flat configuration. Write it to the flat keys
             // exactly as before, then capture it as the single "Server1".
-            // nil → leave the key alone so the @AppStorage default applies,
+            // nil -> leave the key alone so the @AppStorage default applies,
             // matching how older builds tolerated absent fields.
             if let v = s.privateKey { d.set(v, forKey: "privateKey") }
             if let v = s.peerPublicKey { d.set(v, forKey: "peerPublicKey") }
@@ -468,7 +468,7 @@ enum BackupManager {
     ///
     /// The envelope's `type` says which payload it is BEFORE any settings are
     /// decoded (LinkPayload.kind): "connection" adds a server, "calls" replaces
-    /// the global call list (GitHub #119). 🚫 Never by which fields are there —
+    /// the global call list (GitHub #119). Never by which fields are there —
     /// a connection payload without its server is refused, not read as calls.
     private static func parseConnectionLinkBase64(_ b64Input: String) throws -> ImportedLink {
         // Normalise to standard base64 with padding before Foundation's
@@ -506,8 +506,8 @@ enum BackupManager {
     ///
     ///   wdtt://<IP>:<dtlsPort>:<wgPort>:<localPeerPort>:<password>:<hash[,hash…]>
     ///
-    /// We use only IP+dtlsPort (→ peerAddress), password (→ wrapAPassword) and
-    /// the FIRST VK hash (→ vkLink = vkCallJoinBase + <hash>, which our
+    /// We use only IP+dtlsPort (-> peerAddress), password (-> wrapAPassword) and
+    /// the FIRST VK hash (-> vkLink = vkCallJoinBase + <hash>, which our
     /// Go side reduces to the lastPathComponent token). wgPort/localPeerPort are
     /// his server-internal / android-loopback values — irrelevant to us (we
     /// provision WireGuard via GETCONF and route via our own conn.Bind). His
@@ -575,7 +575,7 @@ enum BackupManager {
     /// Base URL used when we CONSTRUCT a VK call link — amurcanov's wdtt:// links
     /// carry a bare hash, so we have to build the URL ourselves. Mirrors Go's
     /// `vkCallJoinBase` (creds.go), flipped to vk.ru in build 170 for VK's
-    /// vk.com→vk.ru migration; VK accepts the vk.ru form on both the free-anon
+    /// vk.com->vk.ru migration; VK accepts the vk.ru form on both the free-anon
     /// and the legacy join path (tested 18.07.2026, vpn.7 + vpn.8).
     ///
     /// This is the *construct* side and therefore a single value, unlike
@@ -627,15 +627,15 @@ enum BackupManager {
     ///   csqtt://<base64url of the same query, encrypted>   (2.5 — sets the generation)
     ///   csqtt://<password>@<host>:<port>            (legacy)
     ///
-    /// host+peer → peerAddress, password → csqttPassword, the FIRST hash (a
-    /// bare VK call hash, percent-encoded; `+` separates several) → vkLink =
+    /// host+peer -> peerAddress, password -> csqttPassword, the FIRST hash (a
+    /// bare VK call hash, percent-encoded; `+` separates several) -> vkLink =
     /// vkCallJoinBase + hash, as parseWdttLink does. The server assigns the
     /// tunnel address and DNS. `device=<id>` is OUR extension of the connect
     /// form: the server binds a password to one device id and the admin may
     /// have set it on the panel (2026-09-06: the phone's minted id was
     /// DENIED:device_mismatch until it was typed in by hand) — absent, the id
     /// is minted on import. A link without hashes keeps the device's current
-    /// VK call link (vkLink "" → applyConnectionLink does not clobber it).
+    /// VK call link (vkLink "" -> applyConnectionLink does not clobber it).
     ///
     /// `…#<name>` names the server the import creates (GitHub #81). It is cut
     /// off BEFORE URLComponents sees the connect form — a pasted name with a
@@ -741,10 +741,10 @@ enum BackupManager {
     /// (RawURLEncoding — url-safe, NO padding) JSON object.
     ///
     /// We map ONLY the fields that have an equivalent in our app:
-    ///   peer→peerAddress, transport(tcp|udp)→useUDP, obf→obfProfile,
-    ///   key→wrapKeyHex, n→numConnections, cid→clientID, dnss→dnsServers,
-    ///   name→serverName, and since build 382 (GitHub #86, their commit 9da2c8e)
-    ///   wg→privateKey/peerPublicKey/presharedKey/tunnelAddress (+ DNS when
+    ///   peer->peerAddress, transport(tcp|udp)->useUDP, obf->obfProfile,
+    ///   key->wrapKeyHex, n->numConnections, cid->clientID, dnss->dnsServers,
+    ///   name->serverName, and since build 382 (GitHub #86, their commit 9da2c8e)
+    ///   wg->privateKey/peerPublicKey/presharedKey/tunnelAddress (+ DNS when
     ///   `dnss` is absent) through WireGuardConfText.
     /// Every other field (provider, mode, bond, spc, listen, dns, mcap) is
     /// intentionally ignored. Importing always switches to SRTP-WRAP-S.
@@ -770,7 +770,7 @@ enum BackupManager {
         guard !body.isEmpty else {
             throw BackupError.decodeFailed("freeturn:// link has an empty payload")
         }
-        // base64url (RawURLEncoding) → standard base64 with padding, then decode.
+        // base64url (RawURLEncoding) -> standard base64 with padding, then decode.
         var b64 = body.replacingOccurrences(of: "-", with: "+")
                       .replacingOccurrences(of: "_", with: "/")
         let padNeeded = (4 - b64.count % 4) % 4
@@ -785,13 +785,13 @@ enum BackupManager {
             throw BackupError.decodeFailed("Unsupported freeturn:// version \(v) (expected 1)")
         }
 
-        // peer (host:port) → peerAddress. free-turn marks -peer mandatory.
+        // peer (host:port) -> peerAddress. free-turn marks -peer mandatory.
         let peer = (obj["peer"] as? String)?.trimmingCharacters(in: .whitespaces) ?? ""
         guard !peer.isEmpty else {
             throw BackupError.decodeFailed("freeturn:// link is missing the peer (server) address")
         }
 
-        // transport (tcp|udp to the TURN relay) → useUDP. Absent = nil-preserve.
+        // transport (tcp|udp to the TURN relay) -> useUDP. Absent = nil-preserve.
         var useUDP: Bool? = nil
         switch (obj["transport"] as? String)?.lowercased() {
         case "udp": useUDP = true
@@ -799,7 +799,7 @@ enum BackupManager {
         default: break
         }
 
-        // obf → obfProfile. Only our three known profiles map; "none"/absent/
+        // obf -> obfProfile. Only our three known profiles map; "none"/absent/
         // anything else leaves the device's current profile in place.
         var obfProfile: String? = nil
         if let o = (obj["obf"] as? String)?.lowercased(),
@@ -807,23 +807,23 @@ enum BackupManager {
             obfProfile = o
         }
 
-        // key (hex obf key) → wrapKeyHex. Absent = nil-preserve.
+        // key (hex obf key) -> wrapKeyHex. Absent = nil-preserve.
         var wrapKeyHex: String? = nil
         if let k = (obj["key"] as? String)?.trimmingCharacters(in: .whitespaces), !k.isEmpty {
             wrapKeyHex = k
         }
 
-        // n (parallel TURN streams) → numConnections. Absent/≤0 = nil-preserve.
+        // n (parallel TURN streams) -> numConnections. Absent/≤0 = nil-preserve.
         var numConnections: Int? = nil
         if let n = obj["n"] as? Int, n > 0 { numConnections = n }
 
-        // cid (client id) → clientID. Absent = nil-preserve.
+        // cid (client id) -> clientID. Absent = nil-preserve.
         var clientID: String? = nil
         if let c = (obj["cid"] as? String)?.trimmingCharacters(in: .whitespaces), !c.isEmpty {
             clientID = c
         }
 
-        // dnss (comma-separated DNS servers) → dnsServers. Absent = nil-preserve.
+        // dnss (comma-separated DNS servers) -> dnsServers. Absent = nil-preserve.
         // Addresses only (wg-quick's split, WireGuardConfText.splitDNS): a
         // search domain or a space-joined pair would break NEDNSSettings'
         // contract; domains are reported as ignored.
@@ -835,14 +835,14 @@ enum BackupManager {
             dnsSearch.append(contentsOf: search)
         }
 
-        // name → serverName. free-turn's own links carry a human label; absent
-        // → ServerStore assigns the next free "ServerN".
+        // name -> serverName. free-turn's own links carry a human label; absent
+        // -> ServerStore assigns the next free "ServerN".
         var serverName: String? = nil
         if let n = obj["name"] as? String {
             serverName = ConnectionLinkFragment.clean(n)
         }
 
-        // wg → the WireGuard identity (GitHub #86). The conf's DNS applies only
+        // wg -> the WireGuard identity (GitHub #86). The conf's DNS applies only
         // when the link's own `dnss` did not; AllowedIPs/Endpoint/MTU/keepalive
         // are not read (see WireGuardConfText).
         var wg: WireGuardConfText? = nil
@@ -893,7 +893,7 @@ enum BackupManager {
         //
         // vkLink (call data) is global: vkturnproxy:// and wdtt:// carry it,
         // freeturn:// does not (its parser passes the device's current value
-        // straight back, so writing it is a no-op). Empty → don't clobber.
+        // straight back, so writing it is a no-op). Empty -> don't clobber.
         if !s.vkLink.isEmpty { d.set(s.vkLink, forKey: "vkLink") }
         if let v = s.vkAuth { d.set(v, forKey: "VKAuth") }
 
@@ -916,7 +916,7 @@ enum BackupManager {
     /// Strip ASCII control characters (CR/LF/etc.) from an imported free-form
     /// field before it is persisted or logged. Prevents a malicious connection
     /// link / backup from injecting wireguard-go UAPI directives (via
-    /// peerAddress / allowedIPs / tunnelAddress → buildUAPIConfig) or forging
+    /// peerAddress / allowedIPs / tunnelAddress -> buildUAPIConfig) or forging
     /// vpn.log lines.
     static func stripControlChars(_ s: String) -> String {
         return s.filter { ch in

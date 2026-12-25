@@ -11,7 +11,7 @@ func TestNewIdentityIsMonotonicWithAFreshSalt(t *testing.T) {
 	g1, s1 := NewIdentity(0)
 	g2, s2 := NewIdentity(g1)
 	if g2 <= g1 {
-		t.Fatalf("generation did not advance: %d → %d", g1, g2)
+		t.Fatalf("generation did not advance: %d -> %d", g1, g2)
 	}
 	far := g1 + 1_000_000
 	if g3, _ := NewIdentity(far); g3 <= far {
@@ -88,36 +88,36 @@ func TestLivenessVerdict(t *testing.T) {
 		mod  func(*livenessInput)
 		want livenessAction
 	}{
-		{"fresh inbound → nothing", func(*livenessInput) {}, livenessNone},
-		{"silent 31 s, others live → probe", func(in *livenessInput) {
+		{"fresh inbound -> nothing", func(*livenessInput) {}, livenessNone},
+		{"silent 31 s, others live -> probe", func(in *livenessInput) {
 			in.LastRx = in.Now.Add(-31 * time.Second)
 		}, livenessProbe},
-		{"silent 31 s but probe already out, sent a second ago → wait", func(in *livenessInput) {
+		{"silent 31 s but probe already out, sent a second ago -> wait", func(in *livenessInput) {
 			in.LastRx = in.Now.Add(-31 * time.Second)
 			in.ProbeSentAt = in.Now.Add(-time.Second)
 			in.LastProbeAt = in.Now.Add(-time.Second)
 			in.LiveProbes = 1
 		}, livenessNone},
-		{"silent 29 s → not yet a probe", func(in *livenessInput) {
+		{"silent 29 s -> not yet a probe", func(in *livenessInput) {
 			in.LastRx = in.Now.Add(-29 * time.Second)
 		}, livenessNone},
-		{"silent exactly 30 s → probe", func(in *livenessInput) {
+		{"silent exactly 30 s -> probe", func(in *livenessInput) {
 			in.LastRx = in.Now.Add(-30 * time.Second)
 		}, livenessProbe},
-		{"probe unanswered for 29 s, asked again a second ago → still waiting", func(in *livenessInput) {
+		{"probe unanswered for 29 s, asked again a second ago -> still waiting", func(in *livenessInput) {
 			in.LastRx = in.Now.Add(-60 * time.Second)
 			in.ProbeSentAt = in.Now.Add(-29 * time.Second)
 			in.LastProbeAt = in.Now.Add(-time.Second)
 			in.LiveProbes = 6
 		}, livenessNone},
-		{"probe unanswered for 30 s, asked while others heard and again since → restart", func(in *livenessInput) {
+		{"probe unanswered for 30 s, asked while others heard and again since -> restart", func(in *livenessInput) {
 			in.LastRx = in.Now.Add(-61 * time.Second)
 			in.ProbeSentAt = in.Now.Add(-30 * time.Second)
 			in.LastProbeAt = in.Now.Add(-5 * time.Second)
 			in.LiveProbes = 6
 		}, livenessRestart},
 		// the re-send (build 415): a probe is sent once no more
-		{"probe out 5 s, unanswered, others live → asked again", func(in *livenessInput) {
+		{"probe out 5 s, unanswered, others live -> asked again", func(in *livenessInput) {
 			in.LastRx = in.Now.Add(-35 * time.Second)
 			in.ProbeSentAt = in.Now.Add(-5 * time.Second)
 			in.LastProbeAt = in.Now.Add(-5 * time.Second)
@@ -147,63 +147,63 @@ func TestLivenessVerdict(t *testing.T) {
 			in.LastProbeAt = in.Now.Add(-5 * time.Second)
 			in.LiveProbes = 1
 		}, livenessReprobe},
-		{"… two of them unanswered, the last five seconds ago → restart", func(in *livenessInput) {
+		{"… two of them unanswered, the last five seconds ago -> restart", func(in *livenessInput) {
 			in.LastRx = in.Now.Add(-80 * time.Second)
 			in.ProbeSentAt = in.Now.Add(-45 * time.Second)
 			in.LastProbeAt = in.Now.Add(-5 * time.Second)
 			in.LiveProbes = 2
 		}, livenessRestart},
-		{"two live probes unanswered but the last went out a second ago → it gets its time", func(in *livenessInput) {
+		{"two live probes unanswered but the last went out a second ago -> it gets its time", func(in *livenessInput) {
 			in.LastRx = in.Now.Add(-80 * time.Second)
 			in.ProbeSentAt = in.Now.Add(-45 * time.Second)
 			in.LastProbeAt = in.Now.Add(-time.Second)
 			in.LiveProbes = 2
 		}, livenessNone},
-		{"asked again and again for 25 s: the first probe's clock has not run out → asked again, not restarted", func(in *livenessInput) {
+		{"asked again and again for 25 s: the first probe's clock has not run out -> asked again, not restarted", func(in *livenessInput) {
 			in.LastRx = in.Now.Add(-55 * time.Second)
 			in.ProbeSentAt = in.Now.Add(-25 * time.Second)
 			in.LastProbeAt = in.Now.Add(-5 * time.Second)
 			in.LiveProbes = 5
 		}, livenessReprobe},
 		// the review of 415 (build 416)
-		{"ripe for the restart by every other field — but the probe has been ANSWERED → no verdict; its state comes down", func(in *livenessInput) {
+		{"ripe for the restart by every other field — but the probe has been ANSWERED -> no verdict; its state comes down", func(in *livenessInput) {
 			in.LastRx = in.Now.Add(-80 * time.Second)
 			in.ProbeSentAt = in.Now.Add(-45 * time.Second)
 			in.LastProbeAt = in.Now.Add(-5 * time.Second)
 			in.LiveProbes = 5
 			in.Answered = true
 		}, livenessAnswered},
-		{"answered → not asked again either; its state comes down", func(in *livenessInput) {
+		{"answered -> not asked again either; its state comes down", func(in *livenessInput) {
 			in.LastRx = in.Now.Add(-35 * time.Second)
 			in.ProbeSentAt = in.Now.Add(-5 * time.Second)
 			in.LastProbeAt = in.Now.Add(-5 * time.Second)
 			in.Answered = true
 		}, livenessAnswered},
 		// the review of 416 (build 417)
-		{"answered long ago and silent ever since — the state was published BEHIND its answer, nobody else will clear it → it comes down, at any age", func(in *livenessInput) {
+		{"answered long ago and silent ever since — the state was published BEHIND its answer, nobody else will clear it -> it comes down, at any age", func(in *livenessInput) {
 			in.LastRx = in.Now.Add(-150 * time.Second)
 			in.ProbeSentAt = in.Now.Add(-150 * time.Second)
 			in.LastProbeAt = in.Now.Add(-150 * time.Second)
 			in.Answered = true
 		}, livenessAnswered},
-		{"thirty seconds out and asked five times — every time into a blackout, none confirmed → asked again, NOT restarted", func(in *livenessInput) {
+		{"thirty seconds out and asked five times — every time into a blackout, none confirmed -> asked again, NOT restarted", func(in *livenessInput) {
 			in.LastRx = in.Now.Add(-60 * time.Second)
 			in.ProbeSentAt = in.Now.Add(-30 * time.Second)
 			in.LastProbeAt = in.Now.Add(-5 * time.Second)
 			in.LiveProbes = 0
 		}, livenessReprobe},
-		{"everyone silent → no re-send either: the path, not the worker", func(in *livenessInput) {
+		{"everyone silent -> no re-send either: the path, not the worker", func(in *livenessInput) {
 			in.LastRx = in.Now.Add(-40 * time.Second)
 			in.ProbeSentAt = in.Now.Add(-10 * time.Second)
 			in.LastProbeAt = in.Now.Add(-10 * time.Second)
 			in.AnyRx = in.Now.Add(-31 * time.Second)
 		}, livenessNone},
-		{"everyone silent → the path, not the worker", func(in *livenessInput) {
+		{"everyone silent -> the path, not the worker", func(in *livenessInput) {
 			in.LastRx = in.Now.Add(-61 * time.Second)
 			in.ProbeSentAt = in.Now.Add(-30 * time.Second)
 			in.AnyRx = in.Now.Add(-31 * time.Second)
 		}, livenessNone},
-		{"late tick → descheduled, reset, judge nothing", func(in *livenessInput) {
+		{"late tick -> descheduled, reset, judge nothing", func(in *livenessInput) {
 			in.LastRx = in.Now.Add(-61 * time.Second)
 			in.ProbeSentAt = in.Now.Add(-30 * time.Second)
 			in.PrevTick = in.Now.Add(-(livenessTick + descheduledSlack + time.Second))
@@ -212,11 +212,11 @@ func TestLivenessVerdict(t *testing.T) {
 			in.PrevTick = time.Time{}
 			in.LastRx = in.Now.Add(-31 * time.Second)
 		}, livenessProbe},
-		{"not ready → not judged", func(in *livenessInput) {
+		{"not ready -> not judged", func(in *livenessInput) {
 			in.ReadyAt = time.Time{}
 			in.LastRx = in.Now.Add(-61 * time.Second)
 		}, livenessNone},
-		{"ready 10 s ago, silent since → grace", func(in *livenessInput) {
+		{"ready 10 s ago, silent since -> grace", func(in *livenessInput) {
 			in.ReadyAt = in.Now.Add(-10 * time.Second)
 			in.LastRx = in.Now.Add(-61 * time.Second)
 		}, livenessNone},
@@ -241,11 +241,11 @@ func TestOnlyAResendMadeWhileThePathWorkedCountsAgainstAWorker(t *testing.T) {
 		heardSince bool
 		want       int
 	}{
-		{"a first probe, the client heard since → nothing to count", probeState{}, true, 0},
-		{"a re-send with inbound before it and after it → counted", probeState{resent: true, heardBefore: true, counted: 1}, true, 2},
+		{"a first probe, the client heard since -> nothing to count", probeState{}, true, 0},
+		{"a re-send with inbound before it and after it -> counted", probeState{resent: true, heardBefore: true, counted: 1}, true, 2},
 		{"a re-send into a blackout: nothing before it, nothing after", probeState{resent: true, counted: 1}, false, 1},
-		{"nothing before it, the path back after it (it was lost in the dead path) → not counted", probeState{resent: true, counted: 1}, true, 1},
-		{"inbound before it, none after (the path died under it) → not counted", probeState{resent: true, heardBefore: true, counted: 1}, false, 1},
+		{"nothing before it, the path back after it (it was lost in the dead path) -> not counted", probeState{resent: true, counted: 1}, true, 1},
+		{"inbound before it, none after (the path died under it) -> not counted", probeState{resent: true, heardBefore: true, counted: 1}, false, 1},
 	}
 	for _, c := range cases {
 		if got := c.st.confirmed(c.heardSince); got != c.want {
@@ -298,7 +298,7 @@ func TestNextBackoffResetsAfterAHealthySession(t *testing.T) {
 // Deafness — NO worker hears anything — is judged for the client as a whole.
 // The field case (2026-09-18, the UDP relay leg): a 578-second iOS freeze
 // outlasted every TURN allocation, every worker stayed "ready", a UDP write
-// never fails, and the per-worker rule's "nobody hears anything → the path, not
+// never fails, and the per-worker rule's "nobody hears anything -> the path, not
 // this worker" then held for three hours. The exit: ask everybody at once, and
 // when the round goes unanswered, replace everybody.
 //
@@ -322,20 +322,20 @@ func TestDeafVerdict(t *testing.T) {
 		mod  func(*deafInput)
 		want deafAction
 	}{
-		{"something was heard a second ago → nothing", func(*deafInput) {}, deafNone},
-		{"total silence for 29 s → not yet", func(in *deafInput) { in.AnyRx = now.Add(-29 * time.Second) }, deafNone},
-		{"total silence for 30 s → ask every ready worker", func(in *deafInput) { in.AnyRx = now.Add(-30 * time.Second) }, deafProbeAll},
-		{"… but nobody is ready past its grace → the workers' own dialling is the recovery", func(in *deafInput) {
+		{"something was heard a second ago -> nothing", func(*deafInput) {}, deafNone},
+		{"total silence for 29 s -> not yet", func(in *deafInput) { in.AnyRx = now.Add(-29 * time.Second) }, deafNone},
+		{"total silence for 30 s -> ask every ready worker", func(in *deafInput) { in.AnyRx = now.Add(-30 * time.Second) }, deafProbeAll},
+		{"… but nobody is ready past its grace -> the workers' own dialling is the recovery", func(in *deafInput) {
 			in.AnyRx, in.Judgeable = now.Add(-5*time.Minute), 0
 		}, deafNone},
-		{"the monitor's round has been listened to for 29 s → no verdict yet — and asked AGAIN", func(in *deafInput) {
+		{"the monitor's round has been listened to for 29 s -> no verdict yet — and asked AGAIN", func(in *deafInput) {
 			in.AnyRx, in.RoundOut, in.RoundListened = now.Add(-59*time.Second), true, 29*time.Second
 		}, deafAskAgain},
-		{"the monitor's round unanswered after 30 s of listening → replace everybody", func(in *deafInput) {
+		{"the monitor's round unanswered after 30 s of listening -> replace everybody", func(in *deafInput) {
 			in.AnyRx, in.RoundOut, in.RoundListened = now.Add(-60*time.Second), true, 30*time.Second
 		}, deafRestartAll},
-		{"the WAKE round has been listened to for 4.9 s → wait", wakeRound(4900 * time.Millisecond), deafNone},
-		{"the WAKE round unanswered after 5 s of listening → replace everybody", wakeRound(5 * time.Second), deafRestartAll},
+		{"the WAKE round has been listened to for 4.9 s -> wait", wakeRound(4900 * time.Millisecond), deafNone},
+		{"the WAKE round unanswered after 5 s of listening -> replace everybody", wakeRound(5 * time.Second), deafRestartAll},
 		{"five seconds is not enough for the monitor's round — asked again", func(in *deafInput) {
 			in.RoundOut, in.RoundListened = true, 5*time.Second
 		}, deafAskAgain},
@@ -372,11 +372,11 @@ func TestDeafVerdict(t *testing.T) {
 			wakeRound(6 * time.Second)(in)
 			in.PrevTick = time.Time{}
 		}, deafRestartAll},
-		{"deaf again 29 s after the first restart-all → held", func(in *deafInput) {
+		{"deaf again 29 s after the first restart-all -> held", func(in *deafInput) {
 			wakeRound(6 * time.Second)(in)
 			in.LastRestartAll, in.Rounds = now.Add(-29*time.Second), 1
 		}, deafHeld},
-		{"… 30 s after it → replace everybody again", func(in *deafInput) {
+		{"… 30 s after it -> replace everybody again", func(in *deafInput) {
 			wakeRound(6 * time.Second)(in)
 			in.LastRestartAll, in.Rounds = now.Add(-30*time.Second), 1
 		}, deafRestartAll},

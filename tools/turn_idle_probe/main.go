@@ -447,7 +447,7 @@ func (s *session) stayQuiet(d time.Duration) (closedAfter time.Duration, how str
 
 // inboundArrives asks whether the relay can still reach this socket through
 // the mapping the allocation was made from: the peer is asked to send to this
-// allocation's relayed address, and the arm only LISTENS. 🚨 Nothing may leave
+// allocation's relayed address, and the arm only LISTENS. Nothing may leave
 // s.conn before or during this — an outbound packet would re-open the very
 // mapping under question; the ask travels through the peer client's socket.
 // acked without arrived = the peer sent and nothing came; neither = the ask
@@ -542,7 +542,7 @@ func (s *session) after() (verdict, detail string) {
 		} else if now.IP.Equal(s.mapped.IP) && now.Port == s.mapped.Port {
 			notes = append(notes, fmt.Sprintf("mapping unchanged (port %d)", now.Port))
 		} else {
-			notes = append(notes, fmt.Sprintf("mapping CHANGED: port %d → %d%s", s.mapped.Port, now.Port,
+			notes = append(notes, fmt.Sprintf("mapping CHANGED: port %d -> %d%s", s.mapped.Port, now.Port,
 				map[bool]string{true: "", false: ", and the address"}[now.IP.Equal(s.mapped.IP)]))
 		}
 	}
@@ -584,7 +584,7 @@ func runArm(a arm, relay string, creds *proxy.TURNCreds, peer *net.UDPAddr, ask 
 	case *net.TCPAddr:
 		lport = la.Port
 	}
-	log.Printf("[%s] allocated in %s, lifetime %s; local port %d → seen by the relay as %s (port %s) — now %s", a.name,
+	log.Printf("[%s] allocated in %s, lifetime %s; local port %d -> seen by the relay as %s (port %s) — now %s", a.name,
 		time.Since(t0).Round(time.Millisecond), res.allocated, lport, maskIP(s.mapped.IP),
 		map[bool]string{true: "kept", false: fmt.Sprintf("translated to %d", s.mapped.Port)}[lport == s.mapped.Port],
 		map[bool]string{true: fmt.Sprintf("a Refresh + CreatePermission + ChannelBind every %s for %s", controlEvery, a.silence), false: fmt.Sprintf("SILENT for %s", a.silence)}[a.control])

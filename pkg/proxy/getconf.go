@@ -19,7 +19,7 @@ package proxy
 //
 // Architecture note: the server's INI carries `Endpoint=127.0.0.1:<port>`,
 // which is amurcanov's Android-loopback artefact (his app runs WG over a
-// local socket → proxy). It is IRRELEVANT to us — our WireGuard routes via a
+// local socket -> proxy). It is IRRELEVANT to us — our WireGuard routes via a
 // custom conn.Bind (pkg/turnbind) with an already-fake endpoint, so we take
 // ONLY the crypto from GETCONF and drop the Endpoint line. The clientPort we
 // send is a throwaway the server only echoes back.

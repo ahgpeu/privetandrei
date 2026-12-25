@@ -45,7 +45,7 @@ func trustingRoundTripper(t *testing.T, srv *httptest.Server, conns *connCounter
 
 // waitFor blocks until cond() is true, or FAILS the test.
 //
-// 🚨 It replaced two unbounded `for { ... }` busy-loops. Those spun forever when
+// It replaced two unbounded `for { ... }` busy-loops. Those spun forever when
 // a request failed — and the workers swallowed their errors, so the only symptom
 // was the whole suite sitting there until `go test` panicked at ten minutes,
 // naming a goroutine dump instead of the failure. A test that cannot fail
@@ -55,7 +55,7 @@ func waitFor(t *testing.T, werr *workerErrors, what string, cond func() bool) {
 	deadline := time.Now().Add(5 * time.Second)
 	for !cond() {
 		if time.Now().After(deadline) {
-			// 🚨 REPORT BEFORE FAILING. A first version pointed at "the collected
+			// REPORT BEFORE FAILING. A first version pointed at "the collected
 			// worker errors above" and then called t.Fatalf, which aborts before
 			// anything prints them — a message naming evidence that does not
 			// exist is worse than no message, because the reader goes looking.
@@ -95,7 +95,7 @@ func (w *workerErrors) report(t *testing.T) {
 // TestThreadsMeansTCPConnections is the guard for the defect this package was
 // re-audited for: N workers must be N TCP connections, not N streams on one.
 //
-// 🚨 THE PRIMING REQUEST IS LOAD-BEARING. With an empty connection pool Go dials
+// THE PRIMING REQUEST IS LOAD-BEARING. With an empty connection pool Go dials
 // once per concurrent request even under HTTP/2 — the thundering herd — so a
 // test that fires N requests cold PASSES under a transport that multiplexes.
 // One request first, so the pool holds a usable connection, is what makes the
@@ -269,7 +269,7 @@ func TestUnprimedPhaseCannotSeeHTTP2(t *testing.T) {
 // TestPrimeAsksForSomethingTheServerActuallyServes reproduces a live defect and
 // its fix.
 //
-// 🚨 Priming used to GET the MEASUREMENT url. Measured against the real
+// Priming used to GET the MEASUREMENT url. Measured against the real
 // endpoint on 2026-08-20:
 //
 //	GET .../speedtest/upload.php   -> 404 Not Found, Connection: Close
@@ -283,7 +283,7 @@ func TestUnprimedPhaseCannotSeeHTTP2(t *testing.T) {
 // The test server below mimics exactly that pair, so the fix is verified against
 // behaviour that was observed rather than against a guess.
 //
-// 🎯 Note what found it: the disclaimer added one build earlier. Without it the
+// Note what found it: the disclaimer added one build earlier. Without it the
 // screen would have shown a healthy-looking "8 of 8" and the regression would
 // have been invisible.
 func TestPrimeAsksForSomethingTheServerActuallyServes(t *testing.T) {
@@ -305,7 +305,7 @@ func TestPrimeAsksForSomethingTheServerActuallyServes(t *testing.T) {
 
 	measurementURL := srv.URL + "/speedtest/upload.php"
 	if !e.prime(context.Background(), measurementURL) {
-		t.Error("🚨 priming left the pool cold — it is asking the server for something it does " +
+		t.Error("priming left the pool cold — it is asking the server for something it does " +
 			"not serve, so the phase cannot be read as a flow count at all")
 	}
 	if got := primeURL(measurementURL); strings.HasSuffix(got, "upload.php") {
@@ -316,7 +316,7 @@ func TestPrimeAsksForSomethingTheServerActuallyServes(t *testing.T) {
 
 // TestPrimeReportsAnEmptyPoolEvenWhenTheRequestSucceeds.
 //
-// 🚨 "The request worked" is NOT "the pool is warm". A server answering
+// "The request worked" is NOT "the pool is warm". A server answering
 // `Connection: close` returns a perfectly good response and leaves nothing
 // behind — so priming must OBSERVE the pool, not the error.
 //
@@ -356,7 +356,7 @@ func TestPrimeReportsAnEmptyPoolEvenWhenTheRequestSucceeds(t *testing.T) {
 func TestUnprimedPhaseIsNotReadableAsAFlowCount(t *testing.T) {
 	cold := applyConnStats(Phase{}, 8, 8, 8, false)
 	if len(cold.Warnings) == 0 {
-		t.Error("🚨 a phase that started on an empty pool reported 8 of 8 threads without a word — " +
+		t.Error("a phase that started on an empty pool reported 8 of 8 threads without a word — " +
 			"that number is what HTTP/2 prints too")
 	}
 	warm := applyConnStats(Phase{}, 8, 7, 8, true)
@@ -431,7 +431,7 @@ func TestConnCounterCountsUseNotPresence(t *testing.T) {
 	}
 	p := applyConnStats(Phase{}, used, dials, 8, true)
 	if len(p.Warnings) == 0 {
-		t.Error("🚨 8 threads on one connection passed WITHOUT a warning — this is the exact " +
+		t.Error("8 threads on one connection passed WITHOUT a warning — this is the exact " +
 			"false negative that made every thread-count comparison meaningless")
 	}
 	for _, conn := range idle {

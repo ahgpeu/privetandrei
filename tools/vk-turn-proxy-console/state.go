@@ -239,7 +239,7 @@ func readState(path string) (*stateDoc, error) {
 	return &d, nil
 }
 
-// recoverLeftovers takes back what a crashed run left. 🚨 Its caller holds the
+// recoverLeftovers takes back what a crashed run left. Its caller holds the
 // pid file's lock (guarded, main.go): no other console is alive on this
 // machine, so a state file found here is a dead run's — whatever pid it
 // names. (The pid in it was once asked of ps, by name; the kernel cuts a

@@ -28,7 +28,7 @@ import (
 // targets exactly what a future upstream bump would put back. All three
 // assertions were seen RED under the edits they name before being committed.
 //
-// 🚨 A scan finds only tokens somebody thought to name. What it cannot see —
+// A scan finds only tokens somebody thought to name. What it cannot see —
 // a divergence nobody documented — is caught by
 // TestForkDivergesFromUpstreamExactlyHere, which diffs this tree against
 // pristine upstream.

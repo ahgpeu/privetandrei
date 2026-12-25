@@ -30,10 +30,10 @@ import (
 // transport's session goes through (resolveTURNAddr) and forgotten with the
 // session (endConnSession).
 //
-// 🚫 The hook runs OUTSIDE the pool's lock: the sessions it ends re-dial, and
-// a re-dial asks the pool. 🚫 A false mark costs one restart wave (≈ 3 s on
+// The hook runs OUTSIDE the pool's lock: the sessions it ends re-dial, and
+// a re-dial asks the pool. A false mark costs one restart wave (≈ 3 s on
 // VK's relays from the phone), bounded by the mark's own rule — someone other
-// than the accused answered after the failure (Nov 4 §555). ⚖️ Not the
+// than the accused answered after the failure (Nov 4 §555). Not the
 // automatic return to the own relay that Nov 2 §526 declined: this is the way
 // OFF a dead relay, never back onto one.
 //

@@ -7,7 +7,7 @@
 // harness compiles it. What is left in TunnelManager is a thin shim — send, and
 // report the outcome back into this type.
 //
-// 🚨 WHY A REVISION AND NOT A BOOL. The first version tracked one `pending` flag
+// WHY A REVISION AND NOT A BOOL. The first version tracked one `pending` flag
 // and cleared it on any `ok`. Two ways that loses a change, both user-caught:
 //
 //   1. **The flag was set only on FAILURE.** If the completion never arrived at
@@ -19,12 +19,12 @@
 //      `ok` then arrives and clears the flag. The extension is on the old value,
 //      the switch shows the new one, and nothing will ever reconcile them.
 //
-// ⇒ Every intent gets a monotonically increasing revision, and only an explicit
+// => Every intent gets a monotonically increasing revision, and only an explicit
 // `ok` for a revision NEWER than the last acknowledged one may advance the
 // acknowledged mark. Pending is then not a flag anyone sets — it is the fact
 // that `acked < desired`, which a stale reply cannot fake.
 //
-// 🚨 AND SILENCE IS NOT SUCCESS. A completion that never comes leaves the two
+// AND SILENCE IS NOT SUCCESS. A completion that never comes leaves the two
 // marks apart, so `isPending` stays true and the caller's timer retries. That is
 // the whole reason the state is a comparison rather than an event.
 
@@ -49,7 +49,7 @@ struct UplinkPaceSync {
     /// re-asserting it after attaching to a tunnel it did not start. Returns the
     /// revision now outstanding.
     ///
-    /// 🚨 This marks the intent pending immediately. The send has not happened
+    /// This marks the intent pending immediately. The send has not happened
     /// yet and may never happen; that is exactly the state being recorded.
     @discardableResult
     mutating func intend() -> Int {

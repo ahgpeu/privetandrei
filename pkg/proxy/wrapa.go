@@ -11,7 +11,7 @@ package proxy
 // only — users keep asking how to reach it from iOS. Despite the "SRTP" in
 // the UI name, amurcanov's masking is NOT SRTP: it is a plain RTP-framed
 // ChaCha20-Poly1305 envelope wrapping the bytes of a plain DTLS session
-// (UDP/VK-TURN → WRAP-A → plain DTLS → { GETCONF | WireGuard }).
+// (UDP/VK-TURN -> WRAP-A -> plain DTLS -> { GETCONF | WireGuard }).
 //
 // Wire format (verbatim from amurcanov v1.2.2 go_client/obfs.go + wrap.go,
 // proven byte-correct end-to-end against the live server 2026-06-03 via

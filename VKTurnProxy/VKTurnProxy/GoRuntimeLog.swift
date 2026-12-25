@@ -4,7 +4,7 @@ import Foundation
 /// log file — in the one place every caller of the library goes through
 /// before it lets Go do something worth a log line.
 ///
-/// 🚨 Why it is not just "done at connect": the Go runtime in the app's
+/// Why it is not just "done at connect": the Go runtime in the app's
 /// process is separate from the extension's and starts with NEITHER set. Its
 /// lines are then stamped in UTC and held in memory, and reach the file only
 /// when a connect sets the path — or never, if none follows in that launch. A

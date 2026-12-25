@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Choosing the server, and saying WHOSE neighbourhood the list describes.
 ///
-/// 🚨 The header text is the point, not decoration. Ookla builds this list from
+/// The header text is the point, not decoration. Ookla builds this list from
 /// the device's APPARENT address, so with the tunnel up it is servers near the
 /// EXIT and with it down servers near the user. The same "Auto" therefore
 /// measures two different paths, silently — and comparing "with VPN" against
@@ -24,9 +24,9 @@ struct SpeedTestServerPicker: View {
         .current(connected: tunnel.status == .connected, directMode: tunnel.directMode)
     }
 
-    /// 🚨 Asked of the LIST, which knows what it was fetched under. This used to
+    /// Asked of the LIST, which knows what it was fetched under. This used to
     /// be computed from the live tunnel state while the rows below were whatever
-    /// had been fetched earlier, so after a VPN → DIRECT switch the header
+    /// had been fetched earlier, so after a VPN -> DIRECT switch the header
     /// described a neighbourhood the rows did not come from.
     private var neighbourhood: String {
         runner.serverList?.header(now: livePath) ?? "Servers"
@@ -107,7 +107,7 @@ struct SpeedTestServerPicker: View {
                     ForEach(filtered) { server in
                         row(server)
                     }
-                    // 🚨 The local filter can only narrow rows we already have,
+                    // The local filter can only narrow rows we already have,
                     // and the nearby list is built from the apparent IP — so the
                     // server in your own city may simply not be in it. This asks
                     // Ookla.

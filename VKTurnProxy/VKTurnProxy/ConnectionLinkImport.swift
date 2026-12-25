@@ -5,15 +5,15 @@ import UIKit
 /// `csqtt://` links, and the one place the confirmation wording and the apply
 /// step live.
 ///
-/// 🚨 IT IS A SEPARATE VIEW, NOT AN OBSERVER ON `ContentView`. `ContentView`
+/// IT IS A SEPARATE VIEW, NOT AN OBSERVER ON `ContentView`. `ContentView`
 /// hosts the `NavigationView`, so anything that re-renders its body tears down
 /// whatever is pushed (build 177, GitHub #65) — a link arriving while the user
 /// was inside Settings or ServerEditView would have thrown them out of it.
 /// Owning the `@StateObject` here means the inbox's publish re-renders only this
 /// view. Same move as `MainNavigationLinks` and `ActiveServerControls`.
-/// → reference_swiftui_pop_navigationview_host_rerender
+/// -> reference_swiftui_pop_navigationview_host_rerender
 ///
-/// ⚖️ `SettingsView` keeps its own copy of the confirm alert because it also
+/// `SettingsView` keeps its own copy of the confirm alert because it also
 /// serves the PASTE path ("Import from Connection Link…"), which never touches
 /// the inbox. Both go through `ConnectionLinkPrompt`, so the wording, the titles
 /// and the apply step exist once — two copies of a rule is how two copies drift.
@@ -32,7 +32,7 @@ struct ConnectionLinkImporter: View {
         // An invisible, inert layer: it exists to host the alerts and to be the
         // thing that re-renders when a URL arrives.
         //
-        // ⚖️ SIZED AND HIT-TEST-DISABLED, not 0×0. A `.background` takes its
+        // SIZED AND HIT-TEST-DISABLED, not 0×0. A `.background` takes its
         // parent's size and does not affect its layout, so this is invisible
         // either way — but a zero-bounds host is a documented way to lose an
         // alert presentation or an `.onAppear`, and there is no reason to stand
@@ -40,7 +40,7 @@ struct ConnectionLinkImporter: View {
         // layer from swallowing taps on the scroll view's empty space.
         // *(Review-raised twice: 3d7b9953, 63f25071.)*
         //
-        // 🚨 MOUNTED AT THE `WindowGroup`, beside `KeyboardDismisser` — never
+        // MOUNTED AT THE `WindowGroup`, beside `KeyboardDismisser` — never
         // on a page of the navigation. A view presents its alert only while it
         // is ON SCREEN: on the navigation's root page this layer disappeared
         // with the page whenever a screen was pushed; the queue's `onChange`
@@ -53,7 +53,7 @@ struct ConnectionLinkImporter: View {
             .alert("Import Connection Link?", isPresented: $showConfirm, presenting: pending) { link in
                 Button("Import", role: .destructive) {
                     let msg = ConnectionLinkPrompt.apply(link)
-                    // 🚨 The device has changed AND the user has seen it happen.
+                    // The device has changed AND the user has seen it happen.
                     // Terminal here, in the button's own handler: if this view is
                     // torn down before the receipt is dismissed, the inbox must
                     // not offer the link again — that imports it twice.
@@ -64,7 +64,7 @@ struct ConnectionLinkImporter: View {
                     showResult = true
                 }
                 Button("Cancel", role: .cancel) {
-                    // 🚨 HERE, not in the dismissal hook. The hook runs on a view
+                    // HERE, not in the dismissal hook. The hook runs on a view
                     // that survives to see `showConfirm` flip; a view destroyed
                     // in the same update never runs it, and the link would come
                     // back as a fresh prompt for something just declined.
@@ -78,7 +78,7 @@ struct ConnectionLinkImporter: View {
             .alert(resultTitle, isPresented: $showResult) {
                 Button("OK", role: .cancel) {
                     // What makes an INVALID link terminal: until the complaint is
-                    // read, a torn-down view must show it again. ⚖️ After an
+                    // read, a torn-down view must show it again. After an
                     // import this is a no-op — `markTerminal` keeps the first
                     // reason, so the phase stays `applied` rather than being
                     // relabelled by the button that closed the receipt.
@@ -98,7 +98,7 @@ struct ConnectionLinkImporter: View {
     /// An alert closed. Release whatever it was showing — so a later tap of the
     /// SAME link counts as a new intent again — and then take the next one.
     ///
-    /// 🚨 The order matters and the guard is what makes it safe: `finish()` must
+    /// The order matters and the guard is what makes it safe: `finish()` must
     /// not run while the other alert is still up (the Import button closes the
     /// confirm and opens the result in one step), or the link on screen would
     /// drop out of the dedupe window a step early — the very hole this closes.
@@ -114,7 +114,7 @@ struct ConnectionLinkImporter: View {
     /// appears; anything still queued behind it is picked up when this alert is
     /// dismissed.
     private func consume() {
-        // 🚨 ONE ALERT AT A TIME. This used to take the URL unconditionally and
+        // ONE ALERT AT A TIME. This used to take the URL unconditionally and
         // overwrite `pending` UNDERNEATH a live confirmation, so a second link
         // arriving while the user read the first was the one Import applied —
         // a different configuration from the one on screen, silently. And
@@ -127,17 +127,17 @@ struct ConnectionLinkImporter: View {
         // always mounted now, so this is far easier to reach than when Settings
         // was the only consumer. *(Review-caught, 3d7b9953.)*
         //
-        // ⚖️ And the inbox is a QUEUE rather than one slot, so several links
+        // And the inbox is a QUEUE rather than one slot, so several links
         // tapped in a row are all acted on in order instead of all but the last
         // being overwritten in silence. *(User-caught, 63f25071 follow-up.)*
         guard !showConfirm, !showResult else { return }
-        // 🚨 AND NOT OVER SOMEBODY ELSE'S SHEET OR ALERT. From the window this
+        // AND NOT OVER SOMEBODY ELSE'S SHEET OR ALERT. From the window this
         // layer can present over ANY screen — and a presentation raised from
         // here while a sheet of a screen below is up CLOSES that sheet first
         // (a VK login half-way through, measured). The link stays parked, as
         // it does under this view's own alerts, and is looked at again.
         guard !Self.anotherPresentationIsUp() else { lookAgainLater(); return }
-        // 🚨 THIS VIEW'S @State DOES NOT OUTLIVE ITS IDENTITY, AND THE INBOX
+        // THIS VIEW'S @State DOES NOT OUTLIVE ITS IDENTITY, AND THE INBOX
         // DOES. If a previous importer was torn down mid-transaction — the
         // NavigationView host re-rendering does exactly that — the inbox is
         // still holding it, and only the inbox knows whether the link had
@@ -151,7 +151,7 @@ struct ConnectionLinkImporter: View {
             pending = try BackupManager.parseConnectionLink(from: url)
             showConfirm = true
         } catch {
-            // 🚫 DELIBERATELY NOT TERMINAL HERE. Composing the complaint is not
+            // DELIBERATELY NOT TERMINAL HERE. Composing the complaint is not
             // the user reading it: a view torn down between the two would drop
             // the link having told them nothing at all. It becomes terminal on
             // the OK button above. *(User-caught.)*

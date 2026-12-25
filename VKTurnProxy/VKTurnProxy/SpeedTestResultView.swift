@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The finished (or in-flight) result.
 ///
-/// 🚨 IT RENDERS FROM THE RUN, NOT FROM THE SCREEN. Everything here comes from
+/// IT RENDERS FROM THE RUN, NOT FROM THE SCREEN. Everything here comes from
 /// `run` — the parameters the measurement was started with — and from `progress`
 /// — what the engine reported. Nothing reads the pickers, because they are live
 /// bindings: changing Direction after a run used to change which rows a finished
@@ -18,7 +18,7 @@ struct SpeedTestResultView: View {
     }
 
     var body: some View {
-        // 🚨 The error and the rows are NOT exclusive. They used to be, so
+        // The error and the rows are NOT exclusive. They used to be, so
         // pressing Stop during the upload phase of a "both" run replaced a
         // completed, valid download figure with a red triangle — discarding a
         // measurement the user had already paid 15 seconds for.
@@ -61,12 +61,12 @@ struct SpeedTestResultView: View {
                 .font(.caption.monospacedDigit())
                 .foregroundColor(.secondary)
 
-            // 🚨 THE SCREEN HAS TO CARRY THE EXPLANATION TOO. A healthy
+            // THE SCREEN HAS TO CARRY THE EXPLANATION TOO. A healthy
             // 32-thread run reads `confirmed 93.9%` and the reason — one
             // in-flight chunk per worker, cancelled when the phase ends — used
             // to exist only in the log and in a memory file. Whoever is looking
             // at the screen is the person who needs it.
-            // ⚖️ And the test is `confirmedKnown`, not `> 0`: zero is a real
+            // And the test is `confirmedKnown`, not `> 0`: zero is a real
             // answer, and it is the one this field was added for.
             if phase.confirmedKnown && phase.confirmedRatio < 0.999 {
                 Text(Self.confirmation(phase))
@@ -85,7 +85,7 @@ struct SpeedTestResultView: View {
     /// The confirmation line: the ratio, and — when the shortfall is what a
     /// normal end of phase produces — what accounts for it.
     ///
-    /// 🚨 A shortfall INSIDE the tail is not the server refusing bytes: every
+    /// A shortfall INSIDE the tail is not the server refusing bytes: every
     /// worker is mid-chunk when the capture time expires, so up to
     /// `threads × one chunk` is pushed and never confirmed by construction. On
     /// screen that showed as a bare 93.9% with nothing to read it against.
@@ -93,7 +93,7 @@ struct SpeedTestResultView: View {
         let pct = String(format: "confirmed %.1f%%", p.confirmedRatio * 100)
         guard p.backlogBytes > 0 else { return pct }
         let mb = String(format: "%.1f MB", Double(p.backlogBytes) / 1e6)
-        // 🚨 "OUTSTANDING", NEVER "CANCELLED" OR "NEVER CONFIRMED". The counter
+        // "OUTSTANDING", NEVER "CANCELLED" OR "NEVER CONFIRMED". The counter
         // is read at the cutoff, so what is true of these bytes is that they
         // had not been confirmed YET — some of them are confirmed during the
         // cleanup that follows, and the wording must not claim their final
@@ -104,18 +104,18 @@ struct SpeedTestResultView: View {
         return pct + " — \(mb) outstanding at the cutoff, more than the workers can hold"
     }
 
-    /// 🚨 NOTHING IS SUBTRACTED HERE. The warm-up and the window arrive already
+    /// NOTHING IS SUBTRACTED HERE. The warm-up and the window arrive already
     /// split, and they sum to the actual duration by construction. The old line
     /// printed the whole phase duration beside a rate measured over a shorter
     /// window, so a research run read "20.0s" next to a figure covering 15 —
     /// two numbers on one line that could not both be true.
     static func timing(_ phase: SpeedTestPhase, requested: Int) -> String {
-        // 🚨 THE PARTS ON SCREEN MUST ACCOUNT FOR THE PHASE, like the log's do:
+        // THE PARTS ON SCREEN MUST ACCOUNT FOR THE PHASE, like the log's do:
         // warm-up + window + guard + cleanup == actual. The cleanup was named
         // here first and the guard was not, so the moment the tail split in two
         // the screen stopped adding up — and a duration that does not add up is
         // the one thing a reader checks by hand.
-        // ⚖️ The guard is time we ASKED the engine to keep pushing past the
+        // The guard is time we ASKED the engine to keep pushing past the
         // window; the cleanup is what it took beyond its own deadline.
         var tail = ""
         if phase.guardSec > 0.05 {
@@ -133,7 +133,7 @@ struct SpeedTestResultView: View {
 
     /// The figure that says whether "Threads" meant anything.
     ///
-    /// 🚨 "carried data", not "were open". Counting open connections read as
+    /// "carried data", not "were open". Counting open connections read as
     /// healthy on a pool full of sockets the measurement never touched — 7 idle
     /// discovery sockets plus one multiplexed HTTP/2 socket reported "8 of 8".
     static func connections(_ phase: SpeedTestPhase, threads: Int) -> String {
@@ -149,7 +149,7 @@ struct SpeedTestResultView: View {
     @ViewBuilder
     private var metadata: some View {
         VStack(alignment: .leading, spacing: 2) {
-            // 🚨 Mandatory, not decoration: the "label it, do not refuse it"
+            // Mandatory, not decoration: the "label it, do not refuse it"
             // decision made visible. Without it a DIRECT-mode run reads as VPN
             // speed — and if the route moved mid-run this says THAT instead of
             // picking one of the two.
@@ -183,7 +183,7 @@ struct SpeedTestResultView: View {
                 // this device's actual address by a whole address.
                 Text("seen by Ookla as \(progress.ooklaSeesIP) (\(progress.ooklaSeesISP))").font(.caption)
             }
-            // 🚨 The engine string names the METHODOLOGY (library + fork
+            // The engine string names the METHODOLOGY (library + fork
             // revision + wrapper method revision); the app build names the
             // BINARY. Two builds can share all three numbers — 319 and 320 do —
             // so this is the only line that pins the exact code a number came

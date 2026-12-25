@@ -127,7 +127,7 @@ func randomHex(n int) string {
 	return hex.EncodeToString(b)
 }
 
-// ── VK_DESKTOP_CHROME diagnostic mode ──────────────────────────────────────
+// VK_DESKTOP_CHROME diagnostic mode
 //
 // When env VK_DESKTOP_CHROME=1 is set, the captcha session presents a
 // FULLY-CONSISTENT DESKTOP CHROME 146 identity instead of the production
@@ -144,7 +144,7 @@ func randomHex(n int) string {
 // Rationale: empirically (2026-05-30, captcha-probe.{mac,msk,www,meg}.log)
 // our iPhone-Safari presentation gets checkbox->BOT + getContent->ERROR on
 // all 4 IPs and even with amurcanov's exact creds, while amurcanov's Android
-// (🚨 2026-09-07: the SAME pair — BOT with show_captcha_type="" plus
+// (2026-09-07: the SAME pair — BOT with show_captcha_type="" plus
 // getContent ERROR — is ALSO what a session that was never opened with
 // captchaNotRobot.initSession gets, whatever the identity; see the 0/4 step
 // in callCaptchaNotRobotAPI before reading it as an identity verdict.)
@@ -395,7 +395,7 @@ func buildCustomSafariIOS26Spec() (utls.ClientHelloSpec, error) {
 			// 10. signed_certificate_timestamp (18)
 			&utls.SCTExtension{},
 			// 11. key_share (51) — GREASE + X25519MLKEM768 + x25519.
-			//     pcap shows total len=1263 → 4(GREASE+len)+1(GREASE data)
+			//     pcap shows total len=1263 -> 4(GREASE+len)+1(GREASE data)
 			//     + 4(MLKEM768 hdr)+1216(MLKEM768 key) + 4(x25519 hdr)
 			//     +32(x25519 key) = 1265-2 (outer len) = 1263. Match.
 			&utls.KeyShareExtension{KeyShares: []utls.KeyShare{
@@ -487,7 +487,7 @@ func customSafariIOS26Profile() profiles.ClientProfile {
 // pcap analysis 2026-05-16 (captcha-capture.4.pcap) proved:
 //   - bootstrap requests to api.vk.ru: 16 ciphers, RANDOM JA3 per conn (uTLS Chrome)
 //   - captcha requests to api.vk.ru: 14 ciphers, FIXED JA3 8527da8b... (Phase 9 Safari)
-//   - SAME session_token spans both → VK sees impossible fingerprint switch → BOT
+//   - SAME session_token spans both -> VK sees impossible fingerprint switch -> BOT
 //
 // VK's 2026-05-15 detection update likely added session-level fingerprint
 // consistency checking. Real Safari WKWebView uses ONE TLS profile + ONE UA
@@ -628,7 +628,7 @@ func sessionClientIfCreated() tls_client.HttpClient {
 // replaced simply moves to the replacement. In-flight requests finish on the
 // old client (its pooled connections are then released in the background).
 //
-// 🚨 WHY A ROTATION AND NOT CloseIdleConnections: tls-client's close walks the
+// WHY A ROTATION AND NOT CloseIdleConnections: tls-client's close walks the
 // pool but shuts only connections with NO stream in flight — and after a path
 // change two mints run at once by design (the pool's cold-start cap), so each
 // one's retry would have found the other's stream on the dead connection and
@@ -666,7 +666,7 @@ func rotateVKSessionClient(old *sessionClientHolder, why string) *sessionClientH
 // VK client whose pooled connections may be bound to the interface the event
 // took away. The pool keeps HTTP/2 connections through 90 s of idle time,
 // re-armed by every stream, with no health check and no retry on a dead
-// stream: on 2026-09-07 four consecutive credential mints after a Wi-Fi→LTE
+// stream: on 2026-09-07 four consecutive credential mints after a Wi-Fi->LTE
 // switch went out on one such connection (two 20 s timeouts, then
 // EADDRNOTAVAIL at +50 s — the first fresh dial succeeded in 1 s) and twenty
 // connections waited 65 s. Nothing happens when no client was ever built.
@@ -710,10 +710,10 @@ func newSessionClient() tls_client.HttpClient {
 // The legacy cred fetch (creds.go getVKCredsWithClientID) uses ONE per fetch:
 // VK keys the legacy calls.getAnonymousToken anon-call token on the SESSION
 // COOKIE (remixstid), NOT on device_id — so reusing the shared singleton made
-// every fetch return the SAME token → all credpool slots shared ONE
-// 10-allocation TURN quota → 486 "Allocation Quota Reached" past ~10 conns
-// (the "stuck at 20/20" bug). Harness-proven 2026-05-31: shared jar → 1
-// identical token across fetches; fresh jar → distinct tokens. The free path
+// every fetch return the SAME token -> all credpool slots shared ONE
+// 10-allocation TURN quota -> 486 "Allocation Quota Reached" past ~10 conns
+// (the "stuck at 20/20" bug). Harness-proven 2026-05-31: shared jar -> 1
+// identical token across fetches; fresh jar -> distinct tokens. The free path
 // (creds_vkcalls.go) does NOT need this — its identity is the per-fetch
 // device-bound anonymous_token JWT, immune to the shared cookie.
 func newFreshSessionClient() tls_client.HttpClient {
@@ -832,7 +832,7 @@ func solveCaptchaPoW(ctx context.Context, client tls_client.HttpClient, redirect
 
 	// debug_info is the page's own UUID when the page carries one — what the
 	// live widget sends (`window.vk.<key>`, 2026-09-07) — and the build-93
-	// constant otherwise (a monolith page, or VK_DEBUG_INFO_PAGE=0). 🚨 The UUID
+	// constant otherwise (a monolith page, or VK_DEBUG_INFO_PAGE=0). The UUID
 	// is a per-PAGE-LOAD value, not a per-build constant: two loads of the same
 	// session on 2026-09-07 printed two different ones (A0's ec045fe9… and
 	// e2208979…), so the constant can only ever be wrong; it passed on
@@ -898,7 +898,7 @@ func solveCaptchaPoW(ctx context.Context, client tls_client.HttpClient, redirect
 	sentHex := hexHash
 	if os.Getenv("VK_POW_BOGUS") == "1" {
 		sentHex = "ff" + hexHash[2:]
-		log.Printf("pow: 🚨 VK_POW_BOGUS — sending a DELIBERATELY WRONG digest (%s… for %s…); status=OK here means VK does not verify the PoW",
+		log.Printf("pow: VK_POW_BOGUS — sending a DELIBERATELY WRONG digest (%s… for %s…); status=OK here means VK does not verify the PoW",
 			sentHex[:8], hexHash[:8])
 	}
 
@@ -930,7 +930,7 @@ func solveCaptchaPoW(ctx context.Context, client tls_client.HttpClient, redirect
 	return successToken, showType, reached, nil
 }
 
-// debugInfoCache maps captcha-script URL → extracted debug_info hex
+// debugInfoCache maps captcha-script URL -> extracted debug_info hex
 // constant. Per Moroka8/vk-turn-proxy commit 21cf9fa: the constant is
 // versioned (path includes vkid/<version>/not_robot_captcha.js), VK
 // rotates it when bumping the captcha JS bundle. Caching by full URL
@@ -1026,7 +1026,7 @@ func fetchPoW(ctx context.Context, client tls_client.HttpClient, redirectURI str
 	// triplet plus Upgrade-Insecure-Requests. Removed: sec-ch-ua* (Chrome
 	// only), DNT (Safari dropped). Changed: Accept stripped of Chrome-specific
 	// image format preferences (Safari sends a simpler Accept), Accept-Language
-	// → en-GB matching captured device.language.
+	// -> en-GB matching captured device.language.
 	req.Header.Set("User-Agent", captchaPowProfile.UserAgent)
 	req.Header.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
 	req.Header.Set("Accept-Encoding", safariAcceptEncoding)
@@ -1063,7 +1063,7 @@ func fetchPoW(ctx context.Context, client tls_client.HttpClient, redirectURI str
 	logCookiesForURL(client, "https://id.vk.ru", "fetchPoW post-GET (id.vk.ru)")
 	html := string(body)
 
-	// 🔧 `VK_DUMP_POW_HTML=<path>` saves the page verbatim. Every captcha page
+	// `VK_DUMP_POW_HTML=<path>` saves the page verbatim. Every captcha page
 	// costs a real VK session token, so a parser developed by re-running against
 	// live VK burns a session per iteration and rate-limits us for the privilege.
 	// One capture becomes a test fixture, and the parser is then written offline
@@ -1072,7 +1072,7 @@ func fetchPoW(ctx context.Context, client tls_client.HttpClient, redirectURI str
 	// slider_puzzle.json` exists for the slider.)*
 	if p := os.Getenv("VK_DUMP_POW_HTML"); p != "" {
 		if err := os.WriteFile(p, body, 0600); err != nil {
-			log.Printf("pow: 🚨 VK_DUMP_POW_HTML=%s: %v", p, err)
+			log.Printf("pow: VK_DUMP_POW_HTML=%s: %v", p, err)
 		} else {
 			log.Printf("pow: page saved to %s (%d bytes)", p, len(body))
 		}
@@ -1087,7 +1087,7 @@ func fetchPoW(ctx context.Context, client tls_client.HttpClient, redirectURI str
 		// the "..." marker, so a reader can tell a cut preview from a short
 		// page.
 		log.Printf("pow: HTML preview: %s", truncate(html, 500))
-		// 🚨 THE PREVIEW ABOVE CANNOT ANSWER WHY, and that is the whole point
+		// THE PREVIEW ABOVE CANNOT ANSWER WHY, and that is the whole point
 		// of the line below. A parse failure has TWO very different causes and
 		// they need opposite fixes:
 		//
@@ -1235,10 +1235,10 @@ const accessTokenSuffix = "&access_token="
 // FreeBSD stand host, one attempt per arm, three minutes apart, generated
 // fingerprint):
 //
-//	A0 (none)                       → check BOT, show_captcha_type="" — no slider offered, getContent ERROR
-//	A1 initSession                  → check BOT, show_captcha_type="slider" — slider offered, solved, SUCCESS
-//	A2 A1 + page debug_info         → same as A1, SUCCESS
-//	A3 A2 + no connection fields    → same as A1, SUCCESS
+//	A0 (none)                       -> check BOT, show_captcha_type="" — no slider offered, getContent ERROR
+//	A1 initSession                  -> check BOT, show_captcha_type="slider" — slider offered, solved, SUCCESS
+//	A2 A1 + page debug_info         -> same as A1, SUCCESS
+//	A3 A2 + no connection fields    -> same as A1, SUCCESS
 //
 // initSession is the load-bearing one (its refusal arm is A0); the other two
 // changed no verdict (no refusal arm exists for them — they are kept because
@@ -1370,8 +1370,8 @@ func logCookiesForURL(client tls_client.HttpClient, rawURL, label string) {
 // format, not its value (no cross-domain handshake with mail.ru). Until
 // 2026-05-11 we sent `adFp=` empty in the POST body, which after VK tightened
 // bot heuristics dropped PoW success from 88% (build 64 era) to 6% across
-// 49+ attempts on two distinct captured fps. 16 random bytes → 22 base64url
-// chars → truncated to 21 to match the empirically observed length.
+// 49+ attempts on two distinct captured fps. 16 random bytes -> 22 base64url
+// chars -> truncated to 21 to match the empirically observed length.
 func genAdFp() string {
 	b := make([]byte, 16)
 	_, _ = rand.Read(b)
@@ -1477,7 +1477,7 @@ func fetchMailRuSyncLoader(ctx context.Context, client tls_client.HttpClient) {
 // plugins_hash and properties_hash are hardcoded from captured WebView —
 // they're likely deterministic per Safari version + plugin set, but we
 // don't verify; copying captured values is safest. screen.* is hardcoded
-// from captured WebView (iPhone 375x667 → mobile values). userAgent is
+// from captured WebView (iPhone 375x667 -> mobile values). userAgent is
 // inserted dynamically from captchaPowProfile.
 //
 // Phase 11 (build 106) — replaces previous fetchAdFpPing (a GET that
@@ -1614,7 +1614,7 @@ func callCaptchaNotRobotAPI(ctx context.Context, client tls_client.HttpClient, s
 			return nil, err
 		}
 		// Headers calibrated against real Safari iOS 17 WKWebView capture
-		// (Web Inspector → Network → captchaNotRobot.check, 2026-05-11).
+		// (Web Inspector -> Network -> captchaNotRobot.check, 2026-05-11).
 		// Removed: sec-ch-ua / sec-ch-ua-mobile / sec-ch-ua-platform (Chrome
 		// Client Hints — Safari does NOT send them and our captured browser_fp
 		// was computed for Safari mobile, so sending Chrome hints with Safari
@@ -1744,7 +1744,7 @@ func callCaptchaNotRobotAPI(ctx context.Context, client tls_client.HttpClient, s
 	// content_settings, captcha_id, app_id). Absent from every WebView flow
 	// archived through 2026-08-18, present in every one of 2026-09-07.
 	//
-	// 🎯 MEASURED 2026-09-07 (the stand host, tools/captcha_test): without it VK answers
+	// MEASURED 2026-09-07 (the stand host, tools/captcha_test): without it VK answers
 	// the checkbox check BOT with show_captcha_type="" — no slider offered —
 	// and getContent ERROR (the 0/22 of 2026-09-06/07 on the phone, from three
 	// networks); WITH it the checkbox check still says BOT for our identity
@@ -2020,23 +2020,23 @@ func powSnippet(html string) {
 	}
 	i := strings.Index(html, "captchaPowResult")
 	if i < 0 {
-		log.Printf("pow: 🚨 `captchaPowResult` is ABSENT from the page — VK did not ask us for " +
+		log.Printf("pow: `captchaPowResult` is ABSENT from the page — VK did not ask us for " +
 			"a PoW at all. That is an IDENTITY verdict, not a format change; the parser is innocent.")
 		return
 	}
 	start := max(i-500, 0)
 	end := min(i+500, len(html))
-	log.Printf("pow: 🚨 `captchaPowResult` IS present at offset %d, so a PoW WAS expected and our "+
+	log.Printf("pow: `captchaPowResult` IS present at offset %d, so a PoW WAS expected and our "+
 		"regex is what is stale. Window around it:\n%s", i, html[start:end])
 }
 
 // powPageParams is what the captcha page's inline PoW script is driven by.
 //
-// 🚨 THE PAGE IS OBFUSCATED AS OF BUNDLE 1.1.1395 (measured 2026-08-18), and
+// THE PAGE IS OBFUSCATED AS OF BUNDLE 1.1.1395 (measured 2026-08-18), and
 // that killed BOTH of our previous patterns at once:
 //
-//	was: const powInput = "…"                → the input is now a variable
-//	was: startsWith('0'.repeat(N))           → now h['startsWith']('0'['repeat'](v))
+//	was: const powInput = "…"                -> the input is now a variable
+//	was: startsWith('0'.repeat(N))           -> now h['startsWith']('0'['repeat'](v))
 //
 // Identifiers are regenerated per release (`_0x421042`, `_0x543e3e`, …) and
 // every member access is a string literal, so nothing named survives. What DOES
@@ -2046,7 +2046,7 @@ func powSnippet(html string) {
 //
 //	}("gMbKzMjN77r4NVrv",2,"pow_timeout"));
 //
-// 🚨 Since 2026-09-30 a FOURTH argument follows the label — an array of the
+// Since 2026-09-30 a FOURTH argument follows the label — an array of the
 // names of the telemetry probes the page runs (`["nav_tamper","plugins",…]`,
 // 23 of them on the captured page) — and a pattern that wanted the closing
 // `))` right behind the label found nothing on every page (the user's console
@@ -2058,7 +2058,7 @@ func powSnippet(html string) {
 // Parse the ARGUMENTS, not the names.
 // powEnvelope is the SHAPE the page wraps a solved PoW in.
 //
-// 🚨 IT IS NOT THE PREFIX, and that correction is the point of this type. The
+// IT IS NOT THE PREFIX, and that correction is the point of this type. The
 // comment this file used to carry — "the prefix is the field VK bumps when the
 // envelope changes shape" — is REFUTED by the very pages in testdata: bundle
 // 1.1.1387 sent {hash,nonce,duration_ms} and 1.1.1395 sends five fields, and
@@ -2135,7 +2135,7 @@ func parsePowPage(html string) (powPageParams, error) {
 		p.Prefix = m[1]
 		prefixRead = true
 	}
-	// 🚨 REFUSE A PREFIX WE HAVE NEVER SEEN rather than guess a shape under it.
+	// REFUSE A PREFIX WE HAVE NEVER SEEN rather than guess a shape under it.
 	// `v2.` has carried BOTH shapes, so a new prefix tells us nothing about the
 	// schema — and sending a guessed body under a version VK just bumped is a
 	// silent wrong answer, where a refusal is one loud line and one build.
@@ -2150,7 +2150,7 @@ func parsePowPage(html string) (powPageParams, error) {
 		p.Envelope = envelopeTelemetry5
 	}
 
-	// 🚨 AN UNREADABLE PREFIX IS NOT `v2.` — and on the LIVE shape it must not be
+	// AN UNREADABLE PREFIX IS NOT `v2.` — and on the LIVE shape it must not be
 	// treated as one. The guard above only catches a prefix we READ and did not
 	// recognise; if the page moves the literal into a variable —
 	//
@@ -2162,7 +2162,7 @@ func parsePowPage(html string) (powPageParams, error) {
 	// `show_captcha_type=""` as VK's answer: an unread value silently becoming a
 	// plausible one. *(User-caught.)*
 	//
-	// ⚖️ Scoped to the telemetry5 shape deliberately, and NOT applied to the
+	// Scoped to the telemetry5 shape deliberately, and NOT applied to the
 	// legacy one: `v2.` is the only prefix that shape has ever carried, it is
 	// frozen history, and the legacy branch exists precisely so a rollback by VK
 	// survives WITHOUT a build of ours. The live shape has no such warrant.
@@ -2276,7 +2276,7 @@ func parseVKGlobal(html string) (debugInfo, lang string) {
 //
 //	prefix + btoa(JSON.stringify({hash, nonce, duration_ms, telemetry, tel_hash}))
 //
-// 🚨 THE TWO NEW FIELDS ARE VK'S ANTI-AUTOMATION PROBES, and we deliberately
+// THE TWO NEW FIELDS ARE VK'S ANTI-AUTOMATION PROBES, and we deliberately
 // send them EMPTY. That is not a guess at a shape: the page computes telemetry
 // inside a try/catch and, when the collector throws, carries `telemetry:{}` and
 // an empty `tel_hash` into the very same success envelope — so that pair is a
@@ -2295,7 +2295,7 @@ func buildPowResult(p powPageParams, hexHash string, nonce int, durationMs int64
 	if prefix == "" {
 		prefix = powPrefixFallback
 	}
-	// 🚨 ANSWER THE PAGE IN ITS OWN SHAPE. Emitting five fields at a page that
+	// ANSWER THE PAGE IN ITS OWN SHAPE. Emitting five fields at a page that
 	// builds three is not "newer", it is wrong — and it would happen silently
 	// on exactly the identities VK still serves the old page to.
 	var payload string

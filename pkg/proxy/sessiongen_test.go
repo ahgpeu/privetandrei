@@ -15,10 +15,10 @@ import (
 // ones, so an old session's tick declared the NEW hand-out's stamp, and the old
 // session's end cleared the row under the new one (which then declared 0). Now
 // the generation is THIS hand-out's stamp, returned by the pool from under its
-// lock (handOut → resolveTURNAddr) and held by the session for its hello and
+// lock (handOut -> resolveTURNAddr) and held by the session for its hello and
 // its ticks. (2) The registration — the cancel, the relay, the stamp — is
 // written and cleared only by the session whose serial it holds
-// (beginConnSession → the session's context → recordHandOut / endConnSession).
+// (beginConnSession -> the session's context -> recordHandOut / endConnSession).
 
 // The hand-out's stamp is the session's generation: what resolveTURNAddr
 // returns is what the pool stamped THIS hand-out with, and a later hand-out on

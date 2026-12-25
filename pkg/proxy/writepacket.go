@@ -5,7 +5,7 @@ import "time"
 // writePacket writes ONE packet from the shared queue to one connection, and
 // prices it into the two residence histograms on the way.
 //
-// 🚫 THIS IS WHAT IS LEFT OF UPLINK CHUNKING, AND THE REMOVAL IS THE POINT.
+// THIS IS WHAT IS LEFT OF UPLINK CHUNKING, AND THE REMOVAL IS THE POINT.
 // `writeChunk` used to take up to K−1 further packets straight off `sendCh`
 // after the first, on the theory that consecutive packets on ONE path reorder
 // less. That lever was swept over 14 arms and closed on 2026-08-12: it cannot
@@ -14,7 +14,7 @@ import "time"
 // server1 saw no run longer than 17 on either transport while the client was
 // building chunks of 37-64.
 //
-// 🚨 AND IT IS INCOMPATIBLE WITH THE UPLINK PACER, WHICH IS WHY IT IS GONE
+// AND IT IS INCOMPATIBLE WITH THE UPLINK PACER, WHICH IS WHY IT IS GONE
 // RATHER THAN MERELY DEFAULTED OFF. The pacer reserves ONCE per dequeue
 // (uplinkpace.go), so packets 2..K of a chunk were written with no reservation
 // and never appeared in `bytes=` — a bucket that reports ENGAGED while up to
@@ -22,7 +22,7 @@ import "time"
 // correct on the same queue, and one of them is measured to do nothing.
 // *(User-caught, 2026-08-17, reading the port.)*
 //
-// 🚨 THE ORDER INSIDE IS STILL THE DESIGN, and it survives from the chunk loop:
+// THE ORDER INSIDE IS STILL THE DESIGN, and it survives from the chunk loop:
 // the packet is written before this goroutine takes another. A writer holding a
 // packet it has not written keeps it where work-stealing cannot see it — the
 // run-20 pathology — and the uplink pacer's reserve-before-dequeue rests on the
@@ -33,7 +33,7 @@ import "time"
 // −1 there keeps those sites byte-for-byte what they were: this helper must not
 // quietly add accounting a call site did not have.
 func (p *Proxy) writePacket(item sendItem, txConnIdx int, write func(pkt []byte, now time.Time) error) error {
-	// 🚨 THE POOL HAND-BACK, and its position is the contract. Dequeuing is what
+	// THE POOL HAND-BACK, and its position is the contract. Dequeuing is what
 	// transfers ownership, so this function returns the buffer EXACTLY ONCE on
 	// every outcome — success, write error, and any exit added later. A `defer`
 	// is what makes "every outcome" true without a reader having to check; see

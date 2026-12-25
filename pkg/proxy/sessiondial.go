@@ -3,7 +3,7 @@ package proxy
 // The session clients' dialer: a host the app resolved before the tunnel is
 // reached by those addresses, not by its name.
 //
-// 🚨 WHY. Every request for credentials — cookie mode, the VK Calls path, the
+// WHY. Every request for credentials — cookie mode, the VK Calls path, the
 // WorkSpace guest join and the call's creation — goes through a session client
 // (newVKSessionClient, newFreshSessionClient). The app resolves VK's hosts in
 // its own process before the tunnel is up and hands the addresses over
@@ -25,7 +25,7 @@ package proxy
 // them; on a network with no IPv4 source they fail at once (EADDRNOTAVAIL) and
 // the name is what remains.
 //
-// 🚨 The addresses TOGETHER have half the request's time, never all of it. An
+// The addresses TOGETHER have half the request's time, never all of it. An
 // address that refuses costs nothing; one that is silent costs its five
 // seconds, and a host has as many addresses as its name had — four silent ones
 // would be the request's whole twenty seconds, every request, with the name
@@ -33,7 +33,7 @@ package proxy
 // long tunnel, and the name is what worked there before this file: its half
 // is kept for it.
 //
-// 🚨 And the share is DIVIDED among the addresses still to be tried, each
+// And the share is DIVIDED among the addresses still to be tried, each
 // time anew: a silent address takes its part and no more, so the one behind
 // it is reached — with the share handed out first come, first served, a
 // ten-second request spent its five seconds on a silent first address and
@@ -42,7 +42,7 @@ package proxy
 // costs nothing, and its part goes to the rest; no address has more than
 // sessionDialPerAddress, whatever its part.
 //
-// 🚨 "The request's time" is read off the request that DIALS (its context's
+// "The request's time" is read off the request that DIALS (its context's
 // deadline — the library puts the client's timeout there too), at the dial:
 // a request may have less than its client (the cookie mode's ask-again has
 // ten seconds), and a share computed once from the client's twenty was all of

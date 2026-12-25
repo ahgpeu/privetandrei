@@ -20,7 +20,7 @@ const upstreamVersion = "v1.7.11"
 // The files ../FORK.md documents a divergence in. WHAT changed inside them is
 // pinned separately, by the golden patch — see forkPatchFile.
 //
-// 🚫 A COUNT IS NOT A CHECK ON CONTENT, and this went through two weaker forms
+// A COUNT IS NOT A CHECK ON CONTENT, and this went through two weaker forms
 // first. Hunk counts are blind to an edit ADJACENT to an existing divergence
 // (diff merges it into the neighbouring hunk — measured: 7 before, 7 after,
 // green). Changed-line counts catch that, but 76 changed lines could be 76
@@ -38,7 +38,7 @@ var (
 
 // TestForkDivergesFromUpstreamExactlyHere is the guard the source scans cannot be.
 //
-// 🚨 A SCAN CAN ONLY FIND A TOKEN SOMEBODY THOUGHT TO NAME. It is blind to the
+// A SCAN CAN ONLY FIND A TOKEN SOMEBODY THOUGHT TO NAME. It is blind to the
 // divergence that actually loses methodology: one nobody documented. This test
 // diffs the vendored tree against pristine upstream and fails on ANY file that
 // differs beyond the list above — so a change smuggled into vendored code is
@@ -64,7 +64,7 @@ func TestForkDivergesFromUpstreamExactlyHere(t *testing.T) {
 	upstream := filepath.Join(strings.TrimSpace(string(out)),
 		"github.com/showwin/speedtest-go@"+upstreamVersion, "speedtest")
 
-	// 🚨 FATAL, NEVER SKIP. A guard that skips itself when its input is missing
+	// FATAL, NEVER SKIP. A guard that skips itself when its input is missing
 	// is a guard that is green on every machine that has not run one command.
 	if _, err := os.Stat(upstream); err != nil {
 		t.Fatalf("pristine upstream not in the module cache (%v).\n"+

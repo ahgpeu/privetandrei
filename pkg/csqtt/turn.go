@@ -150,7 +150,7 @@ func closeRelayBounded(ctl net.PacketConn, relayConn io.Closer, tcClose func(), 
 // (what the iOS app ships on). pion binds a channel lazily on the first
 // write.
 //
-// 🚨 The local socket is udp4/tcp4 and the address family is STATED. On
+// The local socket is udp4/tcp4 and the address family is STATED. On
 // FreeBSD a plain "udp" listener is a dual-stack [::] socket; pion then
 // infers IPv6 from it and asks the relay for an IPv6 allocation, which VK's
 // relay answers with silence — "all retransmissions failed", nothing else.

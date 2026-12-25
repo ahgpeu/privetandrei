@@ -139,7 +139,7 @@ func (c csqtt25RelayConn) deallocated() (csqtt.Deallocate, bool) { return c.r.de
 // it first, and wiped, the deallocate would be left unbounded on the very
 // socket that is stuck.
 //
-// 🚫 The clearing and the close do not take turns, so «is a close under way»
+// The clearing and the close do not take turns, so «is a close under way»
 // is asked BEHIND the clearing — as csqtt.Relay.write asks it — and not only
 // in front of it: a clearing that looked first and reached the socket after
 // the close had set its deadline there would wipe it. Asked in front as well,
@@ -190,7 +190,7 @@ func csqtt25CloseRelay(ctl net.PacketConn, relayed io.Closer, tcClose func(), co
 // The errors are worded as csqtt.DialRelay words them: whoever reads a
 // failed dial's text reads the same text for either protocol.
 //
-// 🚫 ctx ENDS the dial — the one thing csqtt.DialRelay has no counterpart of:
+// ctx ENDS the dial — the one thing csqtt.DialRelay has no counterpart of:
 // a path change must not wait for a relay that will not answer on the path
 // that is gone (a TCP connect: five seconds; an Allocate: pion's whole ladder
 // of repeats). An ended dial fails like any other — whoever ended it knows by

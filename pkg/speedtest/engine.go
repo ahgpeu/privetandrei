@@ -28,7 +28,7 @@ var UserAgent = fmt.Sprintf("vkturn-speedtest/%d (showwin/speedtest-go %s+fork.%
 
 // engine is a speedtest client that measures over a transport WE control.
 //
-// 🚨 THE WHOLE POINT IS THE TRANSPORT. The library builds its own with
+// THE WHOLE POINT IS THE TRANSPORT. The library builds its own with
 // ForceAttemptHTTP2, and since resolveUploadURL rewrites the target to the
 // endpoint's https redirect, N workers negotiated h2 and multiplexed onto ONE
 // TCP connection. "Threads" then swept nothing at all. Measured against an h2
@@ -45,7 +45,7 @@ type engine struct {
 // prime opens (or reuses) one connection to url so a phase does not start
 // counting from an empty pool.
 //
-// 🚨 THE HTTP/2 GUARD DOES NOT WORK WITHOUT THIS, and the first run on a device
+// THE HTTP/2 GUARD DOES NOT WORK WITHOUT THIS, and the first run on a device
 // is what showed it. Go dials once per concurrent request when the pool is empty
 // — the thundering herd — so an unprimed phase reads N connections whatever the
 // protocol. Measured against a server offering h2, with h2 ALLOWED:
@@ -59,7 +59,7 @@ type engine struct {
 // The response body MUST be drained, or the connection does not return to the
 // pool and the priming does nothing.
 //
-// 🚨 IT REPORTS WHETHER THE POOL IS ACTUALLY WARM, and that is not the same as
+// IT REPORTS WHETHER THE POOL IS ACTUALLY WARM, and that is not the same as
 // "the request succeeded". A server answering `Connection: close` gives a
 // perfectly successful response and leaves the pool EMPTY — so the check is an
 // observation of the pool, not of the error. Silently ignoring this would
@@ -69,7 +69,7 @@ type engine struct {
 // primeURL is the resource priming asks for: the same `latency.txt` the
 // library's own ping uses, derived the same way.
 //
-// 🚨 IT MUST NOT BE THE MEASUREMENT URL, and that cost a build to learn.
+// IT MUST NOT BE THE MEASUREMENT URL, and that cost a build to learn.
 // Priming first fetched target.URL — the upload endpoint — and MEASURED
 // against the real server:
 //
@@ -121,7 +121,7 @@ func (e *engine) prime(ctx context.Context, rawURL string) (warm bool) {
 
 // close returns this engine's idle connections to the operating system.
 //
-// 🚫 NOT the same thing as the deliberate refusal to call
+// NOT the same thing as the deliberate refusal to call
 // CloseIdleConnections between PHASES: emptying the pool mid-run manufactures a
 // fresh dial per worker and makes the connection guard pass even under a
 // transport that multiplexes. Here the run is OVER, so there is nothing left to
@@ -155,7 +155,7 @@ func newEngineWithKeyword(keyword string) *engine {
 
 // newEngine wires the client so that every request goes through our transport.
 //
-// 🚨 OPTION ORDER IS LOAD-BEARING. WithUserConfig ends with
+// OPTION ORDER IS LOAD-BEARING. WithUserConfig ends with
 // `s.doer.Transport = s`, which would point our client back at the LIBRARY's
 // transport. Passing WithDoer LAST installs our client — with our transport —
 // after that has happened. The library's comment says the same thing from the
@@ -198,7 +198,7 @@ func newRoundTripper(conns *connCounter) http.RoundTripper {
 		Proxy:       http.ProxyFromEnvironment,
 		DialContext: dial,
 
-		// 🚨 HTTP/2 DISABLED, DELIBERATELY, AND IT TAKES BOTH LINES.
+		// HTTP/2 DISABLED, DELIBERATELY, AND IT TAKES BOTH LINES.
 		// ForceAttemptHTTP2:false alone is not a ban — net/http still configures
 		// h2 when the transport looks default-ish — while a NON-NIL EMPTY
 		// TLSNextProto is the actual off switch, and it wins even with
@@ -236,7 +236,7 @@ func (u *userAgentRoundTripper) RoundTrip(req *http.Request) (*http.Response, er
 
 // connCounter counts the TCP connections that CARRIED THIS PHASE'S DATA.
 //
-// 🚨 IT COUNTS USE, NOT PRESENCE, AND THAT DISTINCTION IS THE WHOLE GUARD.
+// IT COUNTS USE, NOT PRESENCE, AND THAT DISTINCTION IS THE WHOLE GUARD.
 // An earlier version counted connections OPEN during the phase and reset its
 // peak to whatever was already live. That reads as a healthy number built
 // entirely out of sockets the measurement never touched — reproduced directly:
@@ -310,7 +310,7 @@ func (c *connCounter) closed() {
 // the figure answer the only question it is asked — did N threads become N
 // flows — rather than describing the pool.
 //
-// 🚫 It deliberately does NOT call CloseIdleConnections: emptying the pool
+// It deliberately does NOT call CloseIdleConnections: emptying the pool
 // manufactures a fresh dial per worker and would make the assertion pass even
 // under a transport that multiplexes.
 func (c *connCounter) reset() {

@@ -95,7 +95,7 @@ struct NextPageIntent: LiveActivityIntent {
 
 /// Route traffic around the tunnel, or put it back.
 ///
-/// 🚨 A BUTTON, NOT A TOGGLE, and for a different reason than Disconnect: both
+/// A BUTTON, NOT A TOGGLE, and for a different reason than Disconnect: both
 /// positions here ARE reachable, but a Toggle in a Live Activity flips its own
 /// appearance the instant it is tapped, before the app has done anything. This
 /// change takes a profile save, an extension round-trip and a confirmation, and

@@ -261,7 +261,7 @@ var (
 
 // publishClient makes the client the dial returned visible to the handle's
 // readers — unless the tunnel was cancelled first, in which case it stays
-// the goroutine's to close. 🚨 The start goroutine publishes while Swift may
+// the goroutine's to close. The start goroutine publishes while Swift may
 // already be calling wake / path-change / stats / snapshot / provision on
 // the handle from its own callbacks (the race detector flagged
 // WakeHealthCheck against the assignment, 2026-09-06), so every reader goes
@@ -335,7 +335,7 @@ func (a *csqttPoolAdapter) ghostHold() time.Duration {
 }
 
 // creds is csqtt.Config.Creds. Worker ids are 1-based, the pool's connIdx
-// 0-based: worker k → k−1, so ten workers share one credential exactly as
+// 0-based: worker k -> k−1, so ten workers share one credential exactly as
 // ten connections do. The pool never blocks: it answers "paused for the
 // path-change settle", "cold-start cap — parking" or "no slot available"
 // and the caller parks on SlotAvailable — which is taken BEFORE the failed
@@ -420,7 +420,7 @@ func (a *csqttPoolAdapter) creds(ctx context.Context, workerID int) (csqtt.Crede
 // A relay that never ANSWERED (a dial timeout, the retransmissions run out)
 // is told to the pool's relay health — the worker's next credential names
 // the next relay, and a relay is marked unreachable with evidence
-// (relayhealth.go). Anything else is the worker's to retry. 🚨
+// (relayhealth.go). Anything else is the worker's to retry.
 // Without this the pool never hears of the refusal and hands the same
 // exhausted credential back to the same worker on every retry — its slot
 // selection cannot act on what it is not told (the user's review,
@@ -492,7 +492,7 @@ func csqttNextIdentity(dir string) (uint64, string) {
 func csqttCacheDir() string { return logDir() }
 
 // Starts a csqtt tunnel: the credential pool now, the client in a goroutine
-// (credentials, N allocations, GETCONF → TUNCONF). No TUN yet. Returns a
+// (credentials, N allocations, GETCONF -> TUNCONF). No TUN yet. Returns a
 // handle at once, -1 on unparseable JSON, -2 when the server or the
 // password is missing. Observe progress with csqttWaitReady.
 //
@@ -641,7 +641,7 @@ func csqttStartImpl(proxyConfigJSON string) int32 {
 			e.fail(fmt.Errorf("csqtt: %w", err))
 			return
 		}
-		// 🚨 A client that came back AFTER the tunnel was cancelled — TurnOff
+		// A client that came back AFTER the tunnel was cancelled — TurnOff
 		// during the dial, or Dial's select choosing TUNCONF over the
 		// cancel when both were ready — has its own lifetime (Dial's ctx
 		// only bounds the dial): nobody else will close it, and thirty
@@ -798,12 +798,12 @@ func csqttAttachImpl(handle int32, tunFd int) int32 {
 	go e.pumpDown(dev, client)
 	go e.drainEvents(dev)
 	go e.logStatsEvery(client)
-	log.Printf("csqttAttach: tunnel %d attached (fd %d → dup %d)", e.id, tunFd, dupFd)
+	log.Printf("csqttAttach: tunnel %d attached (fd %d -> dup %d)", e.id, tunFd, dupFd)
 	return 1
 }
 
 // csqttStatsEvery: the client's counters reach the log by themselves this
-// often, as native's pathstats do. 🚨 The other two places that print them need
+// often, as native's pathstats do. The other two places that print them need
 // an EVENT — a path change, the stop — and a log exported with the tunnel still
 // up, from a run without a path change, had neither. A frozen process logs
 // nothing; the ticker's first fire after an unfreeze is the line at the wake.
@@ -828,7 +828,7 @@ func (e *csqttEntry) logStatsEvery(client csqttClient) {
 	}
 }
 
-// pumpUp: TUN → relays. The only caller of WritePacket (not concurrency-safe
+// pumpUp: TUN -> relays. The only caller of WritePacket (not concurrency-safe
 // by contract). A packet the server would drop for size is counted and
 // dropped here.
 func (e *csqttEntry) pumpUp(dev packetDevice, client csqttClient) {
@@ -855,7 +855,7 @@ func (e *csqttEntry) pumpUp(dev packetDevice, client csqttClient) {
 	}
 }
 
-// pumpDown: relays → TUN. csqtt's own out-queue (1024 packets, Dropped in
+// pumpDown: relays -> TUN. csqtt's own out-queue (1024 packets, Dropped in
 // its stats) is the bound on this side.
 func (e *csqttEntry) pumpDown(dev packetDevice, client csqttClient) {
 	defer e.pumps.Done()
@@ -925,7 +925,7 @@ func csqttTurnOffImpl(handle int32) {
 	}
 	if c := e.clientNow(); c != nil {
 		// The client's counters, read BEFORE the Close — what Close leaves behind
-		// is a torn-down client with nobody ready. 🚨 The snapshot below is
+		// is a torn-down client with nobody ready. The snapshot below is
 		// printed at PATH EVENTS alone, so without this line a run that has none —
 		// a control that ends in a plain Disconnect — leaves no liveness counter
 		// in its log at all (field, 2026-09-19: a pf-block control came back

@@ -106,7 +106,7 @@ func TestALateReadingDoesNotMoveTheLatestDatagramBack(t *testing.T) {
 	q.note(11*s, false) // read before the one above, noted behind it
 	q.note(14*s, true)  // two seconds behind the latest datagram, not three
 	if got, want := q.take(14*s), (WireQuiet{Span: 4 * time.Second, Out: 2, In: 1, Longest: 2 * time.Second}); got != want {
-		t.Fatalf("readings noted in the order 12 s, 11 s, 14 s: %+v, want %+v — the longest stretch is 12 → 14, and no quiet one", got, want)
+		t.Fatalf("readings noted in the order 12 s, 11 s, 14 s: %+v, want %+v — the longest stretch is 12 -> 14, and no quiet one", got, want)
 	}
 	// A take whose own reading is older than the latest datagram: the boundary
 	// is that datagram, never before it — no stretch of a negative length, and

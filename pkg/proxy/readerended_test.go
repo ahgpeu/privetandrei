@@ -58,7 +58,7 @@ func newRelayFront(t *testing.T, relay string) *relayFront {
 		_ = up.Close()
 	})
 	go f.pump(front)
-	go func() { // relay → client
+	go func() { // relay -> client
 		buf := make([]byte, 2048)
 		for {
 			n, err := up.Read(buf)
@@ -76,7 +76,7 @@ func newRelayFront(t *testing.T, relay string) *relayFront {
 	return f
 }
 
-// pump: client → relay, for as long as this front socket lives.
+// pump: client -> relay, for as long as this front socket lives.
 func (f *relayFront) pump(front net.PacketConn) {
 	buf := make([]byte, 2048)
 	for {

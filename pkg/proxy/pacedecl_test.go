@@ -91,7 +91,7 @@ func TestTheHelloIsFollowedByTheRelaysPaceDeclaration(t *testing.T) {
 
 // The declaration goes AGAIN with every tick's ping (the user's review of
 // 9d58dda): one write behind the hello, its error ignored, was the only copy
-// — and relay → server is UDP whatever the leg to the relay, so a successful
+// — and relay -> server is UDP whatever the leg to the relay, so a successful
 // write is no delivery. Lost, a «no pacer» left the server pacing the own
 // relay for the session, a positive rate under a server with its pacer off
 // never took. A repeat is 20 bytes per tick; the server reads the same word

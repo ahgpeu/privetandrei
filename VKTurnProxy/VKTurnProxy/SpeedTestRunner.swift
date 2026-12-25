@@ -4,7 +4,7 @@ import NetworkExtension
 
 // MARK: - Runner
 
-/// 🚨 A SHARED instance, observed with `@ObservedObject` — never a `@StateObject`
+/// A SHARED instance, observed with `@ObservedObject` — never a `@StateObject`
 /// of the view.
 ///
 /// A run lasts 15-60 s. With the object owned by the screen, navigating back
@@ -31,7 +31,7 @@ final class SpeedTestRunner: ObservableObject {
     /// wrong one.
     @Published private(set) var search: SpeedTestSearchState = .idle
 
-    /// 🚨 Bumped by every start AND by clearing. A completion that does not carry
+    /// Bumped by every start AND by clearing. A completion that does not carry
     /// the current generation is DROPPED, which is what stops a slow search from
     /// resurrecting itself after the user moved on or cleared it. The state type
     /// makes a mismatched query unrepresentable; this makes a stale one
@@ -40,7 +40,7 @@ final class SpeedTestRunner: ObservableObject {
 
     /// Every path the run has been observed on — not just the one it started on.
     ///
-    /// 🚨 WHILE THE RUN IS IN FLIGHT this is the WIDE trace, covering everything
+    /// WHILE THE RUN IS IN FLIGHT this is the WIDE trace, covering everything
     /// since the Run tap, because that is all the screen can honestly say yet.
     /// The moment the engine reports a terminal state it is REPLACED by the
     /// trace over the measurement window alone — see the terminal branch below.
@@ -49,12 +49,12 @@ final class SpeedTestRunner: ObservableObject {
     /// Every route observation with the instant it was taken, so the final trace
     /// can be built over the measurement window instead of over the whole run.
     ///
-    /// 🚨 STAMPED WHEN THE ROUTE MOVES, NOT WHEN A POLL NOTICES. Sampling at the
+    /// STAMPED WHEN THE ROUTE MOVES, NOT WHEN A POLL NOTICES. Sampling at the
     /// 0.5s poll records the instant of DETECTION, so a change in the window's
     /// last half-second lands after the close and is dropped — a miss, which is
     /// the direction that hides a defect rather than inventing one. The
     /// subscription below fires when `TunnelManager` publishes the change.
-    /// ⚠️ It cannot beat the app's own knowledge: the extension applies routes
+    /// It cannot beat the app's own knowledge: the extension applies routes
     /// and the app is told afterwards, so this is "when the app learned", which
     /// is the earliest instant anything here can honestly claim.
     private var pathObservations: [SpeedTestPathObservation] = []
@@ -84,7 +84,7 @@ final class SpeedTestRunner: ObservableObject {
     var isRunning: Bool { progress.state == "running" }
     var servers: [SpeedTestServer] { serverList?.servers ?? [] }
 
-    /// 🚨 ONE GUARD FOR BOTH, because Go has one. The nearby fetch and the
+    /// ONE GUARD FOR BOTH, because Go has one. The nearby fetch and the
     /// remote search were guarded by SEPARATE flags, so this side happily
     /// started both at once — and Go, which allows one activity at a time,
     /// refused the second with a `busy:` error that then replaced a perfectly
@@ -107,7 +107,7 @@ final class SpeedTestRunner: ObservableObject {
 
     // MARK: Server list
 
-    /// 🚨 Fetching the list is NOT a lookup — the engine pings every server in it
+    /// Fetching the list is NOT a lookup — the engine pings every server in it
     /// concurrently — so Go refuses while a run is in flight and says why. This
     /// side must not paper over that refusal: it is the difference between a
     /// slow measurement and a wrong one.
@@ -155,7 +155,7 @@ final class SpeedTestRunner: ObservableObject {
         }
     }
 
-    /// 🚨 Asks OOKLA, instead of filtering rows we already hold. The local filter
+    /// Asks OOKLA, instead of filtering rows we already hold. The local filter
     /// cannot reach what the nearby list does not contain — and the nearby list
     /// is built from the apparent IP, so a user whom Ookla places on the wrong
     /// side of a sea never sees their own city's server in it, however they spell
@@ -245,7 +245,7 @@ final class SpeedTestRunner: ObservableObject {
             }
         }
         if let startError {
-            // 🚨 A REFUSED START IS NOT A RESULT, and faking one made it
+            // A REFUSED START IS NOT A RESULT, and faking one made it
             // invisible. The result section only renders when `startedRun` is
             // set, so on the very first attempt this error appeared NOWHERE —
             // the button simply did nothing — and once a previous run existed it
@@ -255,11 +255,11 @@ final class SpeedTestRunner: ObservableObject {
             refusal = startError
             return
         }
-        // 🚨 AFTER THE START SUCCEEDED, NEVER BEFORE. Installed at the top of
+        // AFTER THE START SUCCEEDED, NEVER BEFORE. Installed at the top of
         // this function, the subscription outlived every early exit — a refused
         // start, or a config that would not encode — and kept recording route
         // changes for a run that does not exist, until the NEXT run replaced it.
-        // ⚖️ The microseconds between the engine starting and this line are
+        // The microseconds between the engine starting and this line are
         // covered by the poll backstop, which stamps at the previous look.
         watchThePath()
         previousServerID = lastAutomaticServerID
@@ -301,12 +301,12 @@ final class SpeedTestRunner: ObservableObject {
         do {
             decoded = try JSONDecoder().decode(SpeedTestProgress.self, from: data)
         } catch {
-            // 🚨 NEVER SILENT. This used to be `try?` with a bare `return`, so a
+            // NEVER SILENT. This used to be `try?` with a bare `return`, so a
             // wire mismatch — a Swift key for a field Go stopped sending — froze
             // the screen on its last value, with the poller never invalidated and
             // the Run button never returning. A decode failure is a bug in the
             // pair of binaries and must say so.
-            // 🚨 LOGGED, not only shown. This is the failure a log is MOST needed
+            // LOGGED, not only shown. This is the failure a log is MOST needed
             // for — the app and the engine disagreeing about the wire — and it
             // is the one case where the result lines below never run, so
             // without this the log ends at START and says nothing about why.
@@ -330,12 +330,12 @@ final class SpeedTestRunner: ObservableObject {
         lastPathSampleAt = Date()
         pathTrace.record(now)
         if decoded.state == "done" || decoded.state == "error" {
-            // 🚨 NARROW THE TRACE TO WHAT WAS ACTUALLY MEASURED. Until here it
+            // NARROW THE TRACE TO WHAT WAS ACTUALLY MEASURED. Until here it
             // covers the Run tap to this poll, which is wider than the
             // measurement at BOTH ends: a route change before the window opened,
             // or after it closed while the engine was still unwinding, would
             // otherwise condemn a result that is complete and correct.
-            // ⚖️ Each phase's OWN window is scored and the phases must then
+            // Each phase's OWN window is scored and the phases must then
             // agree. The union of the two was wrong: it also covered the pause
             // between them, where nothing is measured, so a DIRECT round trip
             // beginning and ending inside that pause flagged a run whose
@@ -379,7 +379,7 @@ final class SpeedTestRunner: ObservableObject {
 extension SpeedTestRunner {
     /// Records a route observation, ignoring one that repeats the last.
     ///
-    /// ⚖️ `at` is supplied rather than taken here, because the two callers know
+    /// `at` is supplied rather than taken here, because the two callers know
     /// different things: the subscription knows WHEN the change was published,
     /// the poll only knows it happened since the previous look.
     func notePath(_ path: SpeedTestPath, at when: Date) {
@@ -389,7 +389,7 @@ extension SpeedTestRunner {
 
     /// Subscribes to the route for the duration of a run.
     ///
-    /// 🚨 This is what makes the timestamps mean "when it changed" instead of
+    /// This is what makes the timestamps mean "when it changed" instead of
     /// "when a timer looked". Without it, a change in the last 500 ms of a
     /// window is attributed to the period after the window and disappears.
     func watchThePath() {
@@ -398,7 +398,7 @@ extension SpeedTestRunner {
         Publishers.CombineLatest(tunnel.$status, tunnel.$directMode)
             .map { SpeedTestPath.current(connected: $0 == .connected, directMode: $1) }
             .removeDuplicates()
-            // 🚨 STAMPED HERE, UPSTREAM OF THE HOP. `receive(on:)` schedules the
+            // STAMPED HERE, UPSTREAM OF THE HOP. `receive(on:)` schedules the
             // sink for a later turn of the main run loop, so a `Date()` taken
             // inside it carries however long that turn was away — under load,
             // exactly when a route flips, that is the delay being measured

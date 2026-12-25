@@ -99,7 +99,7 @@ func TestHandshakeYieldsTheWrappersKeysOnASharedSocket(t *testing.T) {
 		t.Fatal("the two directions share a key")
 	}
 
-	// Client → server under the client key.
+	// Client -> server under the client key.
 	send, _ := NewCipher(cliKeys.Client)
 	w, _ := NewWrapper(send, ModeUnified)
 	plain := []byte("GETCONF:9000|p|7|salt|1|18")
@@ -118,7 +118,7 @@ func TestHandshakeYieldsTheWrappersKeysOnASharedSocket(t *testing.T) {
 		t.Fatal("the wrapper's datagram did not reach the far side's media queue")
 	}
 
-	// Server → client under the server key.
+	// Server -> client under the server key.
 	ssend, _ := NewCipher(srv.keys.Server)
 	sw, _ := NewWrapper(ssend, ModeUnified)
 	answer := []byte("TUNCONF:198.51.100.2:192.0.2.53:9000:stream-v1:workers=18")

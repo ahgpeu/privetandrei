@@ -41,7 +41,7 @@ func (s *fakeServer) readyCount(worker int) int {
 	return s.readys[worker]
 }
 
-// 🚨 A suspension of the process is not silence. Ten frozen minutes — far
+// A suspension of the process is not silence. Ten frozen minutes — far
 // past the sixty seconds that replace a silent stream — replace NOBODY: every
 // stream is asked afresh at the thaw, answers, and stays.
 func TestAFreezeReplacesNoStreamThatAnswers(t *testing.T) {
@@ -70,7 +70,7 @@ func TestAFreezeReplacesNoStreamThatAnswers(t *testing.T) {
 	}
 }
 
-// 🚨 Behind a freeze a stream that does NOT answer is replaced within the
+// Behind a freeze a stream that does NOT answer is replaced within the
 // window — asked again and again in it — while the ordinary rule would have
 // asked it after twenty seconds and kept it for sixty; the streams that
 // answer stay.
@@ -256,7 +256,7 @@ func oneMutedStreamCfg(t *testing.T, password string, tweak func(*ClientConfig))
 	return c, d, srv, clock
 }
 
-// 🚨 A verdict is about the time BEFORE the wake epoch it was reached under.
+// A verdict is about the time BEFORE the wake epoch it was reached under.
 // The wake word said while a pass is reaching one — behind its look at the
 // epoch, in front of the session's end — takes it back: the stream is not
 // replaced on the old window, it is asked afresh and given the word's own
@@ -323,7 +323,7 @@ func TestAWakeWordTakesBackAnOrdinaryVerdictToo(t *testing.T) {
 	}
 }
 
-// 🚨 The word's own window counts only its OWN listening. The pass that takes
+// The word's own window counts only its OWN listening. The pass that takes
 // a verdict back reads the clock twice — for the rule, and again for the
 // window it opens — and what lies between the two readings is before the new
 // boundary: the stream had not even been asked again yet. Half a window of
@@ -432,7 +432,7 @@ func TestATakenBackVerdictIsCountedAndSaidOncePerWord(t *testing.T) {
 	}
 }
 
-// 🚨 «Heard from lately» is counted in the stream's LISTENING, as the rule
+// «Heard from lately» is counted in the stream's LISTENING, as the rule
 // counts silence. Time in which the process did not run is no silence: read
 // by the wall clock right behind a suspension longer than the window, every
 // stream was one not heard from lately — a screen showed no connection where

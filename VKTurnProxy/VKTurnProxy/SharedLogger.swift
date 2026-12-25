@@ -119,7 +119,7 @@ class SharedLogger {
     /// Read the full log: archived rotation first, then current — so
     /// the consumer sees a single chronological stream.
     ///
-    /// 🚨 DECODED LENIENTLY, AND THAT IS THE WHOLE POINT OF THIS FUNCTION.
+    /// DECODED LENIENTLY, AND THAT IS THE WHOLE POINT OF THIS FUNCTION.
     /// It used to be `(try? String(contentsOf:encoding:.utf8)) ?? ""`, which
     /// throws on the FIRST invalid byte anywhere in the file — so ONE clobbered
     /// character turned an 829 KB log into `""`, the Logs screen reported
@@ -129,7 +129,7 @@ class SharedLogger {
     /// Measured: 848 891 bytes with a single 0xFF inserted read as
     /// NSCocoaErrorDomain 259; the same bytes decoded leniently give every line
     /// back plus one U+FFFD.
-    /// 🎯 **A log reader must degrade one character at a time, never all at
+    /// **A log reader must degrade one character at a time, never all at
     /// once** — it is the instrument you reach for when something else is
     /// already broken.
     func readLogs() -> String { readSnapshot().text }
@@ -176,7 +176,7 @@ class SharedLogger {
         // current file's decoding.
         let text = String(decoding: archive, as: UTF8.self)
             + String(decoding: current, as: UTF8.self)
-        // 🚨 COUNTED FROM THE BYTES, NOT FROM THE TEXT. Counting U+FFFD in the
+        // COUNTED FROM THE BYTES, NOT FROM THE TEXT. Counting U+FFFD in the
         // decoded string cannot tell a sequence WE repaired from one that was
         // legitimately in the file — and since build 336 the Go side writes
         // U+FFFD deliberately, as its marker for remote text it had to repair
@@ -271,7 +271,7 @@ class SharedLogger {
     /// queue.sync barrier: flushes pending writes from the logger
     /// queue before reading. Without it, events that happened in the
     /// last fraction of a second before Share was tapped (typically
-    /// disconnect-related lines from a "Disconnect → Share" flow) sat
+    /// disconnect-related lines from a "Disconnect -> Share" flow) sat
     /// in the queue and didn't make it into the exported snapshot.
     /// The queue is serial, so an empty sync block runs after every
     /// previously-queued write has finished. Safe because this method
@@ -280,7 +280,7 @@ class SharedLogger {
     func exportSnapshotURL() -> URL? {
         guard let url = fileURL else { return nil }
         queue.sync {} // flush pending appendData writes
-        // 🚨 Export the RAW BYTES, not a decoded-and-re-encoded copy. If the
+        // Export the RAW BYTES, not a decoded-and-re-encoded copy. If the
         // file holds a corrupted sequence, this export is the only way to see
         // it off-device, and re-encoding would silently replace the evidence
         // with U+FFFD before anyone could look at it.
@@ -297,7 +297,7 @@ class SharedLogger {
     private func appendData(_ data: Data, to url: URL) {
         // Rotate first (move-away if oversized) so the create/open below
         // sees the post-rotation state. The previous order
-        // (create → check size → rotate) lost the FIRST write after a
+        // (create -> check size -> rotate) lost the FIRST write after a
         // rotation: rotate moved the file out, then FileHandle(forWriting:)
         // returned nil because the path no longer existed, and the write
         // was silently dropped until the next call's create step.
@@ -312,7 +312,7 @@ class SharedLogger {
             FileManager.default.createFile(atPath: url.path, contents: nil)
         }
 
-        // 🚨 O_APPEND, NOT seek-then-write. The EXTENSION's Go writer holds its
+        // O_APPEND, NOT seek-then-write. The EXTENSION's Go writer holds its
         // own fd on this same file (`bridge.go` startLogWriter, O_APPEND), so
         // "seek to the end, then write there" races it: Go appends between our
         // seek and our write, and we then write at the STALE offset,
@@ -344,7 +344,7 @@ class SharedLogger {
         }
     }
 
-    /// Rotation strategy: rename current → .1 (overwriting any existing
+    /// Rotation strategy: rename current -> .1 (overwriting any existing
     /// .1) and let the next write recreate the current file. Atomic FS
     /// move, no memory load. Total retained = 2 × maxFileSize on disk.
     ///
@@ -359,7 +359,7 @@ class SharedLogger {
         try? FileManager.default.moveItem(at: url, to: archive)
     }
 
-    /// vpn.log → vpn.log.1 alongside it.
+    /// vpn.log -> vpn.log.1 alongside it.
     private func rotatedURL(for url: URL) -> URL {
         let dir = url.deletingLastPathComponent()
         let name = url.lastPathComponent + ".1"

@@ -69,7 +69,7 @@ enum VKProfileCache {
         do {
             let data = try JSONEncoder().encode(entry)
             try data.write(to: url, options: .atomic)
-            SharedLogger.shared.log("[AppDebug] VKProfileCache.save: ok (device=\(device.count)c, browser_fp=\(browserFp.count)c, ua=\(userAgent.count)c) → \(url.path)")
+            SharedLogger.shared.log("[AppDebug] VKProfileCache.save: ok (device=\(device.count)c, browser_fp=\(browserFp.count)c, ua=\(userAgent.count)c) -> \(url.path)")
         } catch {
             SharedLogger.shared.log("[AppDebug] VKProfileCache.save: write failed: \(error)")
         }

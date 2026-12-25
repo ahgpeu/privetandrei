@@ -9,8 +9,8 @@
 // Same schema, same kind of data. Every app-side action that means "forget the
 // cached credentials" has to reach BOTH:
 //
-//   • Reset TURN Cache in Settings, and
-//   • the auth-mode change (anonymous ↔ VKAuth cookie) before a connect: a
+//   - Reset TURN Cache in Settings, and
+//   - the auth-mode change (anonymous <-> VKAuth cookie) before a connect: a
 //     burner credential surviving in EITHER file is loaded by the next session
 //     of that transport, and in an anonymous session it deanonymises it — the
 //     okcdn user-id IS the burner account.
@@ -45,7 +45,7 @@ enum TurnCacheFiles {
     struct ResetResult: Equatable {
         var deleted: [String] = []
         var absent: [String] = []
-        /// name → the error's text. Non-empty means the file is STILL THERE.
+        /// name -> the error's text. Non-empty means the file is STILL THERE.
         var failed: [String: String] = [:]
     }
 
@@ -55,7 +55,7 @@ enum TurnCacheFiles {
     /// untouched. A file that was already gone is success (idempotent) — but
     /// ONLY on a confirmed "no such file" from the removal itself.
     ///
-    /// 🚨 Absence is never inferred from `fileExists`: it answers false when
+    /// Absence is never inferred from `fileExists`: it answers false when
     /// the path cannot be EXAMINED too (a directory without search permission),
     /// so a permission failure would read as "already absent" with both files
     /// still on disk; and a check made before the removal says nothing about a
@@ -134,7 +134,7 @@ enum AuthModeCacheGuard {
     static func blockedReason(from last: String, to current: String, error: Error) -> String {
         "The TURN credentials cached in \(label(last)) mode could not be deleted (\(error.localizedDescription)). "
             + "Not connecting: the tunnel would reuse them in \(label(current)) mode. "
-            + "Try Settings → Reset TURN Cache, then Connect again."
+            + "Try Settings -> Reset TURN Cache, then Connect again."
     }
 
     private static func label(_ mode: String) -> String {

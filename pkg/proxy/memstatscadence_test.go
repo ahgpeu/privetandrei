@@ -24,7 +24,7 @@ func TestMemstatsCadence(t *testing.T) {
 		{"idle", false, false, tNormal},
 		{"spike window only", false, true, tFast},
 		{"switch only", true, false, tFast},
-		// 🚨 THE REGRESSION THIS GUARDS. A spike inside a forced session used to
+		// THE REGRESSION THIS GUARDS. A spike inside a forced session used to
 		// leave the ticker at 10 s when the spike's own 30 s window closed,
 		// quietly coarsening a measurement that was still running.
 		{"switch on, spike window CLOSES under it", true, false, tFast},
@@ -59,7 +59,7 @@ func TestForcedOutranksTheSpikeWindow(t *testing.T) {
 	}
 }
 
-// 🚨 THE REPORT THIS GUARDS. Switching off while an ALLOC-SPIKE window is open
+// THE REPORT THIS GUARDS. Switching off while an ALLOC-SPIKE window is open
 // leaves the cadence at 1 s — correctly, the window is a separate mechanism — and
 // on 2026-08-11 that was read as "turning it off does not work", because the log
 // said nothing at all between "fast ticks = false" and the 1 s lines that
@@ -99,7 +99,7 @@ func TestTheExplainerIsActuallyWired(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read proxy.go: %v", err)
 	}
-	// 🚨 Count CALLS, not mentions. The first version of this test asked
+	// Count CALLS, not mentions. The first version of this test asked
 	// `strings.Contains(src, "memstatsForcedNote(")`, which the function's own
 	// declaration satisfies — so it passed with every call site deleted. It took
 	// a sabotage run to notice, which is the whole argument for doing them.

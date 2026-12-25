@@ -13,7 +13,7 @@ import UIKit
 ///
 /// An earlier version of this file was reverted after the keyboard stopped
 /// appearing at all in testing. Root cause turned out to be unrelated:
-/// stale iOS Simulator state (fixed by Simulator → Device → Erase All
+/// stale iOS Simulator state (fixed by Simulator -> Device -> Erase All
 /// Content and Settings) — confirmed by the SAME failure reproducing on a
 /// completely clean checkout with none of this code present. Restored, and
 /// this paragraph is the ONE account of that episode: do not re-add the
@@ -53,18 +53,18 @@ private extension UIResponder {
 /// The delegate check runs at touch-DOWN, i.e. before this tap could have
 /// changed focus yet, so "the current first responder" here really means
 /// "what was focused before this tap":
-///   - nothing focused yet → nothing to dismiss → don't even recognize the
+///   - nothing focused yet -> nothing to dismiss -> don't even recognize the
 ///     gesture. This is what makes tapping a field for the first time safe:
 ///     our recognizer stays out of it entirely, so it cannot race the
 ///     field's own focus-gain.
 ///   - something IS focused and this tap lands OUTSIDE its bounds (empty
-///     row space, a different field, a button, ...) → recognize, and
+///     row space, a different field, a button, ...) -> recognize, and
 ///     `handleTap` resigns it. cancelsTouchesInView = false means the touch
 ///     still reaches whatever was actually tapped afterward — a tap on a
 ///     DIFFERENT field still focuses that field normally; iOS already
 ///     resigns the old responder as part of that regardless of us.
 ///   - something focused and the tap is INSIDE its own bounds (repositioning
-///     the cursor in the field you're already editing) → don't recognize,
+///     the cursor in the field you're already editing) -> don't recognize,
 ///     don't interrupt.
 private final class KeyboardDismissTarget: NSObject, UIGestureRecognizerDelegate {
     static let shared = KeyboardDismissTarget()

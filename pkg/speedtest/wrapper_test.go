@@ -26,7 +26,7 @@ import (
 // TestEngineVersionNamesEveryMethodRevision is the same loop as the fork's, for
 // the half the fork guard cannot see.
 //
-// 🚨 IT EXISTS BECAUSE THE FORK REVISION ALONE WAS NOT ENOUGH. Builds 315-318
+// IT EXISTS BECAUSE THE FORK REVISION ALONE WAS NOT ENOUGH. Builds 315-318
 // reported one unchanging version while the wrapper changed what a thread is,
 // what the connection count counts, and whether a phase was primed — four
 // mutually incomparable methodologies under one label.
@@ -106,7 +106,7 @@ func TestPlanRefusesConfigsTheCSurfaceCouldDeliver(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		// 🚨 THE ENGINE MUST OUTLIVE THE WINDOW, not merely cover it. Equal
+		// THE ENGINE MUST OUTLIVE THE WINDOW, not merely cover it. Equal
 		// deadlines put the wrapper's window-close sample and the engine's own
 		// stop in a race, and losing it reverts to the variable window in
 		// silence — so the assertion is the INEQUALITY, with the literal beside
@@ -145,7 +145,7 @@ func TestPlanRefusesConfigsTheCSurfaceCouldDeliver(t *testing.T) {
 //     looks right and silently LOSES the sample whenever the goroutine has not
 //     sent yet, which reads downstream as a run that had no warm-up.
 //
-// 🚨 THE TIMING IS THE TEST. With a phase much longer than the warm-up the
+// THE TIMING IS THE TEST. With a phase much longer than the warm-up the
 // goroutine has long since sent into the buffered channel, so a non-blocking
 // receive finds the value and PASSES — I verified that, and an earlier version
 // of this test was vacuous for exactly that reason. The phase must end AT the
@@ -248,7 +248,7 @@ func TestApplyConnStatsWarnsWhenThreadsDidNotBecomeConnections(t *testing.T) {
 // TestOneActivityAtATime guards the mutual exclusion the previous `running`
 // bool did not provide.
 //
-// 🚨 READING A FLAG IS NOT TAKING A GUARD. Servers() used to read `running` and
+// READING A FLAG IS NOT TAKING A GUARD. Servers() used to read `running` and
 // release the lock, so a fetch could begin in the instant before a run claimed
 // it, a run could start while a fetch was in flight, and nothing stopped two
 // fetches at once. Every one of those puts the engine's concurrent
@@ -262,7 +262,7 @@ func TestOneActivityAtATime(t *testing.T) {
 		t.Fatalf("claiming from idle: %v", err)
 	}
 	if err := claim(loadingServers); err == nil {
-		t.Error("🚨 a server-list fetch was allowed DURING a run — it pings every server at once")
+		t.Error("a server-list fetch was allowed DURING a run — it pings every server at once")
 	}
 	if err := claim(runningTest); err == nil {
 		t.Error("a second run was allowed during the first")
@@ -274,7 +274,7 @@ func TestOneActivityAtATime(t *testing.T) {
 		t.Fatalf("claiming from idle: %v", err)
 	}
 	if err := claim(runningTest); err == nil {
-		t.Error("🚨 a run was allowed while a server-list fetch was in flight")
+		t.Error("a run was allowed while a server-list fetch was in flight")
 	}
 	if err := claim(loadingServers); err == nil {
 		t.Error("two concurrent server-list fetches were allowed")
@@ -288,7 +288,7 @@ func TestRefusedStartLeavesNoClaim(t *testing.T) {
 		t.Fatal("an out-of-range config was accepted")
 	}
 	if err := claim(runningTest); err != nil {
-		t.Fatalf("🚨 the package is still busy after a REFUSED start: %v", err)
+		t.Fatalf("the package is still busy after a REFUSED start: %v", err)
 	}
 	release()
 }
@@ -302,7 +302,7 @@ func TestRefusedStartLeavesNoClaim(t *testing.T) {
 // measurement; omit it and the phase cannot detect HTTP/2 at all
 // (TestUnprimedPhaseCannotSeeHTTP2 measures that).
 //
-// 🚨 THE SABOTAGE FOR AN ORDERING GUARD IS A REORDERING, NOT A DELETION —
+// THE SABOTAGE FOR AN ORDERING GUARD IS A REORDERING, NOT A DELETION —
 // deleting the prime call reddens the "exists" half for a different reason, and
 // a red run for the wrong reason is how this project has fooled itself before.
 // Both were run: swapping the two lines reddens the order check alone.
@@ -324,7 +324,7 @@ func TestEveryPhaseIsPrimedBeforeItCounts(t *testing.T) {
 
 	prime := strings.Index(loop, "meas.prime(ctx,")
 	reset := strings.Index(loop, "meas.conns.reset()")
-	// 🚨 The counter is read by the SAMPLE closure now, so that the connection
+	// The counter is read by the SAMPLE closure now, so that the connection
 	// figures describe the window rather than the phase — the close guard makes
 	// the engine push after the window has closed, and connections first used
 	// there were never part of the measurement. What still has to hold is the
@@ -332,14 +332,14 @@ func TestEveryPhaseIsPrimedBeforeItCounts(t *testing.T) {
 	sampled := strings.Index(loop, "final := spec.sample()")
 
 	if prime < 0 {
-		t.Fatal("🚨 the phase does not prime a connection — an unprimed phase reads N connections " +
+		t.Fatal("the phase does not prime a connection — an unprimed phase reads N connections " +
 			"whatever the protocol, so the HTTP/2 guard is inert")
 	}
 	if reset < 0 || sampled < 0 {
 		t.Fatal("the counter is no longer reset, or the phase no longer takes a final sample")
 	}
 	if prime > reset {
-		t.Error("🚨 priming happens AFTER the counter is reset, so the primed connection is " +
+		t.Error("priming happens AFTER the counter is reset, so the primed connection is " +
 			"counted as measurement capacity — the figure reads one too high")
 	}
 	if reset > sampled {
@@ -347,7 +347,7 @@ func TestEveryPhaseIsPrimedBeforeItCounts(t *testing.T) {
 	}
 	if !strings.Contains(body, "used, dials = cs.libBps, cs.connsUsed, cs.dials") &&
 		!strings.Contains(body, "lib, used, dials = cs.libBps, cs.connsUsed, cs.dials") {
-		t.Error("🚨 the connection figures do not come from the window's own sample — with the " +
+		t.Error("the connection figures do not come from the window's own sample — with the " +
 			"close guard in place, reading them at the end counts connections that never " +
 			"carried a byte inside the measurement window")
 	}
@@ -356,7 +356,7 @@ func TestEveryPhaseIsPrimedBeforeItCounts(t *testing.T) {
 // TestIDLookupDoesNotCallEveryFailureNotFound exercises the RULE, not the
 // network.
 //
-// 🚨 An earlier version of this test stood up an httptest.Server serving
+// An earlier version of this test stood up an httptest.Server serving
 // malformed XML, said in its comment that it tested a malformed response — and
 // never used the server. What it actually exercised was a cancelled context.
 // Dead scaffolding makes a test look more thorough than it is, and the comment
@@ -404,7 +404,7 @@ func TestIDLookupDoesNotCallEveryFailureNotFound(t *testing.T) {
 // TestWindowBytesMatchesTheRateItProduced: a logged line must be checkable by
 // arithmetic in BOTH modes.
 //
-// 🚨 Bytes is the WHOLE phase and RawMbps covers the measurement window, so in
+// Bytes is the WHOLE phase and RawMbps covers the measurement window, so in
 // research mode `Bytes / WindowSec` does not equal RawMbps — a reader doing the
 // obvious check on a correct line concludes the tool is lying. WindowBytes is
 // what the rate was actually computed from.
@@ -443,7 +443,7 @@ func TestWindowBytesMatchesTheRateItProduced(t *testing.T) {
 
 // TestConfirmedRatioIsScopedToTheWindow.
 //
-// 🚨 The ratio exists to qualify the RATE, and the rate covers the measurement
+// The ratio exists to qualify the RATE, and the rate covers the measurement
 // window — so a phase-scoped ratio qualifies a number that appears nowhere, and
 // printed beside window figures it makes a CORRECT line fail its own arithmetic.
 // Measured on a research run before this: reported 98.0% while the window bytes
@@ -455,14 +455,14 @@ func TestConfirmedRatioIsScopedToTheWindow(t *testing.T) {
 	warmAt := start.Add(5 * time.Second)
 	end := start.Add(20 * time.Second)
 
-	// ⚠️ THE FIXTURE IS CHOSEN SO THE TWO ANSWERS DIFFER. A first version used
+	// THE FIXTURE IS CHOSEN SO THE TWO ANSWERS DIFFER. A first version used
 	// 400/10 and 1000/25, where the window ratio 600/615 and the phase ratio
 	// 1000/1025 are BOTH 40/41 — so the discriminating check could not
 	// discriminate. The test caught it; the numbers below do not coincide.
 	//
 	// Warm-up: 400 MB confirmed with 20 MB outstanding.
 	// Whole phase: 1000 MB confirmed with 25 MB outstanding.
-	// ⇒ the window moved 600 MB and accumulated only 5 MB of backlog.
+	// => the window moved 600 MB and accumulated only 5 MB of backlog.
 	p := measure(1e6, 1000e6, start, end, true)
 	p = applyWindow(p, warmSample{warmup: 5 * time.Second, bytes: 400e6, backlog: 20e6,
 		at: warmAt, ok: true}, warmSample{}, start, end, 1000e6, 25e6, true, 8, closeGuard)
@@ -496,7 +496,7 @@ func TestConfirmedRatioIsScopedToTheWindow(t *testing.T) {
 	}
 }
 
-// 🚨 DOWNLOAD HAS NOTHING TO CONFIRM, and for five method revisions it said it
+// DOWNLOAD HAS NOTHING TO CONFIRM, and for five method revisions it said it
 // had confirmed everything. The ratio came out 1.0 by construction (no backlog
 // exists on a GET), which reads as a verdict about the server.
 func TestDownloadPublishesNoConfirmationFigure(t *testing.T) {
@@ -519,7 +519,7 @@ func TestDownloadPublishesNoConfirmationFigure(t *testing.T) {
 	}
 }
 
-// 🚨 THE TAIL OF A NORMAL PHASE IS NOT REFUSAL. Every worker is mid-chunk when
+// THE TAIL OF A NORMAL PHASE IS NOT REFUSAL. Every worker is mid-chunk when
 // the capture time expires, so a backlog of threads×chunk is what a HEALTHY run
 // produces — and the old rule called it a server refusing bytes on every
 // 32-thread run we ever took.
@@ -553,7 +553,7 @@ func TestCancellationTailIsNotReportedAsRefusal(t *testing.T) {
 // ...and the endpoint the field exists for must still be caught: the Frankfurt
 // 307 host confirmed NOTHING while 45.8 MB piled up, which no tail explains.
 //
-// 🚨 THE FIXTURE IS EXACTLY ZERO CONFIRMED, and the first version of this test
+// THE FIXTURE IS EXACTLY ZERO CONFIRMED, and the first version of this test
 // was not: it pushed 1 MB through, giving a ratio of 0.021, so it exercised a
 // shape ADJACENT to the one its own comment claimed. That mattered — with
 // `ConfirmedRatio > 0` as the presence test, the real Frankfurt case (0.000) was
@@ -587,7 +587,7 @@ func TestABrokenEndpointStillWarns(t *testing.T) {
 	}
 }
 
-// 🚨 THE WINDOW MUST CLOSE ON ITS OWN TIMER. `run()` returns only once every
+// THE WINDOW MUST CLOSE ON ITS OWN TIMER. `run()` returns only once every
 // blocked worker has unwound, so measuring to that moment puts the unwinding
 // inside the window: research mode promised a fixed 30 s and produced arms of
 // 33.6, 34.1 and 35.0 s in a palindrome whose whole design is that its arms are
@@ -608,7 +608,7 @@ func TestTheWindowClosesOnTimeAndCleanupIsReportedSeparately(t *testing.T) {
 		t.Errorf("WindowSec = %.2f, want 30.00 — the requested window, not the window plus "+
 			"however long the engine took to stop", got)
 	}
-	// 🚨 THE TAIL SPLITS IN TWO. The guard is time we ASKED the engine to keep
+	// THE TAIL SPLITS IN TWO. The guard is time we ASKED the engine to keep
 	// pushing after the window closed; the cleanup is what it took beyond its
 	// own deadline. Reported as one number, a deliberate constant read as the
 	// engine being slow.
@@ -624,7 +624,7 @@ func TestTheWindowClosesOnTimeAndCleanupIsReportedSeparately(t *testing.T) {
 			"took %.2f — the four parts must account for the whole", p.WarmupSec, p.WindowSec,
 			p.GuardSec, p.CleanupSec, got, p.ActualSec)
 	}
-	// 🚨 The BYTES must come from the boundary too. Taking them at the end
+	// The BYTES must come from the boundary too. Taking them at the end
 	// counts everything the unwinding workers confirmed, which is exactly the
 	// arithmetic that kept `raw` self-consistent while the experiment drifted.
 	if p.WindowBytes != 600e6 {
@@ -699,7 +699,7 @@ func TestRunPhaseSamplesAtTheWindowBoundary(t *testing.T) {
 	}
 }
 
-// 🚨 THE PLAN MUST ASK FOR THE BOUNDARY, and that is a separate claim from the
+// THE PLAN MUST ASK FOR THE BOUNDARY, and that is a separate claim from the
 // boundary working. Deleting the request left every other test in this file
 // green, because they drive applyWindow and runPhase directly — the same shape
 // as a guard that checks only the write half of a two-part hookup.
@@ -733,7 +733,7 @@ func TestOnlyResearchModeEnforcesAWindow(t *testing.T) {
 	}
 }
 
-// 🚨 A WINDOW THAT WAS ASKED FOR AND NOT CLOSED MUST SAY SO. Falling back to the
+// A WINDOW THAT WAS ASKED FOR AND NOT CLOSED MUST SAY SO. Falling back to the
 // phase's own end is the pre-Method-7 behaviour — a variable window wearing a
 // fixed window's label — and silence there leaves every figure on the line
 // plausible while the experiment changes underneath it.
@@ -769,7 +769,7 @@ func TestALostCloseSampleIsAnnounced(t *testing.T) {
 	}
 }
 
-// 🚨 CONSISTENT/IMPLIED ARE THE WINDOW'S, like every other qualifying figure on
+// CONSISTENT/IMPLIED ARE THE WINDOW'S, like every other qualifying figure on
 // the line. Measured against the phase, a CORRECT research line fails its own
 // arithmetic: the reader checks window-bytes ÷ window-seconds, and the flag was
 // checking phase-bytes ÷ phase-seconds.
@@ -808,7 +808,7 @@ func TestConsistencyIsScopedToTheWindow(t *testing.T) {
 
 // codeWithoutComments reads a source file with its `//` comments removed.
 //
-// 🚨 A SCAN THAT READS PROSE TESTS THE DOCUMENTATION. The check below forbids
+// A SCAN THAT READS PROSE TESTS THE DOCUMENTATION. The check below forbids
 // reading target.DLSpeed/ULSpeed — and the comment explaining WHY names them
 // twice, so an un-stripped scan goes red on a correct tree. (Naive: it also cuts
 // inside a string literal containing "//". No scan here depends on one.)
@@ -829,7 +829,7 @@ func codeWithoutComments(t *testing.T, path string) string {
 	return b.String()
 }
 
-// 🚨 THE ENGINE'S OWN RATE AND THE CONNECTION COUNTS MUST COME FROM THE WINDOW'S
+// THE ENGINE'S OWN RATE AND THE CONNECTION COUNTS MUST COME FROM THE WINDOW'S
 // EDGE. The close guard makes the engine push for a moment AFTER the window has
 // closed: its estimator is weighted to its last seconds, so read at the end it
 // partly describes the guard, and a connection first used in the guard — or
@@ -843,11 +843,11 @@ func TestTheEngineRateAndConnsComeFromTheWindowEdge(t *testing.T) {
 	// And the sample closure must actually collect them, or the fields above are
 	// zero and the fallback silently wins.
 	if !strings.Contains(body, "connsUsed: used, dials: dials") {
-		t.Error("🚨 the boundary sample does not collect the connection counters — taking them " +
+		t.Error("the boundary sample does not collect the connection counters — taking them " +
 			"from cs then yields zeros, and the code falls back to the end-of-phase values")
 	}
 
-	// 🚨 THIS ASSERTS THE CONTRACT, NOT THE SPELLING — twice now the previous
+	// THIS ASSERTS THE CONTRACT, NOT THE SPELLING — twice now the previous
 	// version pinned whichever accessor the fix of the day happened to use, and
 	// both times that accessor was wrong: first the post-phase field (stale by a
 	// whole direction), then the live getter (an unsynchronised read of the
@@ -856,22 +856,22 @@ func TestTheEngineRateAndConnsComeFromTheWindowEdge(t *testing.T) {
 	// The contract is: the rate is DELIVERED by the engine's own goroutine and
 	// never read out of its state.
 	if strings.Contains(body, "target.DLSpeed") || strings.Contains(body, "target.ULSpeed") {
-		t.Error("🚨 a post-phase speed field is read — inside a phase it is stale by a whole " +
+		t.Error("a post-phase speed field is read — inside a phase it is stale by a whole " +
 			"direction")
 	}
 	if strings.Contains(body, "GetEWMADownloadRate()") || strings.Contains(body, "GetEWMAUploadRate()") {
-		t.Error("🚨 the engine's Welford is read directly — it has no synchronisation at all " +
+		t.Error("the engine's Welford is read directly — it has no synchronisation at all " +
 			"and its capture goroutine writes it every 50ms, so this is a data race")
 	}
 	if !strings.Contains(body, "SetCallbackDownload(") || !strings.Contains(body, "SetCallbackUpload(") {
-		t.Error("🚨 the rate is not delivered through the engine's own callback, which is the " +
+		t.Error("the rate is not delivered through the engine's own callback, which is the " +
 			"only place the value is produced on the goroutine that owns it")
 	}
 	if !strings.Contains(body, "libBps:    dlRate.get()") || !strings.Contains(body, "libBps:    ulRate.get()") {
 		t.Error("the boundary sample does not read the callback-fed holder")
 	}
 	if !strings.Contains(body, "spec.rate.reset()") {
-		t.Error("🚨 the holder is not reset per phase — the upload phase would open holding the " +
+		t.Error("the holder is not reset per phase — the upload phase would open holding the " +
 			"DOWNLOAD's rate, which is the staleness this whole repair is about")
 	}
 	// The guard exists to win a race, not to be generous: every millisecond of
@@ -882,7 +882,7 @@ func TestTheEngineRateAndConnsComeFromTheWindowEdge(t *testing.T) {
 	}
 }
 
-// 🚨 A MISSING RATE IS NOT AN INCONSISTENT ONE. With no engine figure, `implied`
+// A MISSING RATE IS NOT AN INCONSISTENT ONE. With no engine figure, `implied`
 // is 0 and the consistency sentence would read "implies 0.0s of data but the
 // window was 30.0s" — an accusation about the measurement assembled out of an
 // absence. It is reachable: the estimator is only live while a phase runs.
@@ -912,7 +912,7 @@ func TestNoEngineRateIsSaidPlainlyNotAsInconsistency(t *testing.T) {
 	}
 }
 
-// 🚨 THE HOLDER IS READ AND WRITTEN FROM DIFFERENT GOROUTINES BY DESIGN — the
+// THE HOLDER IS READ AND WRITTEN FROM DIFFERENT GOROUTINES BY DESIGN — the
 // engine's capture loop stores, the boundary sampler loads. That is the whole
 // reason it exists, so it has to be race-free itself; run under -race this fails
 // if the atomic is ever replaced with a plain field.

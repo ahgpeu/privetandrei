@@ -290,7 +290,7 @@ func (s *fakeServer) repair(via int, seq uint64, ids ...int) {
 
 // dialer hands every worker a loopback socket to the fake server and counts.
 type dialer struct {
-	refuse map[int]int // worker → how many of its next dials fail by themselves
+	refuse map[int]int // worker -> how many of its next dials fail by themselves
 	server net.Addr
 	mu     sync.Mutex
 	dials  map[int]int

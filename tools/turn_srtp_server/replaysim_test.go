@@ -46,11 +46,11 @@ func TestReplaySimWithinWindowSurvives(t *testing.T) {
 func TestReplaySimBoundaryIsExclusive(t *testing.T) {
 	s := newSim(8128)
 	s.observe(100000, "t")
-	s.observe(100000 - 8128, "t") // displacement == window → accepted
+	s.observe(100000 - 8128, "t") // displacement == window -> accepted
 	if s.rejected != 0 {
 		t.Fatalf("displacement == window was rejected; boundary is off by one")
 	}
-	s.observe(100000 - 8129, "t") // displacement == window+1 → rejected
+	s.observe(100000 - 8129, "t") // displacement == window+1 -> rejected
 	if s.rejected != 1 {
 		t.Fatalf("rejected=%d, want 1 for displacement window+1", s.rejected)
 	}
@@ -91,7 +91,7 @@ func TestReplaySimAttribution(t *testing.T) {
 		many.observe(i, "pathA")
 	}
 	for i, src := range []string{"pathA", "pathB", "pathC"} {
-		many.observe(uint64(i+1), src) // scattered → looks like OUR stall
+		many.observe(uint64(i+1), src) // scattered -> looks like OUR stall
 	}
 	if len(many.perSrc) != 3 {
 		t.Fatalf("scattered rejections not attributed to 3 sources: %v", many.perSrc)

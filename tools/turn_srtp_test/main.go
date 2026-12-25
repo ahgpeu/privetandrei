@@ -178,7 +178,7 @@ func main() {
 	startBarrier := make(chan struct{})
 	readyCh := make(chan int, totalWorkers)
 
-	log.Printf("config: parallel=%d, allocs-per-cred=%d → %d total workers, transport=%s",
+	log.Printf("config: parallel=%d, allocs-per-cred=%d -> %d total workers, transport=%s",
 		len(picked), *allocsPerCred, totalWorkers, *transport)
 
 	for credIdx, c := range picked {
@@ -205,7 +205,7 @@ func main() {
 	// load began with allocations still coming up and handshakes still running,
 	// and the "N loaded allocations" the measurement is about did not exist at
 	// the start of it. That is not a weaker arm, it is a DIFFERENT one, and it
-	// still produces a number. Now: allocation → permission → handshake → READY,
+	// still produces a number. Now: allocation -> permission -> handshake -> READY,
 	// main waits for ALL of them, and only then releases.
 	log.Printf("barrier: waiting for %d/%d workers to reach READY (allocate + permission + handshake), timeout %s…",
 		totalWorkers, totalWorkers, *readyTimeout)
@@ -226,9 +226,9 @@ BARRIER:
 		}
 	}
 	if ready < totalWorkers {
-		log.Printf("🚨 REFUSING TO START: only %d of %d workers reached READY within %s.",
+		log.Printf("REFUSING TO START: only %d of %d workers reached READY within %s.",
 			ready, totalWorkers, *readyTimeout)
-		log.Printf("🚨 A run on a short pool is a DIFFERENT ARM at an intensity nobody asked for — and it would still print a plausible number.")
+		log.Printf("A run on a short pool is a DIFFERENT ARM at an intensity nobody asked for — and it would still print a plausible number.")
 		cancel()
 		wg.Wait()
 		os.Exit(1)
@@ -237,7 +237,7 @@ BARRIER:
 	close(startBarrier)
 	testStart := time.Now()
 
-	// 🚨 The teardown deadline must be measured from HERE, not from process
+	// The teardown deadline must be measured from HERE, not from process
 	// start. The up-front ctx has to be generous enough for a slow barrier
 	// (readyTimeout + duration + slack), and the barrier is usually FAST — so on
 	// a blackhole, where every worker is parked in Write and only ctx
@@ -311,14 +311,14 @@ func checkArm(stats []*workerStats, arm string) {
 	switch arm {
 	case "uplink":
 		if ratio > 0.1 {
-			fmt.Printf("🚨 ARM MISMATCH: declared uplink (server -echo=0) but %.2f× came back — the server is echoing. This run is NOT an uplink arm.\n", ratio)
+			fmt.Printf("ARM MISMATCH: declared uplink (server -echo=0) but %.2f× came back — the server is echoing. This run is NOT an uplink arm.\n", ratio)
 		}
 	case "downlink":
 		if ratio < 2.0 {
-			fmt.Printf("🚨 ARM MISMATCH: declared downlink (server -echo=4) but only %.2f× came back. Either the server is not at -echo=4, or the return leg was lost — do NOT score this as a downlink arm without deciding which.\n", ratio)
+			fmt.Printf("ARM MISMATCH: declared downlink (server -echo=4) but only %.2f× came back. Either the server is not at -echo=4, or the return leg was lost — do NOT score this as a downlink arm without deciding which.\n", ratio)
 		}
 	default:
-		fmt.Printf("🚨 unknown -arm=%q (want uplink or downlink) — no check performed\n", arm)
+		fmt.Printf("unknown -arm=%q (want uplink or downlink) — no check performed\n", arm)
 	}
 }
 
@@ -342,10 +342,10 @@ func runWorker(ctx context.Context, cred backupCred, relayAddr string, dst *net.
 
 	// Set up the underlying conn that pion/turn uses to talk to the
 	// relay (control plane). Two modes:
-	//   - "udp": local UDP socket. Control + relay→peer both UDP.
+	//   - "udp": local UDP socket. Control + relay->peer both UDP.
 	//   - "tcp": TCP dial to relay, wrapped in turn.NewSTUNConn so it
 	//     looks like a PacketConn. Control TCP (bypasses VK's per-cred
-	//     UDP allocate-rate quota), relay→peer still UDP via Allocate().
+	//     UDP allocate-rate quota), relay->peer still UDP via Allocate().
 	//     Matches what the iOS app uses since build 109.
 	var (
 		ctlConn   net.PacketConn
@@ -372,7 +372,7 @@ func runWorker(ctx context.Context, cred backupCred, relayAddr string, dst *net.
 	}
 	defer ctlCloser()
 
-	// 🚨 The watcher that makes a REPRODUCED defect reportable.
+	// The watcher that makes a REPRODUCED defect reportable.
 	//
 	// srtpwrap's SetWriteDeadline is a silent no-op (srtp.go: `return nil`), so
 	// nothing in the write path can time out. Under the very blackhole this tool

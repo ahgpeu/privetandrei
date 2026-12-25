@@ -8,7 +8,7 @@ import Foundation
 // is: "connection" adds a server, "calls" replaces the GLOBAL call list and
 // touches no server. One such link serves a whole group: it holds no key.
 //
-// 🚫 The kind is decided by `type` and by nothing else. A connection payload
+// The kind is decided by `type` and by nothing else. A connection payload
 // that lacks its server is an ERROR, never a call-list update: if the absence
 // of a field chose the action, a truncated server link would replace the calls
 // in silence.

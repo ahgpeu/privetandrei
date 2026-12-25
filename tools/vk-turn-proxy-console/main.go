@@ -71,7 +71,7 @@ type options struct {
 func parseFlags(args []string) (*options, error) {
 	o := &options{set: map[string]bool{}}
 	fs := flag.NewFlagSet("vk-turn-proxy-console", flag.ContinueOnError)
-	fs.StringVar(&o.configPath, "config", "vk-turn-proxy-console.json", "the app's full backup (Backup & Restore → Export Full Backup…)")
+	fs.StringVar(&o.configPath, "config", "vk-turn-proxy-console.json", "the app's full backup (Backup & Restore -> Export Full Backup…)")
 	fs.StringVar(&o.serverName, "server", "", "the server's NAME in the backup (default: the first server of the native SRTP mode)")
 	fs.BoolVar(&o.list, "list", false, "list the backup's servers and exit")
 	fs.StringVar(&o.peer, "peer", "", "override the server's address (host:port of its SRTP listener)")
@@ -728,7 +728,7 @@ func (c *console) activate(cmds netCmds, run func([]string) (string, error), act
 			dnsNote = "DNS " + list
 		}
 	}
-	log.Printf("DEFAULT ROUTE → the tunnel (%d/%d connections up); %s; %d pin(s) via the physical gateway", active(), c.st.NumConns, dnsNote, c.pin.count())
+	log.Printf("DEFAULT ROUTE -> the tunnel (%d/%d connections up); %s; %d pin(s) via the physical gateway", active(), c.st.NumConns, dnsNote, c.pin.count())
 	return nil
 }
 

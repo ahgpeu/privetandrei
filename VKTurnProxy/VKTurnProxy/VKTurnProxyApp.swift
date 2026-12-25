@@ -13,7 +13,7 @@ struct VKTurnProxyApp: App {
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
         SharedLogger.shared.log("[App] VKTurnProxy launched (build \(build))")
 
-        // 🚨 RETIRE THE STATE THAT REMOVED UIs LEFT BEHIND, BEFORE ANYTHING READS
+        // RETIRE THE STATE THAT REMOVED UIs LEFT BEHIND, BEFORE ANYTHING READS
         // IT. Both of these ran on this device with no screen showing them:
         //
         //   - the pacer: builds 296-298 wrote the Bool `uplinkPaceOn` and 299-302
@@ -69,13 +69,13 @@ struct VKTurnProxyApp: App {
                 // attached once here for every screen instead.
                 .background(KeyboardDismisser())
                 // The consumer of the links parked above, with its two alerts.
-                // 🚨 HERE, AT THE WINDOW, AND NOT ON A PAGE OF THE NAVIGATION:
+                // HERE, AT THE WINDOW, AND NOT ON A PAGE OF THE NAVIGATION:
                 // SwiftUI presents no alert from a view that is off screen, and
                 // the navigation's root page is off screen whenever a screen is
                 // pushed over it — the prompt of a link tapped with Settings
                 // open waited for the user to leave Settings. Outside
                 // `ContentView` it is also out of reach of that view's
-                // re-renders. → ConnectionLinkImport.swift.
+                // re-renders. -> ConnectionLinkImport.swift.
                 .background(ConnectionLinkImporter())
         }
     }

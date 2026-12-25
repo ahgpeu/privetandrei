@@ -8,7 +8,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     /// variant B): every per-handle bridge call goes through TunnelBackend, so
     /// a csqtt handle can never be handed to a wg* export or the reverse.
     ///
-    /// 🚨 Read and written from several queues — the start work on the
+    /// Read and written from several queues — the start work on the
     /// userInitiated queue, stopTunnel, wake, the path-monitor queue, the
     /// app-message handler — so the storage sits behind a lock and every
     /// access goes through this property (the same data-race class one layer
@@ -47,13 +47,13 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     private var lastSettingsDNS = ""
     private var lastSettingsMTU = ""
     private var lastSettingsRemote = "10.0.0.1"
-    /// The TUN fd handed to Go at attach. 🚨 KEEP LOGGING IT ACROSS EVERY
+    /// The TUN fd handed to Go at attach. KEEP LOGGING IT ACROSS EVERY
     /// re-apply: the whole feature rests on iOS keeping the same descriptor, so
     /// if it ever moves, wireguard-go is holding a dead one and the tunnel is
     /// finished in silence. Measured stable across seven applies on 2026-08-17.
     private var attachedTunFd: Int32 = -1
     /// The utun INTERFACE the attached descriptor named at attach (`utunN`).
-    /// 🚨 This, not the descriptor NUMBER, is what a re-apply must be checked
+    /// This, not the descriptor NUMBER, is what a re-apply must be checked
     /// against: the bridge dup(2)s the descriptor it is given, and a dup is
     /// the same utun under another number — on 2026-09-06 the csqtt attach
     /// dup'd fd 6 to fd 5, the lowest-fd scan then answered 5, and a healthy
@@ -69,7 +69,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     // handoff, cellular handover, interface flap, etc.). Without this, the
     // Go log only shows the consequence ("socket dead") but not the cause
     // ("interface bounced").
-    // 🚨 The monitor's slot sits behind backendLock like the watchdog slots:
+    // The monitor's slot sits behind backendLock like the watchdog slots:
     // stopTunnel (the provider's thread) and failStart (the failing start's
     // thread) may both stop it, and a plain stored reference written from two
     // threads is an ARC race — ThreadSanitizer flagged it and the user's stand
@@ -91,7 +91,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         displaced?.cancel()
         if stopped { monitor?.cancel() }
     }
-    // 🚨 The three path-state fields below (lastPathDescription,
+    // The three path-state fields below (lastPathDescription,
     // lastPathEssentialIdentity, currentWiFiSSID) are read and written on
     // pathMonitorQueue ONLY: the monitor delivers there, the SSID-fetch
     // callback hops back there before it stores, and stopPathMonitoring
@@ -107,9 +107,9 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     // real path change happened.
     //
     // Empirical motivation — vpn.wifi-lte-wifi.2.log 2026-05-15 16:36:
-    //   16:36:22.811  satisfied iface=wifi [v4,ssid="..."]      ← no DNS yet
-    //   16:36:26.057  satisfied iface=wifi [v4,dns,ssid="..."]  ← DNS came up
-    // Without this guard, the second event triggered MarkInUseSlots → 5 slots
+    //   16:36:22.811  satisfied iface=wifi [v4,ssid="..."]      <- no DNS yet
+    //   16:36:26.057  satisfied iface=wifi [v4,dns,ssid="..."]  <- DNS came up
+    // Without this guard, the second event triggered MarkInUseSlots -> 5 slots
     // saturated for 10m30s + cascade detection extending pause to 30s. No
     // conn died and no pool acquire was blocked (conns were happy), but pool
     // capacity was wasted for a phantom event.
@@ -117,12 +117,12 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     // Cached SSID of the current WiFi network. Refreshed asynchronously
     // on every wifi-iface path event via NEHotspotNetwork.fetchCurrent
     // (see startPathMonitoring). Cleared when iface switches off wifi.
-    // Non-nil → describePath includes ssid="..." in the [PathMonitor]
-    // log line. nil → either not on wifi, or fetchCurrent returned nil
+    // Non-nil -> describePath includes ssid="..." in the [PathMonitor]
+    // log line. nil -> either not on wifi, or fetchCurrent returned nil
     // (which can happen if iOS denies the API for our context — e.g.
     // missing entitlement, or extension lifecycle quirks).
     //
-    // 🚨 A NIL FROM fetchCurrent ON A WIFI PATH IS UNKNOWN, NOT ANOTHER
+    // A NIL FROM fetchCurrent ON A WIFI PATH IS UNKNOWN, NOT ANOTHER
     // NETWORK (2026-11-03, a 25-minute sleep on one Wi-Fi: the wake's path
     // event came without an SSID, the next one three minutes later with it
     // again — the essential identity changed twice and every healthy session
@@ -131,14 +131,14 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     // and a nil that stands on a SATISFIED wifi path keeps the last known
     // SSID — carriedWiFiSSID says so, describePath marks it "(carried)", the
     // identity keeps the SSID itself: the same network until the interface
-    // leaves wifi or the status falls. A direct Wi-Fi → Wi-Fi roam whose
+    // leaves wifi or the status falls. A direct Wi-Fi -> Wi-Fi roam whose
     // first event has no SSID is then caught when the SSID arrives, or by the
     // sessions' own detectors; such a roam goes through an unsatisfied or
     // iface=other event almost always, which the status component catches.
     private var currentWiFiSSID: String?
     private var carriedWiFiSSID = false
     private let wifiSSIDRetryDelay: TimeInterval = 1.5
-    // 🚨 EVERY PATH EVENT HAS A GENERATION, AND A LATE ANSWER FOR A SUPERSEDED
+    // EVERY PATH EVENT HAS A GENERATION, AND A LATE ANSWER FOR A SUPERSEDED
     // EVENT IS DROPPED (the review of 603721b, 2026-11-03). The SSID fetch and
     // its retry complete LATER than the event they belong to, with that
     // event's path captured: a wifi event whose nil was deferred 1.5 s, a
@@ -177,7 +177,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     }
 
     // The two watchdog timers — VKAuth's cookie-rejection poll and csqtt's
-    // terminal-error poll. 🚨 EACH SLOT IS TOUCHED FROM THREE CONTEXTS: installed
+    // terminal-error poll. EACH SLOT IS TOUCHED FROM THREE CONTEXTS: installed
     // by the start (the bootstrap wait's userInitiated queue for VKAuth, the
     // setTunnelNetworkSettings completion — NE's own queue, not main — for
     // csqtt), cleared by the timer's own handler on the utility queue, and
@@ -332,7 +332,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     /// either way, every step idempotent and shared with stopTunnel's (the
     /// watchdog and the monitor swap under the lock, turnOff is a no-op on a
     /// handle the other side already took, clearBackend a check-and-set).
-    /// 🚨 The flag means the stop has BEGUN, not that its teardown ran: the
+    /// The flag means the stop has BEGUN, not that its teardown ran: the
     /// first cut of build 384 skipped turnOff here on the flag, stopTunnel
     /// then read a backend this clear had already emptied, and NOBODY turned
     /// the Go tunnel off (the user's review, 2026-09-14). Hence turnOff BEFORE
@@ -424,14 +424,14 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         // \" of a password with a quote in it and logged the rest.
         logMsg("proxyConfig=\(ProxyConfigRedaction.redacted(proxyConfigJSON))")
 
-        // 🚧 DIAGNOSTIC (issue #72). Watch the PROFILE, not just our own
+        // DIAGNOSTIC (issue #72). Watch the PROFILE, not just our own
         // messages: Apple's DTS answer on changing NEVPNProtocol properties
         // mid-session (forums/thread/749321) is "save them and observe
         // protocolConfiguration with KVO; they should come into effect
         // promptly". Whether the extension is actually told is one of the
         // things this experiment exists to find out — so the observation logs
         // and does nothing else.
-        // 🎯 THE PROFILE IS THE SOURCE OF TRUTH FOR DIRECT MODE, and this is how
+        // THE PROFILE IS THE SOURCE OF TRUTH FOR DIRECT MODE, and this is how
         // the extension learns it changed — the mechanism Apple's DTS answer
         // points at (forums/thread/749321), MEASURED firing on device on
         // 2026-08-17 with the right values. Deriving the routes from what we
@@ -444,7 +444,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
             if #available(iOS 14.2, *) { enforce = p.enforceRoutes }
             let direct = !p.includeAllNetworks && enforce
             self.logMsg("KVO protocolConfiguration: includeAllNetworks=\(p.includeAllNetworks) "
-                + "enforceRoutes=\(enforce) ⇒ \(direct ? "DIRECT" : "tunnelled")")
+                + "enforceRoutes=\(enforce) => \(direct ? "DIRECT" : "tunnelled")")
             // Record the intent only. Whether an apply starts, waits behind one
             // already running, or is unnecessary is the machine's decision — a
             // source that could start an apply itself could start a second.
@@ -636,7 +636,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
             // captive networks, traffic to serverAddress, and — on
             // iOS 16.4+ with our flags — APNs/CellularServices as
             // configured on the main-app side).
-            // 🚨 COME UP IN THE MODE THE PROFILE ALREADY ASKS FOR — decided
+            // COME UP IN THE MODE THE PROFILE ALREADY ASKS FOR — decided
             // HERE, before the settings are built, not by a second apply after
             // the tunnel is live. iOS can restart this extension on its own
             // (jetsam, which this project has a history of) and then startTunnel
@@ -789,19 +789,19 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
             wgSetInnerTrafficLog(on ? 1 : 0)
             completionHandler?("ok".data(using: .utf8))
         } else if msg.hasPrefix("set_direct:") {
-            // 🚧 DIAGNOSTIC, issue #72 — NOT a feature yet. Re-applies the
+            // DIAGNOSTIC, issue #72 — NOT a feature yet. Re-applies the
             // tunnel's ROUTES on a live session: DIRECT drops the default
             // route and the tunnel's DNS, so traffic should fall back to the
             // primary interface while the TURN pool and WireGuard stay up.
             //
-            // 🚨 THE ROUTES ARE HALF THE ANSWER AND THE DOCUMENTED HALF SAYS
+            // THE ROUTES ARE HALF THE ANSWER AND THE DOCUMENTED HALF SAYS
             // THEY ARE NOT ENOUGH: `enforceRoutes` is what makes iOS honour
             // includes/excludes, and it is IGNORED while `includeAllNetworks`
             // is true (Apple: "routing-your-vpn-network-traffic"). The app
             // flips both profile properties before sending this; what this
             // handler measures is whether the SESSION survives the pair —
             // the TUN fd above all, because Go is holding it.
-            // 🚨 THE REPLY CARRIES WHAT THE ROUTES ARE, NOT WHETHER WE TRIED.
+            // THE REPLY CARRIES WHAT THE ROUTES ARE, NOT WHETHER WE TRIED.
             // The app used to treat the profile it had just saved as the applied
             // state and cleared its "busy" flag the moment the message was
             // queued, so a lost or failed apply left the switch showing a mode
@@ -829,7 +829,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
             // charge ~107 s of thirty-connection ramp for flipping a switch.
             // The same pair rides proxyConfig for the next start.
             //
-            // 🚨 PARSE STRICTLY AND FAIL CLOSED. A malformed message must leave
+            // PARSE STRICTLY AND FAIL CLOSED. A malformed message must leave
             // the tunnel as it is rather than pace it at some fraction of the
             // intended rate: a bucket at 1 KiB/s looks like a setting the user
             // chose and throttles the uplink to nothing.
@@ -837,7 +837,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
             guard parts.count == 2,
                   let kib = Int(parts[0]), let burst = Int(parts[1]),
                   kib >= 0, burst >= 0 else {
-                logMsg("handleAppMessage: 🚨 malformed set_uplink_pace \(msg) — ignored")
+                logMsg("handleAppMessage: malformed set_uplink_pace \(msg) — ignored")
                 completionHandler?("bad".data(using: .utf8))
                 return
             }
@@ -1008,9 +1008,9 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
                         // InterfaceType.other (forum thread 706963).
                         // Observed pattern (vpn.over24h.log 2026-05-13
                         // 15:26 outage):
-                        //   T+0      unsatisfied <real-iface>     ← wgPathChanged (mark in-use)
-                        //   T+162ms  satisfied iface=other        ← MUST extend pause, NOT re-mark
-                        //   T+3.3s   satisfied <new-real-iface>   ← wgPathChanged (mark + extend)
+                        //   T+0      unsatisfied <real-iface>     <- wgPathChanged (mark in-use)
+                        //   T+162ms  satisfied iface=other        <- MUST extend pause, NOT re-mark
+                        //   T+3.3s   satisfied <new-real-iface>   <- wgPathChanged (mark + extend)
                         //
                         // Without the wgPathInTransition path, the
                         // 500ms pause from the unsatisfied event expires
@@ -1051,10 +1051,10 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
             // missing entitlement) — we still proceed in either case so
             // path event logging never blocks on the SSID lookup.
             //
-            // 🚨 THE LOSS OF THE NETWORK IS JUDGED AT ONCE, NEVER DEFERRED FOR
+            // THE LOSS OF THE NETWORK IS JUDGED AT ONCE, NEVER DEFERRED FOR
             // AN SSID (the review of 1bd32b0, 2026-11-03): an unsatisfied wifi
             // event deferred for the retry and then superseded by the restore
-            // on the same SSID — satisfied(X) → unsatisfied → satisfied(X)
+            // on the same SSID — satisfied(X) -> unsatisfied -> satisfied(X)
             // inside 1.5 s — left the restore equal to the state before the
             // loss: a flag-only flip, no pathChanged, no pathUp, the bridge
             // never told of a loss that may have taken the sockets or the
@@ -1077,7 +1077,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
                     asks += 1
                     NEHotspotNetwork.fetchCurrent { [weak self] network in
                         guard let self = self else { return }
-                        // 🚨 BACK ONTO THE PATH QUEUE FIRST. fetchCurrent answers on
+                        // BACK ONTO THE PATH QUEUE FIRST. fetchCurrent answers on
                         // a queue of its own, so without this hop the SSID, the
                         // dedup key and the identity gate were written from that
                         // queue on wifi and from pathMonitorQueue on everything
@@ -1085,7 +1085,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
                         // read in describePath / pathEssentialIdentity, is on
                         // pathMonitorQueue now; stopPathMonitoring clears there too.
                         self.pathMonitorQueue.async {
-                            // 🚨 A LATE ANSWER FOR A SUPERSEDED EVENT IS DROPPED
+                            // A LATE ANSWER FOR A SUPERSEDED EVENT IS DROPPED
                             // before any store: a newer event, or the stop, has
                             // judged the path since, and this answer belongs to
                             // a path the phone may have left (see
@@ -1095,8 +1095,8 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
                                 return
                             }
                             // Sanitize the network-controlled SSID before it
-                            // reaches any log sink (describePath → vpn.log, and
-                            // describePath → wgLogPathSnapshot → Go pathstats): an
+                            // reaches any log sink (describePath -> vpn.log, and
+                            // describePath -> wgLogPathSnapshot -> Go pathstats): an
                             // AP named with embedded CR/LF could otherwise forge
                             // log lines.
                             if let rawSSID = network?.ssid {
@@ -1294,7 +1294,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         // capture system traffic into the tunnel before TUN is actually
         // attached.
         //
-        // 🚨 THIS COMMENT USED TO CLAIM MORE THAN WE KNOW, AND IT MISLED A
+        // THIS COMMENT USED TO CLAIM MORE THAN WE KNOW, AND IT MISLED A
         // DESIGN (2026-08-17). It said an empty `includedRoutes` "keeps the
         // tunnel routing-inert" under `includeAllNetworks=true`. **That was
         // never measured.** What Phase 1 shows is that OUR OWN bootstrap dial
@@ -1305,7 +1305,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         // tunnel, `excludedRoutes` have no effect, and `enforceRoutes` — the
         // property that makes includes/excludes binding — is ignored
         // ("routing-your-vpn-network-traffic").
-        // ⇒ Treat this parameter as "do not ASK for the default route yet",
+        // => Treat this parameter as "do not ASK for the default route yet",
         // never as "traffic will stay outside". A DIRECT mode cannot be built
         // on it while IAN is true. *(User-caught: I proposed exactly that.)*
         ipv4.includedRoutes = includeDefaultRoute ? [NEIPv4Route.default()] : []
@@ -1345,7 +1345,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     /// VK connections and the TUN descriptor are untouched, which is the whole
     /// point — a reconnect cannot give that.
     ///
-    /// 🚨 EVERY MUTATION BELOW HAPPENS ON THE MAIN QUEUE, and that is load
+    /// EVERY MUTATION BELOW HAPPENS ON THE MAIN QUEUE, and that is load
     /// bearing rather than tidy. DIRECT has TWO sources — KVO on
     /// `protocolConfiguration` and the `set_direct:` provider message — which
     /// normally carry the SAME desired state by two paths, and they arrive on
@@ -1387,7 +1387,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
             if let next = self.directSync.intend(direct) {
                 self.performDirectApply(next, reason: reason)
             } else if self.directSync.inFlight != nil {
-                // 🎯 NOT a dropped request: it is in `desired`, and the running
+                // NOT a dropped request: it is in `desired`, and the running
                 // apply's completion will pick it up. This is the case the old
                 // `routesAreDirect` flag got wrong by deciding it was a no-op.
                 self.logMsg("direct: an apply is already in flight — it will pick this up")
@@ -1400,7 +1400,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     /// Applies one state. Main queue only, and only ever called by the machine.
     private func performDirectApply(_ direct: Bool, reason: String) {
         guard !lastSettingsAddress.isEmpty else {
-            logMsg("direct: 🚨 no settings recorded — the tunnel never finished starting; intent dropped")
+            logMsg("direct: no settings recorded — the tunnel never finished starting; intent dropped")
             _ = directSync.finish(ok: false)
             settleDirect()
             return
@@ -1428,15 +1428,15 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
             DispatchQueue.main.async {
                 let ms = Int(Date().timeIntervalSince(t0) * 1000)
                 if let error = error {
-                    self.logMsg("direct: 🚨 setTunnelNetworkSettings FAILED after \(ms) ms: \(error)")
+                    self.logMsg("direct: setTunnelNetworkSettings FAILED after \(ms) ms: \(error)")
                     self.afterDirectApply(ok: false)
                     return
                 }
-                // 🚨 A MOVED DESCRIPTOR IS A FAILURE, NOT A FOOTNOTE. Go was
+                // A MOVED DESCRIPTOR IS A FAILURE, NOT A FOOTNOTE. Go was
                 // handed the fd once, at attach. If iOS built a new utun,
                 // wireguard-go is writing into a dead one and the datapath is
                 // gone while every status still reads healthy — so this must
-                // never be reported as a successful switch. Measured 5 → 5
+                // never be reported as a successful switch. Measured 5 -> 5
                 // across seven applies on device, so this is the branch that
                 // should never run; if it ever does, a reconnect is the only
                 // thing that can rebuild the descriptor.
@@ -1449,7 +1449,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
                 let attachedNow = names[self.attachedTunFd] ?? "<gone>"
                 let strangers = names.values.filter { $0 != self.attachedTunName }
                 if attachedNow != self.attachedTunName || !strangers.isEmpty {
-                    self.logMsg("direct: 🚨🚨 THE TUN MOVED (attached fd \(self.attachedTunFd) was "
+                    self.logMsg("direct: THE TUN MOVED (attached fd \(self.attachedTunFd) was "
                         + "\(self.attachedTunName), now \(attachedNow); utun fds \(names)) after \(ms) ms "
                         + "— Go holds a dead descriptor. Reporting failure and reconnecting rather "
                         + "than claiming success.")
@@ -1458,7 +1458,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
                     return
                 }
                 self.logMsg("direct: \(direct ? "ON" : "OFF") applied in \(ms) ms; "
-                    + "fd \(self.attachedTunFd) still \(self.attachedTunName) (utun fds \(names)) ✅ "
+                    + "fd \(self.attachedTunFd) still \(self.attachedTunName) (utun fds \(names)) "
                     + "Go's descriptor is still valid")
                 self.afterDirectApply(ok: true)
             }
@@ -1480,7 +1480,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     /// Answers every pending reply with the state the routes are ACTUALLY in.
     private func settleDirect() {
         if directSync.isStuck {
-            logMsg("direct: 🚨 GIVING UP after \(DirectRouteSync.maxAttempts) attempts — the profile "
+            logMsg("direct: GIVING UP after \(DirectRouteSync.maxAttempts) attempts — the profile "
                 + "says \(directSync.desired ? "DIRECT" : "tunnelled") but the routes are "
                 + "\(directSync.applied ? "DIRECT" : "tunnelled"). The app is told the ROUTES.")
         }
@@ -1549,7 +1549,7 @@ enum VPNError: Error, LocalizedError {
     case bootstrapTimeout
     /// A re-apply of the tunnel settings left a DIFFERENT utun behind, so the
     /// descriptor wireguard-go was handed at attach is dead. Not observed on
-    /// device (fd 5 → 5 across seven applies), and fatal if it ever is: the
+    /// device (fd 5 -> 5 across seven applies), and fatal if it ever is: the
     /// datapath is gone while every status still reads healthy.
     case tunDescriptorMoved
 

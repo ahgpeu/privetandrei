@@ -15,12 +15,12 @@ import (
 // silent jetsam and FALSIFIED the rtpCh-bloat hypothesis (rtpch-peak ≤53/4096,
 // recvch 0/256). The real signal was a GC death-spiral (~55 GC/s) driven by
 // per-packet allocation on the SRTP receive path: heap grew to ~310k live
-// objects / 33 MB under speedtest (~3× the WRAP path) → rss → 50 MB jetsam.
+// objects / 33 MB under speedtest (~3× the WRAP path) -> rss -> 50 MB jetsam.
 //
 // Those allocations are pure Go (pion/rtp, pion/srtp, our copies, and the proxy
 // recv goroutine's per-Read SetReadDeadline) and reproduce identically off
 // device — so we localize them here on the Mac with -benchmem + pprof instead
-// of the slow deploy→speedtest→sysdiagnose loop. The iOS 50 MB ceiling is
+// of the slow deploy->speedtest->sysdiagnose loop. The iOS 50 MB ceiling is
 // irrelevant: we measure the allocation RATE (allocs/op), which is what feeds
 // the spiral; the ceiling is just where the rate eventually kills us.
 //
@@ -32,12 +32,12 @@ import (
 //   go tool pprof -inuse_objects -top -nodecount=20 /tmp/srtp_mem.out  # what stays live (retention)
 //
 // What the deltas mean:
-//   - allocs/op on ClientReceive ≫ a few  → per-packet churn; at production
+//   - allocs/op on ClientReceive ≫ a few  -> per-packet churn; at production
 //     rates (allocs/op × pps × NumConns) this is the GC spiral.
 //   - allocs/op(ClientReceive) − allocs/op(ClientReceiveNoDeadline) = the cost
 //     of the recv goroutine's per-Read SetReadDeadline. setDl (srtp.go) does
 //     make(chan struct{}) + time.AfterFunc(30s) per call, and each AfterFunc
-//     timer stays pending in the runtime timer heap for the full 30s → a prime
+//     timer stays pending in the runtime timer heap for the full 30s -> a prime
 //     suspect for BOTH the churn and the 310k-object retention plateau.
 
 const benchPayloadLen = 1200 // representative WG record carried over the tunnel
@@ -113,8 +113,8 @@ func BenchmarkSRTPWrite(b *testing.B) {
 
 // BenchmarkSRTPClientReceive measures the full client receive path EXACTLY as
 // production drives it (proxy.go runSRTPSession recv goroutine): re-arm a 30s
-// read deadline before every Read, then Read (demux hand-off → DecryptRTP →
-// rtp.Header.Unmarshal → copy). Lock-step (one server Write per client Read) so
+// read deadline before every Read, then Read (demux hand-off -> DecryptRTP ->
+// rtp.Header.Unmarshal -> copy). Lock-step (one server Write per client Read) so
 // loopback UDP can't overflow/drop. The server.Write allocs land on the encode
 // call sites in pprof, distinct from the decode sites we care about.
 func BenchmarkSRTPClientReceive(b *testing.B) {
@@ -175,7 +175,7 @@ func TestWrappedConnReadDeadline(t *testing.T) {
 	defer cleanup()
 	buf := make([]byte, 2048)
 
-	// 1) Short deadline, no incoming data → timeout at ~60ms.
+	// 1) Short deadline, no incoming data -> timeout at ~60ms.
 	if err := client.SetReadDeadline(time.Now().Add(60 * time.Millisecond)); err != nil {
 		t.Fatalf("SetReadDeadline: %v", err)
 	}

@@ -227,7 +227,7 @@ func TestNoWordOfAClientThatIsGoneReachesTheNextOne(t *testing.T) {
 			joinLife(t, l) // whatever the word began has run
 			is := snap()
 			if gone && is != was {
-				t.Errorf("%s, said by %s, moved the next leg's life: %+v → %+v", c.name, who, was, is)
+				t.Errorf("%s, said by %s, moved the next leg's life: %+v -> %+v", c.name, who, was, is)
 			}
 			if !gone && is == was {
 				t.Errorf("fixture: %s, said by %s, moved nothing — the row cannot see a word that gets through", c.name, who)

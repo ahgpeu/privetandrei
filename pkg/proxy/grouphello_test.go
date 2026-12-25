@@ -34,7 +34,7 @@ func TestGroupHelloConstruction(t *testing.T) {
 		t.Fatal("two tunnels produced the same session id")
 	}
 
-	// 🚫 Third-party peers: amurcanov's server (WRAP-A) and samosvalishe's
+	// Third-party peers: amurcanov's server (WRAP-A) and samosvalishe's
 	// (WRAP-S) cannot act on grouping, and we have never read how they treat an
 	// unknown sentinel. Sending it there buys nothing and risks something.
 	for name, cfg := range map[string]Config{

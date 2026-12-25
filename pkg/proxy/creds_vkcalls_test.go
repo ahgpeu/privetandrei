@@ -298,7 +298,7 @@ func TestVKSideErrorsAreNotRetried(t *testing.T) {
 		t.Fatalf("VK's answer was requested %d times, want exactly 1 — a VK-side error must not be retried", got)
 	}
 	if f.dials.Load() != dials {
-		t.Fatalf("a VK-side error rotated the client (dials %d → %d)", dials, f.dials.Load())
+		t.Fatalf("a VK-side error rotated the client (dials %d -> %d)", dials, f.dials.Load())
 	}
 }
 
@@ -605,7 +605,7 @@ func TestRotationIsACompareAndSwap(t *testing.T) {
 	}
 	h2 := rotateVKSessionClient(h0, "test again")
 	if h2 != h1 {
-		t.Fatalf("a second rotation of the SAME old holder replaced the first rotation's client (%p → %p) — not a compare-and-swap", h1, h2)
+		t.Fatalf("a second rotation of the SAME old holder replaced the first rotation's client (%p -> %p) — not a compare-and-swap", h1, h2)
 	}
 	if cur := sessionClient.Load(); cur != h1 {
 		t.Fatalf("current holder %p, want the first rotation's %p", cur, h1)

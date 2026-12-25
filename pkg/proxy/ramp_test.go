@@ -7,12 +7,12 @@ import (
 	"time"
 )
 
-// 🚨 The synthetic uplink's timeout is derived from this, and the first version
+// The synthetic uplink's timeout is derived from this, and the first version
 // guessed 90 s against a ramp that took 106.8 — a device run wasted on a
 // number that was wrong by construction. Pin the arithmetic to the constant
 // that builds the start.
 //
-// Sabotage seen red: the bi-modal formula of d2a1a6a put back (n=30 → 1m46.8s).
+// Sabotage seen red: the bi-modal formula of d2a1a6a put back (n=30 -> 1m46.8s).
 func TestExpectedRampTimeMatchesTheStagger(t *testing.T) {
 	for _, c := range []struct {
 		n    int
@@ -36,7 +36,7 @@ func TestExpectedRampTimeMatchesTheStagger(t *testing.T) {
 
 // Every connection after the bootstrap launches within connStartStagger — no
 // burst tier, no 5 s tier: the ten-per-identity quota is the pool's business
-// (connIdx/10 → slot), nothing refills, and the grower mints regardless of
+// (connIdx/10 -> slot), nothing refills, and the grower mints regardless of
 // when the connections ask. The delays are random (thirty dials must not land
 // in one instant) but bounded.
 //

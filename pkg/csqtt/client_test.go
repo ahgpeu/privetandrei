@@ -3,8 +3,8 @@
 package csqtt
 
 // The worker's life against a fake csqtt server on UDP loopback — just
-// enough of WIRE-3 for the lifecycle (GETCONF → TUNCONF, READY → READY_OK,
-// DISCONNECT → OK:disconnected, data echoed back) with the relay replaced
+// enough of WIRE-3 for the lifecycle (GETCONF -> TUNCONF, READY -> READY_OK,
+// DISCONNECT -> OK:disconnected, data echoed back) with the relay replaced
 // by a plain socket. What these check is the client's contract with the
 // app: the credential lease, credentials outside the start gate, the
 // identity on a path change, probes on wake, a bounded stop, the stats.
@@ -45,8 +45,8 @@ type fakeServer struct {
 	getconf  []getconfSeen
 	readies  int
 	discons  int
-	withhold map[string]int    // worker id → GETCONFs still to leave unanswered
-	streams  map[string]string // the address a GETCONF came from → its worker id: what the server knows since it last started
+	withhold map[string]int    // worker id -> GETCONFs still to leave unanswered
+	streams  map[string]string // the address a GETCONF came from -> its worker id: what the server knows since it last started
 	strict   bool              // as the real server: silent to a stream it does not know (READY, data)
 	closed   chan struct{}
 }
@@ -1432,7 +1432,7 @@ func TestARoundsResendsIntoASilenceAreNotEvidenceAgainstAWorker(t *testing.T) {
 	heard := c.rxSeq.Load()
 	c.monitorStep(at(50)) // the round asked again: worker 1 answers — the round is answered
 	waitFor(t, "worker 1 hears again", func() bool { return c.rxSeq.Load() > heard })
-	for s := 55; s <= 65; s += 5 { // +55: worker 2 asked again, the first re-send made while the path works; +60: confirmed (1); +65: two → it goes
+	for s := 55; s <= 65; s += 5 { // +55: worker 2 asked again, the first re-send made while the path works; +60: confirmed (1); +65: two -> it goes
 		othersHear(c, at(s-2), 1)
 		tick(t, c, at(s))
 		if st := c.Stats(); s < 65 && st.LostWorkers != 0 {
@@ -1651,7 +1651,7 @@ func TestAfterADeadPathADeadWorkerGetsTwoLiveProbesBeforeItGoes(t *testing.T) {
 	heard := c.rxSeq.Load()
 	c.workers[0].probe(time.Now().UnixNano())
 	waitFor(t, "worker 1 hears again", func() bool { return c.rxSeq.Load() > heard })
-	for s := 60; s <= 70; s += 5 { // +60: the round's probe is 30 s old — asked again; +65: that re-send confirmed (1), asked again; +70: confirmed (2) → it goes
+	for s := 60; s <= 70; s += 5 { // +60: the round's probe is 30 s old — asked again; +65: that re-send confirmed (1), asked again; +70: confirmed (2) -> it goes
 		othersHear(c, at(s), 1)
 		tick(t, c, at(s))
 		if s < 70 {
@@ -1929,7 +1929,7 @@ func TestAfterAGeneralBlackoutADeadWorkerGoesOnConfirmedResendsOnly(t *testing.T
 	heard := c.rxSeq.Load()
 	c.workers[0].probe(time.Now().UnixNano())
 	waitFor(t, "worker 1 hears again", func() bool { return c.rxSeq.Load() > heard })
-	for s := 60; s <= 70; s += 5 { // +60: asked again, the first re-send made while the path works; +65: it is confirmed (1); +70: two → it goes
+	for s := 60; s <= 70; s += 5 { // +60: asked again, the first re-send made while the path works; +65: it is confirmed (1); +70: two -> it goes
 		othersHear(c, at(s-2), 1)
 		tick(t, c, at(s))
 		if st := c.Stats(); s < 70 && st.LostWorkers != 0 {
@@ -1950,7 +1950,7 @@ func TestAfterAGeneralBlackoutADeadWorkerGoesOnConfirmedResendsOnly(t *testing.T
 // again and never given up on, and with the other workers hearing the deafness
 // rule does not help either (the reviewer's stand, a real packet and a
 // controlled pause before the publication, 5 of 5; 180 s of model time: Probes
-// 1 → 1, Reprobes 0 → 0, LostWorkers 0 → 0, the old state still standing). An
+// 1 -> 1, Reprobes 0 -> 0, LostWorkers 0 -> 0, the old state still standing). An
 // answered state is TAKEN DOWN by the monitor, not just passed over.
 //
 // anInboundOutrunsTheProbesPublication arms that window for worker w: the first
@@ -2226,7 +2226,7 @@ func TestALateTickDoesNotUnanswerTheWakeRound(t *testing.T) {
 // needs a fresh ask. 412 kept the round through the late tick and measured its
 // wait in wall time, so: a probe, ninety frozen seconds, a late tick, the next
 // tick five seconds on — every worker restarted on the OLD deadline with
-// Probes 2 → 2, nobody having been asked again. Now the late tick drops the
+// Probes 2 -> 2, nobody having been asked again. Now the late tick drops the
 // round, the wait is LISTENING (awake time the monitor's on-time ticks add up),
 // and the restart comes only after a fresh round went unanswered. Sabotages
 // seen red: the late tick keeping the pre-freeze round; the monitor's ticks not
@@ -2660,7 +2660,7 @@ func TestAVerdictOnAReplacedRoundIsNotCarriedOut(t *testing.T) {
 	time.Sleep(3 * wakeDeafAfter)
 	st := c.Stats()
 	if g, _, _ := srv.counts(); st.DeafAll != 0 || st.Generation != gen || g != len(first) {
-		t.Fatalf("a verdict reached on a round that a wake had REPLACED — and whose replacement was answered — was carried out: restart-alls %d, generation %d → %d, %d new GETCONF(s)",
+		t.Fatalf("a verdict reached on a round that a wake had REPLACED — and whose replacement was answered — was carried out: restart-alls %d, generation %d -> %d, %d new GETCONF(s)",
 			st.DeafAll, gen, st.Generation, g-len(first))
 	}
 
@@ -2690,7 +2690,7 @@ func TestAVerdictOnAReplacedRoundIsNotCarriedOut(t *testing.T) {
 	}
 	waitFor(t, "the fresh round's OWN verdict: truly silent workers are still replaced", func() bool { return c2.Stats().DeafAll == 1 })
 	if st := c2.Stats(); st.Probes != probesBefore+2 {
-		t.Fatalf("probes %d → %d: the restart-all must rest on the fresh round's two probes", probesBefore, st.Probes)
+		t.Fatalf("probes %d -> %d: the restart-all must rest on the fresh round's two probes", probesBefore, st.Probes)
 	}
 }
 
@@ -2782,7 +2782,7 @@ func TestStatsCountAsLiveOnlyWorkersHeardFromLately(t *testing.T) {
 // LIVE is counted from REAL reception (the user's review of 411). The liveness
 // clocks restart on a wake and on a late tick without a single packet having
 // arrived; read from them, a clock reset alone made two fully deaf workers
-// "live" again — Live 0 → 2 with RxBytes unchanged — and the screen showed
+// "live" again — Live 0 -> 2 with RxBytes unchanged — and the screen showed
 // connections until the (never coming) answers. The stats have a stamp of their
 // own that only the read loop writes. Sabotages seen red: the wake hook
 // stamping it; the late tick's reset stamping it; Live read from the liveness
@@ -2811,7 +2811,7 @@ func TestNoClockResetMakesADeafWorkerLive(t *testing.T) {
 	c.monitorStep(time.Now()) // a late tick: clocks reset again
 	time.Sleep(50 * time.Millisecond)
 	if st := c.Stats(); st.Live != 0 || st.RxBytes != before.RxBytes || st.Descheduled != 1 {
-		t.Fatalf("after a wake and a late tick, with not a byte received (rx %d → %d): live %d, want 0 (descheduled %d)",
+		t.Fatalf("after a wake and a late tick, with not a byte received (rx %d -> %d): live %d, want 0 (descheduled %d)",
 			before.RxBytes, st.RxBytes, st.Live, st.Descheduled)
 	}
 	for _, ws := range c.Stats().Workers {

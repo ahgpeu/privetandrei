@@ -36,7 +36,7 @@ func TestStartsThreadCountComesFromTheConfig(t *testing.T) {
 		runtime.GOMAXPROCS(tc.before)
 		applyGOMAXPROCS(tc.cfg)
 		if got := runtime.GOMAXPROCS(0); got != tc.want {
-			t.Errorf("applyGOMAXPROCS(%d) from %d → %d threads, want %d", tc.cfg, tc.before, got, tc.want)
+			t.Errorf("applyGOMAXPROCS(%d) from %d -> %d threads, want %d", tc.cfg, tc.before, got, tc.want)
 		}
 	}
 }

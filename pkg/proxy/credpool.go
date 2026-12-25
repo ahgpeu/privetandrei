@@ -11,7 +11,7 @@ package proxy
 // fast-then-staggered fill, the on-disk cache, the pre-bootstrap seed in
 // slot 0, cookie auth and the TURN override — without that transport living
 // inside Proxy. Proxy keeps building its own pool exactly as before
-// (NewProxy → newCredPool with p.fetchFreshCreds), and this wrapper reuses
+// (NewProxy -> newCredPool with p.fetchFreshCreds), and this wrapper reuses
 // the same credPool type with an injected fetcher.
 //
 // What the wrapper's fetcher does NOT carry is the captcha: the WebView round
@@ -46,7 +46,7 @@ import (
 type CredPoolConfig struct {
 	VKLink      string        // VK call invite link or bare link id, as proxy.Config.VKLink
 	NumConns    int           // connections the pool must host; pool size = poolSizeForNumConns(NumConns)
-	Cooldown    time.Duration // post-failure skip-fetch window per slot; <=0 → the pool's default (2 min)
+	Cooldown    time.Duration // post-failure skip-fetch window per slot; <=0 -> the pool's default (2 min)
 	CachePath   string        // on-disk JSON cache (the app's creds-pool.json); empty disables persistence
 	TurnServer  string        // optional TURN host override (the older pair; TurnServers wins when set)
 	TurnPort    string        // optional TURN port override
@@ -114,7 +114,7 @@ func NewCredPool(ctx context.Context, cfg CredPoolConfig) *CredPool {
 	}
 	p.cp = newCredPool(ctx, size, cfg.Cooldown, cfg.CachePath, fetch, withControlTCP(cfg.ControlTCP))
 	p.cp.setColdStartTarget(cfg.NumConns)
-	p.cp.setOverride(turnOverride{servers: ResolveTURNServers(ctx, cfg.TurnServers, resolvedVKHostIPs), raw: cfg.TurnServers, host: cfg.TurnServer, port: cfg.TurnPort}) // names → IPs first (#105)
+	p.cp.setOverride(turnOverride{servers: ResolveTURNServers(ctx, cfg.TurnServers, resolvedVKHostIPs), raw: cfg.TurnServers, host: cfg.TurnServer, port: cfg.TurnPort}) // names -> IPs first (#105)
 	if cfg.SeededTURN != nil {
 		if _, _, err := net.SplitHostPort(cfg.SeededTURN.Address); err == nil {
 			p.cp.seedSlot(0, cfg.SeededTURN.Address, cfg.SeededTURN)
@@ -445,19 +445,19 @@ func (cp *credPool) growLoop(ctx context.Context, pace growPace, hold func() boo
 	// the connection count is known (setColdStartTarget); computed apart, the
 	// two disagreed on the cookie pool (see credPool.coldStartTarget).
 	//
-	//   NumConns 10  → 1 slot fast
-	//   NumConns 30  → 3 slots fast → 9 maintenance (for pool=12)
-	//   NumConns 50  → 5 slots fast → 15 maintenance (for pool=20)
+	//   NumConns 10  -> 1 slot fast
+	//   NumConns 30  -> 3 slots fast -> 9 maintenance (for pool=12)
+	//   NumConns 50  -> 5 slots fast -> 15 maintenance (for pool=20)
 	//
 	// The user needs JUST ENOUGH usable slots to host the configured conn
 	// count; every slot beyond that is reserve capacity — better to spread its
 	// fill so that 8 h later the expirations are spread too.
 	coldStartSlots := cp.coldStartTargetValue()
 	// Two-mode state machine:
-	//   coldStartMet=false  → fill fast, coldStartSlots passed as tryFill's
+	//   coldStartMet=false  -> fill fast, coldStartSlots passed as tryFill's
 	//                          abort guard so conn-driven fetches racing our
 	//                          mint don't over-shoot the target.
-	//   coldStartMet=true   → one fill per random stagger pause, no guard;
+	//   coldStartMet=true   -> one fill per random stagger pause, no guard;
 	//                          each adds one more slot toward a full pool.
 	// The transition is one-way: once the target is met we never return to
 	// fast fill, even if the pool later drops below it (only a cred expiry
@@ -527,7 +527,7 @@ func (cp *credPool) growLoop(ctx context.Context, pace growPace, hold func() boo
 				log.Printf("credpool-grow: maintenance fill skipped/failed, next attempt in %v", interval.Round(time.Second))
 			}
 		} else {
-			// Below the target → keep filling fast; tryFill's per-slot cooldown
+			// Below the target -> keep filling fast; tryFill's per-slot cooldown
 			// prevents hammering a dead slot.
 			interval = pace.fast
 		}

@@ -4,8 +4,8 @@ package proxy
 // toward the relay sits in CreatePermission's transaction — pion asks for
 // the permission on the first packet to the peer and waits for the answer —
 // and until build 394 a cancel freed it only when pion's next retransmit
-// WRITE failed the deadline the cancel had set: the rtx ladder 200 → 400 →
-// 800 → 1600 ms, 1.1–2.1 s after the cancel (Sep 6 §63's "narrower window").
+// WRITE failed the deadline the cancel had set: the rtx ladder 200 -> 400 ->
+// 800 -> 1600 ms, 1.1–2.1 s after the cancel (Sep 6 §63's "narrower window").
 // The SRTP path had it wider: setupSRTPSession's explicit CreatePermission
 // had no cancel wiring at all, so a cancel there waited out pion's whole
 // ladder, 7.8 s. pion's Client.Close closes the transaction map and nothing
@@ -42,7 +42,7 @@ import (
 
 // permissionMutingTap forwards a TCP connection to the TURN server both ways
 // until it sees a CreatePermission request go out (STUN type 0x0008 at the
-// head of a client → server chunk); from then on everything the server
+// head of a client -> server chunk); from then on everything the server
 // answers is dropped — a relay that stays silent from the permission on.
 type permissionMutingTap struct {
 	ln        net.Listener
@@ -51,7 +51,7 @@ type permissionMutingTap struct {
 	muted     atomic.Bool
 	requests  atomic.Int32  // CreatePermission requests seen
 	refreshes atomic.Int32  // Refresh requests seen — in these short runs only the deallocate (lifetime 0)
-	requested chan struct{} // closed on the first client → server bytes (the Allocate request)
+	requested chan struct{} // closed on the first client -> server bytes (the Allocate request)
 	gate      chan struct{} // with hold: the server's answers are forwarded only once it is closed
 	reqOnce   sync.Once
 	gateOnce  sync.Once
@@ -96,7 +96,7 @@ func (tap *permissionMutingTap) serve() {
 		tap.mu.Lock()
 		tap.conns = append(tap.conns, c, up)
 		tap.mu.Unlock()
-		go func() { // client → server, always; a CreatePermission request mutes the relay
+		go func() { // client -> server, always; a CreatePermission request mutes the relay
 			buf := make([]byte, 64<<10)
 			for {
 				n, err := c.Read(buf)
@@ -122,7 +122,7 @@ func (tap *permissionMutingTap) serve() {
 				}
 			}
 		}()
-		go func() { // server → client: held until released, then forwarded until muted
+		go func() { // server -> client: held until released, then forwarded until muted
 			<-tap.gate
 			buf := make([]byte, 64<<10)
 			for {

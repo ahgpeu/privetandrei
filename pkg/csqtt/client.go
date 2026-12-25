@@ -366,7 +366,7 @@ func (c *Client) listenTo(r *probeRound) {
 // unanswered. The round's own record is not touched — its listening, and with it
 // its verdict, is the first ask's.
 //
-// 🚨 EVERY ready worker, whether it still holds a probe or not. The per-worker
+// EVERY ready worker, whether it still holds a probe or not. The per-worker
 // probe states are somebody else's bookkeeping, and the round outlives them: an
 // unfreeze runs the wake hook and the monitor's LATE tick side by side, the late
 // tick keeps the fresh wake round (published after it read its mark) and its
@@ -434,7 +434,7 @@ var deafVerdictReached atomic.Pointer[func(deafAction)]
 // judgeDeaf applies deafVerdict. prevTick is the monitor's previous tick, zero
 // from a wake round's watcher (which notices a freeze by its own steps).
 //
-// 🚨 A verdict belongs to the ROUND it was reached on, and it is COMMITTED by
+// A verdict belongs to the ROUND it was reached on, and it is COMMITTED by
 // taking that round down with a CompareAndSwap — before anything else is
 // changed. The wake hook publishes from its own callback at any moment: if a
 // fresher round stands by then, a wake has happened — a freeze boundary — and
@@ -936,7 +936,7 @@ func (c *Client) monitorStep(now time.Time) {
 			w.lastRx.Store(now.UnixNano())
 			w.clearProbe()
 		}
-		// 🚨 The probe ROUND is not a clock, and the reset above neither answers
+		// The probe ROUND is not a clock, and the reset above neither answers
 		// nor un-answers one. But a round sent BEFORE this freeze goes: it
 		// proves nothing now. A round the wake hook published while this late
 		// tick was under way — the two run side by side at an unfreeze — is
@@ -968,7 +968,7 @@ func (c *Client) repair(cmd StreamCommand) {
 	}
 }
 
-// ─── stats ────────────────────────────────────────────────────────────────
+// stats
 
 // WorkerStats is one worker's counters.
 type WorkerStats struct {
@@ -1054,7 +1054,7 @@ func (c *Client) Stats() Stats {
 	return s
 }
 
-// ─── worker ───────────────────────────────────────────────────────────────
+// worker
 
 const (
 	readyWait      = 3 * time.Second
@@ -1150,7 +1150,7 @@ func (w *worker) restart(reason string) {
 // against the worker; what can count is the re-sends: see reprobe. It REPLACES
 // whatever probe stood (a wake is a boundary; the round asks everybody afresh).
 // The two counts are read before the send: no answer can precede its probe.
-// 🚨 But an inbound CAN land between the reading of the counts and the
+// But an inbound CAN land between the reading of the counts and the
 // publication — the read loop does not take turns with this function — and it
 // has then done all it will ever do about this probe (counted, cleared what
 // stood) BEFORE the state exists: the state is born answered with nobody left
@@ -1190,7 +1190,7 @@ func (w *worker) probeIfNone(now int64) bool {
 // reprobe sends the unanswered probe AGAIN — the liveness rule's doing alone.
 // The new state takes the old one's place by CompareAndSwap: if the read loop
 // has cleared the probe meanwhile (the answer came), or the wake hook or the
-// round has put a fresh one there, theirs stands and nothing is sent. 🚫 The
+// round has put a fresh one there, theirs stands and nothing is sent. The
 // first probe's time and the worker's inbound count at that time are carried
 // over untouched: the restart's clock is the first probe's, and "answered" is
 // asked of the whole silence. Whether this re-send will count against the

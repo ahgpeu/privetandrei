@@ -81,7 +81,7 @@ func TestCookieModeTwoSlotsOnOneRelayAreOneAtLoad(t *testing.T) {
 }
 
 // (2) The seed clears the slot that holds its relay under another identity
-// (every start: the app's probe mints link 1 → VK's first relay, while the
+// (every start: the app's probe mints link 1 -> VK's first relay, while the
 // previous run's seed on that relay sits on disk under another call id) — and
 // a displaced pending credential on the seed's relay is not relocated.
 func TestCookieModeTheSeedClearsItsRelaysTwin(t *testing.T) {
@@ -99,9 +99,9 @@ func TestCookieModeTheSeedClearsItsRelaysTwin(t *testing.T) {
 		cp.pool[slot] = e
 		cp.mu.Unlock()
 	}
-	place(0, relayA, "pre-seed-pending-on-A", true) // displaced by the seed: on the seed's relay → dropped
-	place(4, relayA, "old-seed-on-A", false)        // the previous run's seed → cleared
-	place(5, relayB, "on-B", false)                 // another relay → kept
+	place(0, relayA, "pre-seed-pending-on-A", true) // displaced by the seed: on the seed's relay -> dropped
+	place(4, relayA, "old-seed-on-A", false)        // the previous run's seed -> cleared
+	place(5, relayB, "on-B", false)                 // another relay -> kept
 	cp.seedSlot(0, relayA, &TURNCreds{Username: futureUser("seed-on-A"), Password: "p", Address: relayA, Addresses: []string{relayA}})
 	cp.mu.Lock()
 	defer cp.mu.Unlock()
@@ -136,11 +136,11 @@ func TestCookieModeTheMintAvoidsTheRelaysOtherSlotsHold(t *testing.T) {
 		t.Fatalf("slot 8 with A held elsewhere: %+v %v — want B (run 9's 486: the mint returned the relay slot 2 held)", c, err)
 	}
 	// Slot 9 asks while slot 8's mint is still in flight (B handed out, not
-	// yet held by the pool): A held, B taken → C.
+	// yet held by the pool): A held, B taken -> C.
 	if c, err := cookieCredForSlot(ctx, 9, nil, []string{relayA}, nil); err != nil || c.Address != relayC {
 		t.Fatalf("slot 9 beside slot 8's mint in flight: %+v %v — want C (two mints must not take one relay)", c, err)
 	}
-	// Slot 8 again (a refill): its own relay B is not held by another → B, stable.
+	// Slot 8 again (a refill): its own relay B is not held by another -> B, stable.
 	if c, err := cookieCredForSlot(ctx, 8, nil, []string{relayA, relayC}, nil); err != nil || c.Address != relayB {
 		t.Fatalf("slot 8 refilled: %+v %v — want its own B again", c, err)
 	}

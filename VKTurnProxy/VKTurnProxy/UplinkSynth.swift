@@ -6,7 +6,7 @@
 // had one: it exists so a run can hold a known offered load while the server
 // counts what arrives.
 //
-// 🚨 WHAT THIS FILE IS FOR, AND IT IS NOT THE GENERATOR. It retires a stored
+// WHAT THIS FILE IS FOR, AND IT IS NOT THE GENERATOR. It retires a stored
 // value that no screen can show, for the same reason the pacer's own retirement
 // exists:
 // a key written during a measurement session outlives the session, and this one
@@ -42,7 +42,7 @@ enum UplinkSynth {
 
         defaults.removeObject(forKey: mbitKey)
         defaults.removeObject(forKey: secKey)
-        log?("uplink-synth: 🚨 CLEARED a stale load generator left in UserDefaults "
+        log?("uplink-synth: CLEARED a stale load generator left in UserDefaults "
             + "(\(mbitKey)=\(mbit) Mbit/s, \(secKey)=\(sec)s). It has no Settings entry, so it "
             + "would have kept generating synthetic uplink traffic on every connect with "
             + "nothing on screen saying so. Re-arm deliberately by importing a backup that "

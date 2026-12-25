@@ -123,7 +123,7 @@ func solveSliderCaptcha(
 		}
 
 		// Human-like Bézier cursor path (v2). Simulates the drag with start
-		// jitter → curved transit → approach → settle, vs our old 12-point
+		// jitter -> curved transit -> approach -> settle, vs our old 12-point
 		// straight line. Ported from amurcanov buildSliderCursorV2.
 		cursor := generateSliderCursor(c.Index, len(candidates))
 
@@ -419,11 +419,11 @@ func encodeSliderAnswer(activeSteps []int) (string, error) {
 //
 // Two-stage so the (more expensive) RGB+text metrics only run on the most
 // promising candidates:
-//   - Stage 1: luma seam-continuity for ALL candidates → luma rank.
-//   - Stage 2: the top ≤12 by luma → RGB seam score + a text-band-weighted
+//   - Stage 1: luma seam-continuity for ALL candidates -> luma rank.
+//   - Stage 2: the top ≤12 by luma -> RGB seam score + a text-band-weighted
 //     seam score (a Gaussian bump around the 3 horizontal text stripes at
 //     0.2/0.5/0.8 of image height, on the blue channel where VK's overlaid
-//     text contrasts most) → RGB rank + text rank.
+//     text contrasts most) -> RGB rank + text rank.
 //   - Consensus rank = lumaRank + (rgbRank + textRank for stage-2, else
 //     +candidateCount). Lower = better.
 //
@@ -481,7 +481,7 @@ func rankSliderCandidates(img image.Image, gridSize int, swaps []int) ([]sliderC
 		lumaRank[all[pos].index] = rank
 	}
 
-	// Stage 2: top ≤12 by luma → RGB + text seam scores.
+	// Stage 2: top ≤12 by luma -> RGB + text seam scores.
 	stage2Count := candidateCount
 	if stage2Count > 12 {
 		stage2Count = 12
@@ -604,7 +604,7 @@ func sliderTileRect(bounds image.Rectangle, gridSize, index int) image.Rectangle
 	return image.Rect(x0, y0, x1, y1)
 }
 
-// ── v2 seam scorers (ported from amurcanov captcha_v2_slider.go) ───────────
+// v2 seam scorers (ported from amurcanov captcha_v2_slider.go)
 
 // seamScoreLumaV2 sums the luminance discontinuity across every horizontal
 // and vertical tile seam, sampling the original image through `mapping`.
@@ -795,7 +795,7 @@ func absIntV2(v int) int {
 }
 
 // generateSliderCursor builds a human-like Bézier drag path, ported from
-// amurcanov buildSliderCursorV2 (start jitter → curved transit → approach →
+// amurcanov buildSliderCursorV2 (start jitter -> curved transit -> approach ->
 // settle, with per-point randomisation). Replaces our old 12-point straight
 // line. Returns a JSON array of {x,y} points. Coordinates are amurcanov's
 // empirical slider-widget pixels — proven to be accepted by VK; if a future

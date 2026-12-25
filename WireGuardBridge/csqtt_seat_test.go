@@ -261,7 +261,7 @@ func TestCsqttASeatUsedBehindAFailedPermissionStaysCountedForTheRelaysSecond(t *
 		t.Fatal("fixture: the client's session never gave its lease back")
 	}
 	mu.Lock()
-	order, err := strings.Join(calls, " → "), failure
+	order, err := strings.Join(calls, " -> "), failure
 	mu.Unlock()
 	if relay.accepted.Load() != 1 || err == nil || !strings.Contains(err.Error(), "permission") {
 		t.Fatalf("fixture: the relay accepted %d Allocate(s) and the session failed with %v — want ONE accepted Allocate and a permission error behind it", relay.accepted.Load(), err)
@@ -277,8 +277,8 @@ func TestCsqttASeatUsedBehindAFailedPermissionStaysCountedForTheRelaysSecond(t *
 	if lines != 1 {
 		t.Errorf("the client said %d time(s) that a seat was used by a session that never came up, want once — a log that shows a cooled lease has to say why", lines)
 	}
-	if order != "allocated → failed → release" {
-		t.Errorf("the lease heard %q, want %q: the relay ACCEPTED the Allocate — the seat was used and given back, and the pool is not told", order, "allocated → failed → release")
+	if order != "allocated -> failed -> release" {
+		t.Errorf("the lease heard %q, want %q: the relay ACCEPTED the Allocate — the seat was used and given back, and the pool is not told", order, "allocated -> failed -> release")
 	}
 	var next seat
 	select {

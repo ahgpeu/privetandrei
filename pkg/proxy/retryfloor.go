@@ -31,7 +31,7 @@ import (
 // network-class failures — 250 ms, 500 ms, 1 s … capped at 8 s. The timers are
 // untouched (they are ≥ 2 s already) and a wake does not reset k.
 //
-// 🚨 What it must NOT cost: the recovery from a silent dead zone (no path
+// What it must NOT cost: the recovery from a silent dead zone (no path
 // event — iOS keeps reporting the interface satisfied). There the dormant
 // connections come back through these very wakes once the first dials
 // succeed. So the floor is VOID as soon as ANY connection's session came up

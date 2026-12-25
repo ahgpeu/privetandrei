@@ -68,7 +68,7 @@ func (b *TURNBind) open(port uint16) ([]conn.ReceiveFunc, uint16, error) {
 // (conn.Bind: every ReceiveFunc returns it after Close), the one error the
 // routine exits on at once — in two cases:
 //
-// 🚨 A STOPPED PROXY IS A CLOSED BIND. ReceivePacket's root context is
+// A STOPPED PROXY IS A CLOSED BIND. ReceivePacket's root context is
 // cancelled by Stop / StopWithTimeout alone (Pause and Resume live on
 // sessCtx) — nothing will ever arrive through it again. Handed back as is,
 // context.Canceled is neither net.ErrClosed nor a non-temporary net.Error,
@@ -78,7 +78,7 @@ func (b *TURNBind) open(port uint16) ([]conn.ReceiveFunc, uint16, error) {
 // and WRAP-S alike, because wgTurnOff stops the proxy BEFORE the device
 // (the order build 56 proved necessary on the TUN side).
 //
-// 🚨 A CLOSED BIND IS A CLOSED BIND, proxy or no proxy. Until build 386 Close
+// A CLOSED BIND IS A CLOSED BIND, proxy or no proxy. Until build 386 Close
 // only marked the bind, so a receiver parked here was released by the
 // proxy's stop alone and the contract held only under wgTurnOff's order:
 // the device's Down (darwin's EventDown), a UAPI listen_port through
@@ -92,14 +92,14 @@ func (b *TURNBind) open(port uint16) ([]conn.ReceiveFunc, uint16, error) {
 // reproduction on 386). The order in wgTurnOff stays proxy-first for the
 // TUN-side reason, not for this one.
 //
-// ⚠️ The context mapping keys on context.Canceled because that is the ONE
+// The context mapping keys on context.Canceled because that is the ONE
 // error the root context yields: a plain WithCancel, never a deadline, and
 // a session cancel (Pause, Resume, ForceReconnect — sessCtx) never reaches
 // it. Should ReceivePacket ever grow a per-read deadline or a per-session
 // error, that error must NOT be mapped here: this bind has one receive
 // routine per open, and it exits for good on net.ErrClosed while the device
-// stays Up. The tests pin every side (stop ⇒ closed; Close alone ⇒ closed;
-// Pause ⇒ still parked).
+// stays Up. The tests pin every side (stop => closed; Close alone => closed;
+// Pause => still parked).
 func (b *TURNBind) receive(done <-chan struct{}, packets [][]byte, sizes []int, eps []conn.Endpoint) (int, error) {
 	if len(packets) == 0 {
 		return 0, nil

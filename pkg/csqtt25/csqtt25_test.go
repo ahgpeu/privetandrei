@@ -293,13 +293,13 @@ func TestControlStrings(t *testing.T) {
 		_, err := ParseConfigResponse([]byte("DENIED:" + reason))
 		d, ok := err.(*DeniedError)
 		if !ok || d.Reason != reason || d.Fatal() != fatal {
-			t.Fatalf("DENIED:%s → %v", reason, err)
+			t.Fatalf("DENIED:%s -> %v", reason, err)
 		}
 	}
 	for in, want := range map[string][2]int{"TUNWORKERS:20:20": {20, 20}, "TUNWORKERS:44:0": {44, 0}, "WORKERS:15": {15, 15}} {
 		a, l, ok := ParseWorkers([]byte(in))
 		if !ok || a != want[0] || l != want[1] {
-			t.Fatalf("%s → %d %d %v", in, a, l, ok)
+			t.Fatalf("%s -> %d %d %v", in, a, l, ok)
 		}
 	}
 	if _, _, ok := ParseWorkers([]byte("TUNCONF:192.0.2.4")); ok {

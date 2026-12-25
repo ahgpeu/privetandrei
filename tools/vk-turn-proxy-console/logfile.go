@@ -17,7 +17,7 @@ import (
 )
 
 // fanout writes every log line to each of its writers and tells the logger
-// that all went well. 🚫 Not io.MultiWriter: that stops at the first writer
+// that all went well. Not io.MultiWriter: that stops at the first writer
 // that fails — a terminal that went away, a closed pipe on stderr — and the
 // file behind it would get nothing from then on.
 type fanout []io.Writer

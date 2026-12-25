@@ -119,7 +119,7 @@ func TestALateSuccessOfTheOldCredentialDoesNotCertifyTheNew(t *testing.T) {
 }
 
 // holdingTap forwards a TCP connection to the TURN server at once in the
-// client → server direction and HOLDS everything the server answers until
+// client -> server direction and HOLDS everything the server answers until
 // the test releases it — a relay whose answer to Allocate is late.
 type holdingTap struct {
 	ln        net.Listener
@@ -162,7 +162,7 @@ func (tap *holdingTap) serve() {
 		tap.mu.Lock()
 		tap.conns = append(tap.conns, c, up)
 		tap.mu.Unlock()
-		go func() { // client → server, at once
+		go func() { // client -> server, at once
 			buf := make([]byte, 64<<10)
 			for {
 				n, err := c.Read(buf)
@@ -177,7 +177,7 @@ func (tap *holdingTap) serve() {
 				}
 			}
 		}()
-		go func() { // server → client, held
+		go func() { // server -> client, held
 			<-tap.gate
 			_, _ = io.Copy(c, up)
 		}()

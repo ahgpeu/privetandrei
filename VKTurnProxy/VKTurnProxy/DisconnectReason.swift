@@ -13,19 +13,19 @@
 //
 // The three things that went wrong in the first version, all found in review:
 //
-// 1. 🚨 THE ANSWER LANDED AFTER THE BRANCH IT WAS MEANT TO YIELD TO. The fetch
+// 1. THE ANSWER LANDED AFTER THE BRANCH IT WAS MEANT TO YIELD TO. The fetch
 //    was issued before the VKAuth check "so the more specific message wins" —
 //    but being FIRST in source order means arriving LAST in time, so it
 //    overwrote precisely the message it was written to defer to. Source order
 //    is not precedence once a callback is involved.
 //
-// 2. 🚨 A STATUS CHECK CANNOT SEPARATE ONE DOWN-CYCLE FROM THE NEXT. Guarding
+// 2. A STATUS CHECK CANNOT SEPARATE ONE DOWN-CYCLE FROM THE NEXT. Guarding
 //    the completion on "are we still disconnected" looks like a staleness test
 //    and is not: cycle N's answer and cycle N+1's both see `.disconnected`, so
 //    a reason from a previous stop could be published against the current one.
 //    That needs a generation counter, which is what `generation` is.
 //
-// 3. 🚨 `.invalid` IS NOT TUNNEL DEATH. `saveToPreferences()` routinely
+// 3. `.invalid` IS NOT TUNNEL DEATH. `saveToPreferences()` routinely
 //    invalidates the session while rewriting the profile — this repo already
 //    documents that in LiveActivityController — so fetching on every observation
 //    of `.invalid` asks for a reason during an ordinary reconnect. A reason is
@@ -50,7 +50,7 @@ struct DisconnectReasonGate {
     /// The generation the live session went live under — stamped ONCE, as
     /// `sawLiveSession` flips, and what its death is asked about under.
     ///
-    /// 🚨 NOT the current generation (the user's review of 400): a server switch
+    /// NOT the current generation (the user's review of 400): a server switch
     /// announces the NEW attempt — `attemptBegan()`, generation +1 — while the
     /// OLD session still runs. Asked about under the current value, the old
     /// session's stop was keyed to the new attempt; and since that attempt's
@@ -149,7 +149,7 @@ struct DisconnectReasonGate {
 
     /// Call when a new attempt BEGINS — the user's intent, not the system's status.
     ///
-    /// 🚨 `observe` can only advance the generation when iOS reports
+    /// `observe` can only advance the generation when iOS reports
     /// `.connecting`, and that is far too late. Pre-bootstrap — captcha, creds,
     /// the VK API — runs for seconds or minutes inside `connect()` before
     /// `startVPNTunnel()` moves the status at all. Throughout that window a fetch
@@ -157,7 +157,7 @@ struct DisconnectReasonGate {
     /// found the message slot empty, because `connect()` had just cleared it —
     /// so it published a stale death reason on top of a connect in progress.
     ///
-    /// ⚖️ It deliberately does not touch `sawLiveSession`: an attempt that dies
+    /// It deliberately does not touch `sawLiveSession`: an attempt that dies
     /// in pre-bootstrap never produces a status transition at all, and marking a
     /// session live here would make the next `.invalid` from an ordinary
     /// `saveToPreferences()` look like a death.
@@ -191,7 +191,7 @@ struct DisconnectReasonGate {
                 liveGeneration = generation
             }
             sawLiveSession = true
-            // 🚨 Only the CURRENT generation's own session marks it connected.
+            // Only the CURRENT generation's own session marks it connected.
             // A switch announces the next attempt while the old session still
             // runs; its late `.connected` used to set the flag for the NEW
             // generation, and the new session — which never connected — lost
@@ -201,12 +201,12 @@ struct DisconnectReasonGate {
             }
             return nil
         case .disconnected, .invalid:
-            // 🚨 Only a session that was actually live or starting can have died.
+            // Only a session that was actually live or starting can have died.
             // Without this, every `saveToPreferences()` would ask why the tunnel
             // stopped and get the reason for something the user already forgot.
             guard sawLiveSession else { return nil }
             sawLiveSession = false
-            // 🚨 The generation the session went live under, not the current
+            // The generation the session went live under, not the current
             // one: a switch may have announced the next attempt while this
             // session was still running, and its stop is not that attempt's.
             return liveGeneration
@@ -218,7 +218,7 @@ struct DisconnectReasonGate {
 
     /// Whether an answer fetched under `fetchedUnder` may still be shown.
     ///
-    /// 🚨 THE SLOT MUST BE EMPTY, not merely unchanged. The first version compared
+    /// THE SLOT MUST BE EMPTY, not merely unchanged. The first version compared
     /// the message as it stood when the fetch was ISSUED against the message now —
     /// which is only a defence if the more specific writer publishes DURING the
     /// fetch. In production it publishes BEFORE: the VKAuth branch runs
@@ -227,12 +227,12 @@ struct DisconnectReasonGate {
     /// permitted the overwrite it existed to prevent. Moving the call after that
     /// branch did not help — it is what made the snapshot pick the message up.
     ///
-    /// 🎯 The disconnect reason is a FALLBACK, so the honest test is "is anything
+    /// The disconnect reason is a FALLBACK, so the honest test is "is anything
     /// else already saying something about this cycle?", and that is a test on the
     /// slot NOW. `messageAtFetch` was a test of my belief about the ordering rather
     /// than of the ordering, and it is gone.
     ///
-    /// ⚖️ `.connected` clears the slot, and so does `connect()`, so a cycle that
+    /// `.connected` clears the slot, and so does `connect()`, so a cycle that
     /// reaches the tunnel starts empty and a genuine death does get reported.
     func mayPublish(fetchedUnder: Int, messageNow: String?) -> Bool {
         fetchedUnder == generation && messageNow == nil

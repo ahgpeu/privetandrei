@@ -741,7 +741,7 @@ func TestARunOutClaimNeverYieldsAnEmptyAddress(t *testing.T) {
 		t.Fatalf("after the run-out claim get(2) = %q %v %d %v — want a park, nothing handed out", addr, c, s, err)
 	}
 	if cp.pool[slot].active != before {
-		t.Fatalf("a seat was taken for nothing: active %d → %d", before, cp.pool[slot].active)
+		t.Fatalf("a seat was taken for nothing: active %d -> %d", before, cp.pool[slot].active)
 	}
 }
 

@@ -53,14 +53,14 @@ package proxy
 // stands — the same trouble reported twice must not keep moving it
 // (MarkInUseSlotsForPathChange).
 //
-// 🚫 One acceptance does NOT open the hold to everybody. The first cut did:
+// One acceptance does NOT open the hold to everybody. The first cut did:
 // the relay lets the old connections go one by one, and behind an ask that
 // found ONE seat free nine parked connections dialled at once and drew nine
 // refusals (a phone, build 515, twice in two runs).
 //
-// 🚫 A pool with anything else to hand out never asks: the ask is made behind
-// a hand-out that ended in a park, nowhere else. 🚫 Never inside the pause
-// that follows a path event. 🚫 Never on a seat barred by more than the hold
+// A pool with anything else to hand out never asks: the ask is made behind
+// a hand-out that ended in a park, nowhere else. Never inside the pause
+// that follows a path event. Never on a seat barred by more than the hold
 // (a cache file's ten minutes, a bench that outlives the window), and never
 // against a real 486's cooldown, wherever it ends (quotaUntil).
 
@@ -143,7 +143,7 @@ func (cp *credPool) openPathAskLocked(slot int, relay string, event, now time.Ti
 // those seats. The first point is "the close reached the relay": the relay
 // keeps a deallocated seat for one second more (seatcool.go), and that second
 // runs from the close, which comes behind the path event by as long as the
-// sessions took to end — a second on a phone. 🚫 From the CLOSE itself
+// sessions took to end — a second on a phone. From the CLOSE itself
 // (pathAskNoteCloseLocked), never from the lease's end: a lease given back is
 // released seatCoolFor LATER already, and counted from there the second was
 // waited twice (a stand: all back at 3.8 s where 2.6 s was due). Caller holds
@@ -151,7 +151,7 @@ func (cp *credPool) openPathAskLocked(slot int, relay string, event, now time.Ti
 //
 // An OPEN state — the relay's latest answer was an acceptance — waits for no
 // point: its next ask is due at once (the zero time), the relay's second
-// aside. 🚫 Not "its point is past anyway": an earlier ask's late refusal
+// aside. Not "its point is past anyway": an earlier ask's late refusal
 // spends the points that have passed and leaves `next` at one seconds ahead,
 // or at none — and the acceptance that followed it then waited for the 30th
 // second at the 24th, or, with six points of six spent, asked no more and sat
@@ -169,7 +169,7 @@ func (cp *credPool) askDueLocked(st *pathAsk) time.Time {
 
 // askReadyAtLocked: the earliest moment an ask may be handed for st's seats
 // (key), a claim aside — its due moment, and not before a real 486's cooldown
-// on those seats is over: no ask overcomes one. 🚫 The ONE answer, behind the
+// on those seats is over: no ask overcomes one. The ONE answer, behind the
 // ask's choice (askPeekLocked) and behind the wake for the parked
 // (armPathAskWakeLocked): a bar the choice knew and the wake did not left a
 // parked connection asleep past the cooldown's end — the hold set beside the
@@ -198,7 +198,7 @@ func (cp *credPool) pathAskNoteCloseLocked(slot int, creds *TURNCreds, relay str
 // askPeekLocked names the seat connIdx would be handed as an ASK at `now` —
 // a slot barred by a path change's hold ALONE, whose next ask is due and has
 // none out — and takes nothing: the one choice behind the hand-out's ask
-// (askChoiceLocked) and behind a waiter's look (lookForWaiterOn). 🚫 The two
+// (askChoiceLocked) and behind a waiter's look (lookForWaiterOn). The two
 // must not differ: the bootstrap's conn 0 runs alone, and an ask its look does
 // not see is an ask nobody makes — with relay A refusing and relay B's seats
 // free, B was not dialled once in two minutes. ok=false: none. Caller holds
@@ -272,7 +272,7 @@ func (cp *credPool) askOnOffPointsLocked(i int, relay string, now time.Time) *pa
 // handsOutOnLocked: would a connection that dials relay be handed a seat on
 // slot's credential at `now` — an ordinary one, or an ask of the relay: the two
 // ways a seat is given. What a seat's return asks before it wakes the parked.
-// 🚫 Not "is the credential ready there" alone: under a bar the asks are the ONE
+// Not "is the credential ready there" alone: under a bar the asks are the ONE
 // way, ten of them fill the relay, and the end of one of those sessions woke
 // nobody — the next wake was the bar's own end, minutes on (a review of 3db7e26).
 // Caller holds cp.mu.
@@ -329,7 +329,7 @@ func (cp *credPool) askBehindPark(connIdx int, addr string, creds *TURNCreds, sl
 
 // answered: the relay answered the ask made on the hand-out stamped hand (0:
 // the caller names none — taken for the ask that is out, as before the claim
-// had an owner). If that IS the ask that is out, its claim is over. 🚫 Not
+// had an owner). If that IS the ask that is out, its claim is over. Not
 // otherwise: an earlier ask's late answer says nothing of the one that is out
 // now. Reports whether an ask is out at now.
 func (st *pathAsk) answered(hand uint64, now time.Time) (out bool) {
@@ -430,7 +430,7 @@ func (cp *credPool) pathAskClaimEndsLocked(slot int, creds *TURNCreds, relay str
 // (an Allocate begun before the latest path change confirms nothing: its
 // relay answered on a network that is gone). Noted whether or not a path
 // change has left an ask's state there: the FIRST change of a session asks it
-// too. 🚫 Over TCP alone — over UDP a path change keeps the rule it had.
+// too. Over TCP alone — over UDP a path change keeps the rule it had.
 // Caller holds cp.mu.
 func (cp *credPool) noteSeatsGivenLocked(slot int, creds *TURNCreds, relay string, start time.Time) {
 	if !cp.controlTCP || creds == nil || start.Before(cp.health.pathChangedAt) {

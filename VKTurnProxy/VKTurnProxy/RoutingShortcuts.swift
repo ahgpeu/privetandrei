@@ -6,7 +6,7 @@
 import Foundation
 import AppIntents
 
-/// 🚨 An `AppIntent`, NOT the `SetDirectIntent` that the Live Activity uses.
+/// An `AppIntent`, NOT the `SetDirectIntent` that the Live Activity uses.
 /// That one is a `LiveActivityIntent` whose `perform()` only forwards to a
 /// handler the app installs at launch — from an automation, which can fire while
 /// the app is not running, that forwarding is a silent no-op. This one reaches
@@ -19,7 +19,7 @@ struct SetDirectRoutingIntent: AppIntent {
     /// them into this app to do it.
     static var openAppWhenRun: Bool = false
 
-    /// 🚨 EXPLICIT, because the default is `.alwaysAllowed` — which Apple defines
+    /// EXPLICIT, because the default is `.alwaysAllowed` — which Apple defines
     /// as running even on a LOCKED device. This intent turns the VPN's protection
     /// off; that is not something a locked phone should do for whoever is holding
     /// it. The automations this exists for fire when an app is opened, which the
@@ -39,13 +39,13 @@ struct SetDirectRoutingIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         let outcome = await Self.apply(direct)
-        // 🚨 AWAITED, for the same reason the Live Activity's button awaits it:
+        // AWAITED, for the same reason the Live Activity's button awaits it:
         // the process is suspended the moment perform() returns, so a card
         // update left in flight may never happen — and the card would go on
         // describing routing that has changed. `refreshDirectMode` inside
         // `setDirectMode` only calls the unawaited `refreshNow()`.
         // *(User-caught.)*
-        // 🚨 GATED: on `.noManager` the tunnel's state is unknown and `status` is
+        // GATED: on `.noManager` the tunnel's state is unknown and `status` is
         // still its initial `.disconnected`, which the controller answers by
         // ENDING the card — irreversibly from the background.
         if outcome.tunnelStateIsKnown, #available(iOS 16.2, *) {
@@ -57,7 +57,7 @@ struct SetDirectRoutingIntent: AppIntent {
         return .result()
     }
 
-    /// 🚨 NOT time-boxed, and the earlier version that was had it backwards.
+    /// NOT time-boxed, and the earlier version that was had it backwards.
     ///
     /// The process is alive exactly while `perform()` has not returned — with
     /// `openAppWhenRun` false there is no scene to keep it up — so returning
@@ -67,7 +67,7 @@ struct SetDirectRoutingIntent: AppIntent {
     /// cred probe, awaitConnected up to 12 s) started inside `setDirectMode`,
     /// well past any box worth putting on a Shortcut.
     ///
-    /// ⚖️ `setDirectMode` already bounds the part that should be bounded: a 5 s
+    /// `setDirectMode` already bounds the part that should be bounded: a 5 s
     /// confirmation round trip plus a 2 s re-ask. The confirmed path measures
     /// about 400 ms on device, so Shortcuts waits a moment normally, and in the
     /// rare bad case it may time out on its own while the repair finishes.
@@ -93,8 +93,8 @@ enum RoutingIntentError: Swift.Error, CustomLocalizedStringResourceConvertible {
 
 /// Report whether a tunnel SESSION exists, so a shortcut can branch on it.
 ///
-/// ⚖️ A session, not a confirmed datapath: `.reasserting` is a live session
-/// re-establishing its path. → ConnectionReport for why the two-value answer
+/// A session, not a confirmed datapath: `.reasserting` is a live session
+/// re-establishing its path. -> ConnectionReport for why the two-value answer
 /// carries the first question and not the second.
 @available(iOS 16.0, *)
 struct GetConnectionStatusIntent: AppIntent {
@@ -102,7 +102,7 @@ struct GetConnectionStatusIntent: AppIntent {
     static var description = IntentDescription("Returns Connected or Disconnected. Connected means a VPN session exists — it does not confirm that traffic is crossing it.")
     static var openAppWhenRun: Bool = false
 
-    /// ⚖️ STATED, not inherited. Unlike the bypass action this only READS, and
+    /// STATED, not inherited. Unlike the bypass action this only READS, and
     /// whether a VPN is up is not worth locking behind an unlock prompt — an
     /// automation that checks the tunnel before doing something else would then
     /// fail on a locked phone for no benefit.
@@ -110,17 +110,17 @@ struct GetConnectionStatusIntent: AppIntent {
 
     init() {}
 
-    /// 🚨 `ProvidesDialog` IS PART OF THE RETURN TYPE, not just an argument.
+    /// `ProvidesDialog` IS PART OF THE RETURN TYPE, not just an argument.
     /// `.result(value:dialog:)` compiles against a plain `ReturnsValue`, and the
     /// dialog is then simply never shown — the action runs, returns its value and
     /// displays nothing at all, in every state. *(User-caught on device: the card
     /// did nothing whether connected or not.)*
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        // 🚨 The same race the bypass action lost: `init` only starts an
+        // The same race the bypass action lost: `init` only starts an
         // unawaited load, and a background-launched intent asks first — which
         // would report a live tunnel as Disconnected.
         await TunnelManager.shared.ensureManagerLoaded()
-        // 🚨 `liveStatus`, not the published mirror: that one is fed by
+        // `liveStatus`, not the published mirror: that one is fed by
         // notifications a suspended process never received, so a warm launch can
         // answer with a status from hours ago. nil means the profile could not be
         // read, and answering "Disconnected" there would be a guess dressed as a
@@ -135,7 +135,7 @@ struct GetConnectionStatusIntent: AppIntent {
     }
 }
 
-/// 🚨 EVERY intent in this file gets an entry. This provider is what fills the
+/// EVERY intent in this file gets an entry. This provider is what fills the
 /// app's page under Shortcuts › Library › Apps, so an action left out of it is
 /// invisible there even though it is in the action search — which is exactly how
 /// Get Connection Status shipped. *(User-caught.)*

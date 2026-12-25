@@ -2,12 +2,12 @@
 
 package main
 
-// The console's config is the iOS app's FULL BACKUP (Backup & Restore →
+// The console's config is the iOS app's FULL BACKUP (Backup & Restore ->
 // Export Full Backup…), unchanged: vk-turn-proxy-console.json in the working
 // directory, or -config <path>. One file carries the servers, the call links
 // and the global settings; what the console does not use is left alone.
 //
-// 🚫 What it deliberately does NOT read:
+// What it deliberately does NOT read:
 //   - turn_pool — the app's cached TURN credentials. The console keeps its
 //     own cache (-cred-cache): an identity used by the phone and the console at
 //     once would share one allocation quota, and the two pools would evict

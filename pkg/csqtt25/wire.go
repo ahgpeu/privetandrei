@@ -36,7 +36,7 @@ type WireQuiet struct {
 // streams' own (the wall clock's, unix nanoseconds), so a suspension of the
 // process is a stretch like any other: the log says the suspensions beside it.
 //
-// 🚨 ONE lock over every field. A datagram's note changes several of them —
+// ONE lock over every field. A datagram's note changes several of them —
 // a count, the latest datagram, the longest stretch, the quiet ones — and a
 // take reads and clears them all: with each field an atomic of its own
 // nothing raced by the race detector's lights, and a take could still fall
@@ -63,7 +63,7 @@ func (q *wireClock) begin(now int64) {
 // ends is the one since the latest datagram before it, whichever stream's
 // that was.
 //
-// 🚨 The reading is taken by the stream BEFORE it gets here, and streams do
+// The reading is taken by the stream BEFORE it gets here, and streams do
 // not take turns: a reading can arrive behind a later one — by microseconds
 // under a busy scheduler, by a whole sleep when the process was suspended
 // between the reading and the note. Such a latecomer is counted as the
@@ -119,7 +119,7 @@ func (q *wireClock) take(now int64) WireQuiet {
 // WireQuiet takes the rhythm on the wire since the take before this one (the
 // client's start for the first): how many datagrams went out and came in, the
 // longest stretch without one, how many stretches of QuietFloor and more.
-// 🚨 A TAKE: it starts the next stretch, so it has ONE reader — whoever logs
+// A TAKE: it starts the next stretch, so it has ONE reader — whoever logs
 // it at a steady pace. Stats stays a snapshot anyone may read.
 func (c *Client) WireQuiet() WireQuiet {
 	return c.wire.take(time.Now().UnixNano())

@@ -144,7 +144,7 @@ func TestEverySendChConsumerUsesWritePacket(t *testing.T) {
 	}
 }
 
-// 🚨 THE CHUNKING MACHINERY MUST STAY GONE, and this is the guard that says so.
+// THE CHUNKING MACHINERY MUST STAY GONE, and this is the guard that says so.
 // It was removed because packets 2..K of a chunk were written after a SINGLE
 // pace reservation — a bucket reporting ENGAGED while up to K−1 of every K
 // packets passed it unmetered. Re-adding the drain without re-adding a

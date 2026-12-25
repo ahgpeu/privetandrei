@@ -1,5 +1,6 @@
 privet@ndrei
 Лицензия: GNU General Public License v3.0, текст в файле LICENSE.
+Исходный код: https://github.com/ahgpeu/privetandrei
 
 Проект основан на чужих программах, изменённых и дополненных:
 
@@ -10,6 +11,7 @@ privet@ndrei
 - vk-turn-proxy, https://github.com/cacggghp/vk-turn-proxy
   Исходный проект, на котором основаны оба. GPL-3.0.
 
+Лицензии библиотек внутри программ: THIRD_PARTY_LICENSES.txt.
 Файлы с заголовком SPDX-License-Identifier доступны также по указанной в нём лицензии.
 Что и когда изменено: CHANGES.md и история коммитов.
 

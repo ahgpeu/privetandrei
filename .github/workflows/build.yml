@@ -59,7 +59,9 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - name: test
-        run: cd android/bridge && go vet . && go test ./...
+        run: |
+          (cd android/bridge && go vet . && go test ./...)
+          ./tools/licenses.sh && git diff --exit-code THIRD_PARTY_LICENSES.txt
       - name: core for Android
         run: |
           (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK" "platforms;android-36" > /dev/null

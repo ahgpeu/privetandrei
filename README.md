@@ -46,6 +46,6 @@ git subtree pull --prefix=server/core --squash https://github.com/anton48/vk-tur
 
 ## Авторы и лицензия
 
-[GPL-3.0](LICENSE). Основано на [vk-turn-proxy-ios](https://github.com/anton48/vk-turn-proxy-ios) и [vk-turn-proxy](https://github.com/anton48/vk-turn-proxy) (anton48) и на исходном [vk-turn-proxy](https://github.com/cacggghp/vk-turn-proxy) (cacggghp). Подробно: [NOTICE](NOTICE), изменения: [CHANGES.md](CHANGES.md), библиотеки: [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) (после смены зависимостей обновить: `tools/licenses.sh`).
+[Конфиденциальность](PRIVACY.md). [GPL-3.0](LICENSE). Основано на [vk-turn-proxy-ios](https://github.com/anton48/vk-turn-proxy-ios) и [vk-turn-proxy](https://github.com/anton48/vk-turn-proxy) (anton48) и на исходном [vk-turn-proxy](https://github.com/cacggghp/vk-turn-proxy) (cacggghp). Подробно: [NOTICE](NOTICE), изменения: [CHANGES.md](CHANGES.md), библиотеки: [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) (после смены зависимостей обновить: `tools/licenses.sh`).
 
 Раздаёте приложение или пакет другим — дайте им и исходный код той же версии: этого требует GPL.

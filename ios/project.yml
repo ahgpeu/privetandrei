@@ -43,7 +43,7 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         AppGroup: group.app.privetandrei # SharedLogger.appGroup
         SourceURL: "$(SOURCE_URL)"
-        ITSAppUsesNonExemptEncryption: false
+        # no ITSAppUsesNonExemptEncryption: the core has its own standard ciphers, so App Store Connect asks at each build
         UIUserInterfaceStyle: Dark
         UILaunchScreen:
           UIColorName: Background

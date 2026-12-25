@@ -89,7 +89,8 @@ jobs:
           fi
       - name: apk
         run: |
-          cd android && ./gradlew --console=plain assembleRelease
+          # these machines set XDG_CONFIG_HOME, where gradle would look for the key instead
+          cd android && ANDROID_USER_HOME=~/.android ./gradlew --console=plain assembleRelease
           cp app/build/outputs/apk/release/app-release.apk privetandrei.apk
       - name: a release is signed with the key of the installed apps
         if: startsWith(github.ref, 'refs/tags/')

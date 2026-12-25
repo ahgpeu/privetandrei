@@ -1,0 +1,18 @@
+# Build artifacts
+ios/WireGuardBridge/build/
+ios/VKTurnProxy/VKTurnProxy.xcodeproj/
+
+# Xcode
+*.xcuserdata
+DerivedData/
+*.xcworkspace
+
+# Go
+vendor/
+
+# Cross-built server binaries left in the tree by measurement runs
+vk-turn-proxy-server-*
+
+# macOS
+.DS_Store
+keys/

@@ -8,7 +8,7 @@
 | Серверы, ссылки, подготовка звонков | общий с Android код: [android/bridge/call.go](../android/bridge/call.go), вызывается через `appCall` |
 | Туннель (расширение) | оригинал, `../VKTurnProxy/PacketTunnel`, собирается из тех же файлов |
 
-**Состояние:** собирается на Mac и на GitHub, подписывается и ставится на iPhone. Логика проверена на Linux (`./ios/check/run.sh`: настоящий код против имитации VPN). Туннель на iPhone ещё не проверен.
+**Состояние:** собирается на Mac и на GitHub, подписывается и ставится на iPhone. Логика проверена на Linux (`./ios/check/run.sh`: настоящий код против имитации VPN). Туннель на iPhone 17e (iOS 27) подключается; смена сети и ночь с туннелем ещё не проверены.
 
 Вид общий с Android: цвета в `App/Look.swift` те же, что в `android/app/src/main/res/values/themes.xml`, сборка на GitHub их сравнивает.
 
@@ -33,6 +33,8 @@ cd ios && xcodegen generate && open PrivetAndrei.xcodeproj
 1. Свой Team ID (developer.apple.com, Membership) выбрать в Xcode: Signing & Capabilities, у обеих целей. В `project.yml` его не записывать, если правки пойдут в общий репозиторий.
 2. Подключить iPhone и нажать Run. Xcode сам заведёт `app.privetandrei`, `app.privetandrei.tunnel`, группу `group.app.privetandrei` и права.
 3. Если идентификатор занят: поменять его в `project.yml`, в обоих `.entitlements` и `providerBundleIdentifier` в `App/Tunnel.swift`.
+
+**TestFlight:** перед каждой новой отправкой увеличить `CURRENT_PROJECT_VERSION` в `project.yml`, затем Product > Archive > Distribute App > App Store Connect.
 
 **Друзьям (ad-hoc, до 100 iPhone в год):** добавить UDID телефонов на developer.apple.com (Devices), затем в Xcode Product > Archive > Distribute App > Release Testing.
 

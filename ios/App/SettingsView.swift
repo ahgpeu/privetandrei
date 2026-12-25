@@ -1,7 +1,6 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
-/// The servers and their import: all there is to set up.
+/// The servers, a link to add one, and what the app is.
 struct SettingsView: View {
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var tunnel: Tunnel
@@ -9,11 +8,8 @@ struct SettingsView: View {
     @State private var deleting: Server?
     @State private var link: Core.Edit?
     @State private var failure: String?
-    @State private var choosingFile = false
-    @State private var imported: Imported?
 
     private struct Editing: Identifiable { let name: String; var id: String { name } } // "" = a new server
-    private struct Imported { let backup: String; let count: Int }
 
     var body: some View {
         List {
@@ -27,7 +23,12 @@ struct SettingsView: View {
             }
             Section("Импорт") {
                 Button("Вставить ссылку privetandrei:// из буфера", action: paste)
-                Button("Импорт полного бэкапа (JSON)") { choosingFile = true }
+            }
+            Section {
+                NavigationLink("Авторы и лицензия") { LicenseView() }
+                if let source = Self.source { Link("Исходный код", destination: source) }
+            } header: { Text("О приложении") } footer: {
+                Text("privet@ndrei \(Self.version). Свободная программа, GPL-3.0, на основе vk-turn-proxy.")
             }
         }
         .appBackground()
@@ -40,14 +41,11 @@ struct SettingsView: View {
             Button("Удалить", role: .destructive) { attempt { try store.delete(server.name) } }
             Button("Отмена", role: .cancel) {}
         } message: { _ in Text("Его настройки, включая пароль, будут удалены с телефона.") }
-        .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.json, .plainText]) { result in
-            attempt { imported = try read(result.get()) }
-        }
-        .alert("Заменить все настройки?", isPresented: Binding(get: { imported != nil }, set: { if !$0 { imported = nil } }), presenting: imported) { new in
-            Button("Заменить", role: .destructive) { attempt { try store.save(new.backup) } }
-            Button("Отмена", role: .cancel) {}
-        } message: { Text("В бэкапе серверов: \($0.count). Текущие серверы будут заменены.") }
     }
+
+    private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    /// GPL: the app says where its source is. SOURCE_URL in project.yml; empty while there is no such page.
+    private static let source = (Bundle.main.object(forInfoDictionaryKey: "SourceURL") as? String).flatMap { $0.isEmpty ? nil : URL(string: $0) }
 
     private func row(_ server: Server) -> some View {
         HStack(spacing: 12) {
@@ -57,8 +55,8 @@ struct SettingsView: View {
                 HStack(spacing: 12) {
                     Image(systemName: "checkmark").foregroundStyle(Color.accentColor).opacity(server == store.selected ? 1 : 0)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(server.name).font(.headline).foregroundStyle(.primary)
-                        Text(server.subtitle).font(.subheadline).foregroundStyle(.secondary)
+                        Text(server.name).font(.headline).foregroundStyle(Color.primary)
+                        Text(server.subtitle).font(.subheadline).foregroundStyle(Color.secondary)
                     }
                     Spacer()
                 }
@@ -74,6 +72,7 @@ struct SettingsView: View {
             Button("Удалить", role: .destructive) {
                 if tunnel.running, tunnel.server == server.name { failure = "Сначала отключитесь от этого сервера" } else { deleting = server }
             }
+            .tint(.red) // the app's own tint would win over the role's red
         }
     }
 
@@ -82,14 +81,29 @@ struct SettingsView: View {
         attempt { link = try Core.applyLink(store.backup, text) }
     }
 
-    private func read(_ url: URL) throws -> Imported {
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        let text = try String(contentsOf: url, encoding: .utf8)
-        return Imported(backup: text, count: try Core.servers(text).count)
-    }
-
     private func attempt(_ body: () throws -> Void) {
         do { try body() } catch { failure = error.localizedDescription }
+    }
+}
+
+/// NOTICE and LICENSE of the repository, as they are.
+private struct LicenseView: View {
+    private let paragraphs = ["NOTICE", "LICENSE"].flatMap { name -> [String] in
+        guard let url = Bundle.main.url(forResource: name, withExtension: nil), let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
+        return text.components(separatedBy: "\n\n")
+    }
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 10) { // by paragraph: one Text this long is slow
+                ForEach(paragraphs.indices, id: \.self) { Text(paragraphs[$0]) }
+            }
+            .font(.footnote)
+            .textSelection(.enabled)
+            .padding(16)
+        }
+        .background(Color("Background"))
+        .navigationTitle("Авторы и лицензия")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

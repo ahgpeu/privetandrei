@@ -8,11 +8,13 @@
 | Серверы, ссылки, подготовка звонков | общий с Android код: [android/bridge/call.go](../android/bridge/call.go), вызывается через `appCall` |
 | Туннель (расширение) | оригинал, `../VKTurnProxy/PacketTunnel`, собирается из тех же файлов |
 
-**Состояние:** на Mac ещё не собиралось. Логика проверена на Linux (`./ios/check/run.sh`: настоящий код против имитации VPN), экраны и туннель на iPhone не проверены.
+**Состояние:** собирается на Mac и на GitHub, подписывается и ставится на iPhone. Логика проверена на Linux (`./ios/check/run.sh`: настоящий код против имитации VPN). Туннель на iPhone ещё не проверен.
+
+Вид общий с Android: цвета в `App/Look.swift` те же, что в `android/app/src/main/res/values/themes.xml`, сборка на GitHub их сравнивает.
 
 ## Сборка
 
-Нужен Mac с Xcode 16 или новее и [Homebrew](https://brew.sh).
+Нужен Mac с Xcode 26 или новее (более старые App Store Connect не принимает) и [Homebrew](https://brew.sh).
 
 ```bash
 brew install go@1.26 xcodegen
@@ -28,7 +30,7 @@ cd ios && xcodegen generate && open PrivetAndrei.xcodeproj
 
 **iPhone:** нужен платный аккаунт Apple Developer. Бесплатный не даёт права Network Extension.
 
-1. `DEVELOPMENT_TEAM` в `project.yml`: свой Team ID (developer.apple.com, Membership), потом снова `xcodegen generate`.
+1. Свой Team ID (developer.apple.com, Membership) выбрать в Xcode: Signing & Capabilities, у обеих целей. В `project.yml` его не записывать, если правки пойдут в общий репозиторий.
 2. Подключить iPhone и нажать Run. Xcode сам заведёт `app.privetandrei`, `app.privetandrei.tunnel`, группу `group.app.privetandrei` и права.
 3. Если идентификатор занят: поменять его в `project.yml`, в обоих `.entitlements` и `providerBundleIdentifier` в `App/Tunnel.swift`.
 
@@ -43,6 +45,7 @@ cd ios && xcodegen generate && open PrivetAndrei.xcodeproj
 
 ## Чем отличается от Android
 
+- Нет «Приложения мимо VPN»: iOS не позволяет обычному приложению выбирать, какие программы идут мимо туннеля.
 - Если звонок умер посреди сеанса, Android сам готовит новый. Здесь нужно отключить и подключить снова: экран об этом скажет через 90 секунд без связи.
 - При включении из настроек iOS, а не из приложения, звонок не проверяется: берётся последний.
 - Схему `vkturnproxy://` приложение не перехватывает, чтобы не мешать оригиналу. Такие ссылки принимаются через «Вставить из буфера».

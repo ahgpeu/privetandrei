@@ -19,7 +19,7 @@ struct PrivetAndreiApp: App {
                 .environmentObject(store)
                 .environmentObject(tunnel)
                 .preferredColorScheme(.dark)
-                .tint(.accentColor)
+                .tint(Palette.colorPrimary)
         }
     }
 }
@@ -54,8 +54,6 @@ extension View {
         alert(title, isPresented: Binding(get: { failure.wrappedValue != nil }, set: { if !$0 { failure.wrappedValue = nil } }),
               presenting: failure.wrappedValue) { _ in Button("Понятно", role: .cancel) {} } message: { Text($0) }
     }
-
-    func appBackground() -> some View { scrollContentBackground(.hidden).background(Color("Background")) }
 }
 
 private struct LinkPrompt: ViewModifier {

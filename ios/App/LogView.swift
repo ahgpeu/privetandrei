@@ -8,30 +8,31 @@ struct LogView: View {
 
     var body: some View {
         ScrollViewReader { scroll in
-            ScrollView {
-                Text(text.suffix(20_000)).font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                Color.clear.frame(height: 1).id("end")
+            VStack(spacing: 0) {
+                HStack(spacing: 8) {
+                    Button(copied ? "Скопировано" : "Копировать") { UIPasteboard.general.string = text; copied = true }
+                    // shortcut: the last 200 KB as text, not the file; enough for a report
+                    ShareLink(item: text, subject: Text("privet@ndrei: лог")) { Text("Поделиться") }
+                    Spacer()
+                }
+                .buttonStyle(AppButton(wide: false))
+                .padding(.horizontal, 12).padding(.vertical, 4)
+                ScrollView {
+                    Text(text.suffix(20_000)).font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.colorOnSurfaceVariant).textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(12)
+                    Color.clear.frame(height: 1).id("end")
+                }
             }
             .onAppear { text = Self.tail(); scroll.scrollTo("end") }
             .toolbar {
-                ToolbarItemGroup(placement: .navigationBarTrailing) {
-                    Button { scroll.scrollTo("end") } label: { Image(systemName: "arrow.down.to.line").accessibilityLabel("В конец") }
-                    Button { UIPasteboard.general.string = text; copied = true } label: {
-                        Image(systemName: copied ? "checkmark" : "doc.on.doc").accessibilityLabel(copied ? "Скопировано" : "Копировать")
-                    }
-                    // shortcut: the last 200 KB as text, not the file; enough for a report
-                    ShareLink(item: text, subject: Text("privet@ndrei: лог")).accessibilityLabel("Поделиться")
-                }
+                Button { scroll.scrollTo("end") } label: { Image(systemName: "arrow.down.to.line").accessibilityLabel("В конец") }
             }
         }
         .onReceive(refresh) { _ in
             let new = Self.tail()
             if new != text { text = new; copied = false }
         }
-        .background(Color("Background"))
-        .navigationTitle("Лог")
-        .navigationBarTitleDisplayMode(.inline)
+        .screen("Лог")
     }
 
     private static func tail(_ limit: UInt64 = 200_000) -> String {

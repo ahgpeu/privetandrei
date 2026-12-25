@@ -7,8 +7,9 @@ cd "$(dirname "$0")/.."
 modules() { go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}}	{{.Dir}}{{end}}{{end}}' "$@"; }
 {
 	echo "Библиотеки внутри программ privet@ndrei и их лицензии."
-	{ (cd server/core && GOOS=linux modules ./server); (cd android/bridge && GOOS=android GOARCH=arm64 CGO_ENABLED=1 modules .); } |
-		sort -u -k1,1 | grep -v "^github.com/cacggghp/vk-turn-proxy	" | while IFS='	' read -r path dir; do
+	{ (cd server/core && GOOS=linux modules ./server); (cd android/bridge && GOOS=android GOARCH=arm64 CGO_ENABLED=1 modules .)
+		(cd WireGuardBridge && GOOS=ios GOARCH=arm64 CGO_ENABLED=1 modules -tags ios .); } |
+		sort -u -k1,1 | grep -v "^github.com/cacggghp/vk-turn-proxy" | while IFS='	' read -r path dir; do
 		printf '\n===== %s\n\n' "$path"
 		if [ "$path" = github.com/bogdanfinn/fhttp ]; then
 			echo "Derived from the Go standard library (net/http), under the licence of Go: see the end of this file."

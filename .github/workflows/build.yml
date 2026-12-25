@@ -109,6 +109,11 @@ jobs:
         with:
           go-version-file: WireGuardBridge/go.mod
           cache-dependency-path: WireGuardBridge/go.sum
+      - name: the same colours as on Android
+        run: |
+          colours=$(sed -nE 's/.*let (color[A-Za-z]+) = hex\(0x([0-9A-F]{6})\).*/"\1">#\2</p' ios/App/Look.swift)
+          [ -n "$colours" ]
+          for c in $colours; do grep -qF "$c" android/app/src/main/res/values/themes.xml || { echo "::error::$c"; exit 1; }; done
       - name: core for iOS
         run: make -C WireGuardBridge
       - name: app
@@ -119,7 +124,8 @@ jobs:
           xcodebuild -quiet -project PrivetAndrei.xcodeproj -scheme PrivetAndrei -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
           app=build/Build/Products/Release-iphoneos/PrivetAndrei.app
-          for f in NOTICE LICENSE PrivacyInfo.xcprivacy PlugIns/PacketTunnel.appex/PrivacyInfo.xcprivacy; do test -s "$app/$f"; done
+          [ "$(plutil -extract NSAccentColorName raw "$app/Info.plist")" = AccentColor ]
+          for f in NOTICE LICENSE THIRD_PARTY_LICENSES.txt PrivacyInfo.xcprivacy PlugIns/PacketTunnel.appex/PrivacyInfo.xcprivacy; do test -s "$app/$f"; done
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')

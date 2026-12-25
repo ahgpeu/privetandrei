@@ -4,82 +4,74 @@ struct StatusView: View {
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var tunnel: Tunnel
     @State private var picking = false
+    @State private var settings = false
 
     private var shown: Server? { tunnel.running ? store.servers.first { $0.name == tunnel.server } ?? store.selected : store.selected }
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 24) {
+            VStack(spacing: 0) {
                 serverCard
-                powerButton
-                VStack(spacing: 6) {
-                    Text(headline).font(.title2.weight(.semibold)).foregroundStyle(headlineColor)
-                    if let detail { Text(detail).font(.subheadline).foregroundStyle(.secondary) }
-                }
-                .multilineTextAlignment(.center)
-                if tunnel.connected { numbers }
+                powerButton.padding(.top, 24)
+                Text(headline).font(.title2).foregroundStyle(headlineColor).padding(.top, 20)
+                if let detail { Text(detail).font(.subheadline).foregroundStyle(Palette.colorOnSurfaceVariant).padding(.top, 4) }
+                if tunnel.running { numbers.padding(.top, 28) } else if store.servers.isEmpty { hint.padding(.top, 28) }
             }
+            .multilineTextAlignment(.center)
             .padding(16)
         }
-        .background(Color("Background"))
-        .navigationTitle("privet@ndrei")
-        .navigationBarTitleDisplayMode(.inline)
+        .screen("privet@ndrei")
         .toolbar {
-            NavigationLink { SettingsView() } label: { Image(systemName: "gearshape").accessibilityLabel("Настройки") }
+            Button { settings = true } label: { Image(systemName: "gearshape").accessibilityLabel("Настройки") }
         }
+        .navigationDestination(isPresented: $settings) { SettingsView() }
         .confirmationDialog("Сервер", isPresented: $picking, titleVisibility: .visible) {
             ForEach(store.servers) { s in Button(s.name) { tunnel.use(s) } }
             Button("Отмена", role: .cancel) {}
         }
     }
 
-    @ViewBuilder private var serverCard: some View {
-        if let server = shown {
-            Button { picking = true } label: { card(server.name, server.subtitle, "chevron.down") }.buttonStyle(.plain)
-        } else {
-            NavigationLink { SettingsView() } label: {
-                card("Нет сервера", "Добавьте сервер (адрес и пароль) или вставьте ссылку privetandrei:// в настройках", "chevron.right")
+    private var serverCard: some View {
+        Button { if store.servers.isEmpty { settings = true } else { picking = true } } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Сервер").font(.caption).foregroundStyle(Palette.colorOnSurfaceVariant)
+                    Text(shown?.name ?? "Нет сервера").font(.title3.bold())
+                    Text(shown?.subtitle ?? "Добавьте сервер в настройках").font(.subheadline).foregroundStyle(Palette.colorOnSurfaceVariant)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer()
+                Image(systemName: "chevron.down").foregroundStyle(Palette.colorOnSurfaceVariant)
             }
-            .buttonStyle(.plain)
+            .padding(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
+            .card()
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
     }
 
-    private func card(_ title: String, _ subtitle: String, _ icon: String) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Сервер").font(.caption).foregroundStyle(.secondary)
-                Text(title).font(.title3.bold())
-                Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
-            }
-            Spacer()
-            Image(systemName: icon).foregroundStyle(.secondary)
-        }
-        .padding(16)
-        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
-        .contentShape(Rectangle())
-    }
-
+    /// Grey when off, dim orange while it connects, orange when connected.
     private var powerButton: some View {
         VStack(spacing: 8) {
-            Button { tunnel.toggle() } label: {
+            Button { if tunnel.running || store.selected != nil { tunnel.toggle() } else { settings = true } } label: {
                 Image(systemName: "power")
                     .font(.system(size: 56, weight: .semibold))
-                    .foregroundStyle(tunnel.connected ? Color.black : tunnel.running ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(tunnel.connected ? Palette.colorOnPrimary : tunnel.running ? Palette.colorOnSecondaryContainer : Palette.colorOnSurfaceVariant)
                     .frame(width: 160, height: 160)
-                    .background(tunnel.connected ? Color.accentColor : tunnel.running ? Color.accentColor.opacity(0.22) : Color.white.opacity(0.1), in: Circle())
+                    .background(tunnel.connected ? Palette.colorPrimary : tunnel.running ? Palette.colorSecondaryContainer : Palette.colorSurfaceContainerHighest, in: Circle())
+                    .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .disabled(!tunnel.running && store.selected == nil)
             .accessibilityLabel(tunnel.running ? "Отключить" : "Подключить")
-            Text(tunnel.running ? "Отключить" : "Подключить").font(.subheadline.weight(.medium)).accessibilityHidden(true)
+            Text(tunnel.running ? "Отключить" : "Подключить").font(.subheadline.weight(.medium)).foregroundStyle(Palette.colorOnSurface).accessibilityHidden(true)
         }
     }
 
     private var headline: String {
-        if tunnel.preparing { return "Готовим подключение" }
+        if tunnel.preparing { return "Подключаемся…" }
         switch tunnel.status {
         case .connected: return "Подключено"
-        case .connecting: return "Подключаемся"
+        case .connecting: return "Подключаемся…"
         case .reasserting: return "Восстанавливаем связь"
         case .disconnecting: return "Отключаемся"
         default: return tunnel.failure == nil ? "Отключено" : "Не подключено"
@@ -87,12 +79,14 @@ struct StatusView: View {
     }
 
     private var headlineColor: Color {
-        if tunnel.connected { return .accentColor }
-        return tunnel.failure != nil && !tunnel.running ? .red : .primary
+        if tunnel.connected { return Palette.colorPrimary }
+        return tunnel.failure != nil && !tunnel.running ? Palette.colorError : Palette.colorOnSurface
     }
 
     private var detail: String? {
         if let failure = tunnel.failure { return failure }
+        if tunnel.preparing { return "Готовим подключение" }
+        if tunnel.status == .connecting { return "Ждём первое соединение" }
         guard let quiet = tunnel.quietSince.map({ Date().timeIntervalSince($0) }), quiet > 5 else { return nil }
         // shortcut: the call is replaced at the next start only, not under a live tunnel (Android does it by itself);
         // move it into the extension if calls turn out to die mid-session.
@@ -102,19 +96,30 @@ struct StatusView: View {
 
     private var numbers: some View {
         Grid(horizontalSpacing: 12, verticalSpacing: 16) {
-            GridRow { number("Соединения", "\(tunnel.stats.activeConns)"); number("Время", formatDuration(tunnel.stats.uptime)) }
+            GridRow { number("Соединения", "\(tunnel.stats.activeConns)"); number("Время", tunnel.connected ? formatDuration(tunnel.stats.uptime) : "—") }
             GridRow { number("Отправлено", formatBytes(tunnel.stats.txBytes)); number("Получено", formatBytes(tunnel.stats.rxBytes)) }
         }
         .padding(16)
-        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
+        .card()
     }
 
     private func number(_ title: String, _ value: String) -> some View {
         VStack(spacing: 4) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.title3.weight(.medium)).monospacedDigit()
+            Text(title).font(.caption).foregroundStyle(Palette.colorOnSurfaceVariant)
+            Text(value).font(.title3).monospacedDigit()
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
+    }
+
+    private var hint: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Нет ни одного сервера. Добавьте сервер (адрес и пароль) или вставьте ссылку privetandrei:// в настройках.").font(.subheadline)
+            Button("Открыть настройки") { settings = true }.buttonStyle(AppButton(kind: .tonal, wide: false))
+        }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .card()
     }
 }

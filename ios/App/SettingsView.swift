@@ -4,91 +4,103 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var tunnel: Tunnel
-    @State private var editing: Editing?
-    @State private var deleting: Server?
+    @State private var deleting: String?
     @State private var link: Core.Edit?
     @State private var failure: String?
 
-    private struct Editing: Identifiable { let name: String; var id: String { name } } // "" = a new server
-
     var body: some View {
-        List {
-            Section {
+        ScrollView {
+            VStack(spacing: 8) {
+                Header("Серверы")
+                if store.servers.isEmpty {
+                    Note("Серверов пока нет. Добавьте сервер: нужны адрес с портом и пароль сервера. Или вставьте ссылку privetandrei://, которую вам прислали.")
+                }
                 ForEach(store.servers, content: row)
-                Button { editing = Editing(name: "") } label: { Label("Добавить сервер", systemImage: "plus") }
-            } header: { Text("Серверы") } footer: {
-                Text(store.servers.isEmpty
-                    ? "Серверов пока нет. Нужны адрес с портом и пароль сервера. Или вставьте ссылку privetandrei://, которую вам прислали."
-                    : "Нажмите на сервер, чтобы подключаться через него. Карандаш — изменить, смахните влево — удалить.")
+                NavigationLink { ServerEditView(original: "") } label: { Label("Добавить сервер", systemImage: "plus") }.buttonStyle(AppButton(kind: .tonal))
+                if !store.servers.isEmpty { Note("Нажмите на сервер, чтобы подключаться через него. Карандаш — изменить, корзина — удалить.") }
+
+                Header("Импорт")
+                Button("Вставить ссылку privetandrei:// из буфера", action: paste).buttonStyle(AppButton())
+
+                Header("О приложении")
+                Note("privet@ndrei \(Self.version). Свободная программа, GPL-3.0, на основе vk-turn-proxy-ios (anton48) и vk-turn-proxy (cacggghp).")
+                NavigationLink("Авторы и лицензия") { LicenseView() }.buttonStyle(AppButton())
+                if let source = Self.source { Link("Исходный код", destination: source).buttonStyle(AppButton()) }
             }
-            Section("Импорт") {
-                Button("Вставить ссылку privetandrei:// из буфера", action: paste)
-            }
-            Section {
-                NavigationLink("Авторы и лицензия") { LicenseView() }
-                if let source = Self.source { Link("Исходный код", destination: source) }
-            } header: { Text("О приложении") } footer: {
-                Text("privet@ndrei \(Self.version). Свободная программа, GPL-3.0, на основе vk-turn-proxy.")
-            }
+            .padding(16)
         }
-        .appBackground()
-        .navigationTitle("Настройки")
-        .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $editing) { e in NavigationStack { ServerEditView(original: e.name) } }
+        .screen("Настройки")
         .linkPrompt($link, failure: $failure)
-        .confirmationDialog("Удалить сервер «\(deleting?.name ?? "")»?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-                            titleVisibility: .visible, presenting: deleting) { server in
-            Button("Удалить", role: .destructive) { attempt { try store.delete(server.name) } }
-            Button("Отмена", role: .cancel) {}
-        } message: { _ in Text("Его настройки, включая пароль, будут удалены с телефона.") }
+        .deletePrompt($deleting, failure: $failure)
     }
 
     private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-    /// GPL: the app says where its source is. SOURCE_URL in project.yml; empty while there is no such page.
+    /// GPL: the app says where its source is. SOURCE_URL in project.yml.
     private static let source = (Bundle.main.object(forInfoDictionaryKey: "SourceURL") as? String).flatMap { $0.isEmpty ? nil : URL(string: $0) }
 
     private func row(_ server: Server) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 0) {
             Button {
                 if server.supported { tunnel.use(server) } else { failure = "\(server.modeLabel): к «\(server.name)» подключиться нельзя" }
             } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: "checkmark").foregroundStyle(Color.accentColor).opacity(server == store.selected ? 1 : 0)
+                    Image(systemName: "checkmark").foregroundStyle(Palette.colorPrimary).frame(width: 24).opacity(server == store.selected ? 1 : 0)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(server.name).font(.headline).foregroundStyle(Color.primary)
-                        Text(server.subtitle).font(.subheadline).foregroundStyle(Color.secondary)
+                        Text(server.name).font(.headline)
+                        Text(server.subtitle).font(.footnote).foregroundStyle(Palette.colorOnSurfaceVariant)
                     }
-                    Spacer()
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
                 }
                 .contentShape(Rectangle())
             }
             .accessibilityAddTraits(server == store.selected ? .isSelected : [])
-            Button { editing = Editing(name: server.name) } label: {
-                Image(systemName: "pencil").frame(width: 44, height: 44).accessibilityLabel("Изменить \(server.name)")
-            }
+            NavigationLink { ServerEditView(original: server.name) } label: { icon("pencil").accessibilityLabel("Изменить \(server.name)") }
+            Button { deleting = server.name } label: { icon("trash").accessibilityLabel("Удалить \(server.name)") }
         }
-        .buttonStyle(.borderless) // two buttons in one row: each takes only its own taps
-        .swipeActions {
-            Button("Удалить", role: .destructive) {
-                if tunnel.running, tunnel.server == server.name { failure = "Сначала отключитесь от этого сервера" } else { deleting = server }
-            }
-            .tint(.red) // the app's own tint would win over the role's red
-        }
+        .buttonStyle(.plain)
+        .padding(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 4))
+        .card()
+    }
+
+    private func icon(_ name: String) -> some View {
+        Image(systemName: name).foregroundStyle(Palette.colorOnSurfaceVariant).frame(width: 44, height: 44).contentShape(Rectangle())
     }
 
     private func paste() {
         guard let text = UIPasteboard.general.string, !text.isEmpty else { failure = "В буфере обмена ничего нет"; return }
-        attempt { link = try Core.applyLink(store.backup, text) }
-    }
-
-    private func attempt(_ body: () throws -> Void) {
-        do { try body() } catch { failure = error.localizedDescription }
+        do { link = try Core.applyLink(store.backup, text) } catch { failure = error.localizedDescription }
     }
 }
 
-/// NOTICE and LICENSE of the repository, as they are.
+extension View {
+    /// Asks before the named server is deleted; one in use is not.
+    func deletePrompt(_ name: Binding<String?>, failure: Binding<String?>, done: @escaping () -> Void = {}) -> some View {
+        modifier(DeletePrompt(name: name, failure: failure, done: done))
+    }
+}
+
+private struct DeletePrompt: ViewModifier {
+    @EnvironmentObject private var store: Store
+    @EnvironmentObject private var tunnel: Tunnel
+    @Binding var name: String?
+    @Binding var failure: String?
+    let done: () -> Void
+
+    func body(content: Content) -> some View {
+        content.alert("Удалить сервер «\(name ?? "")»?", isPresented: Binding(get: { name != nil }, set: { if !$0 { name = nil } }), presenting: name) { server in
+            Button("Удалить", role: .destructive) {
+                if tunnel.running, tunnel.server == server { failure = "Сначала отключитесь от этого сервера"; return }
+                do { try store.delete(server); done() } catch { failure = error.localizedDescription }
+            }
+            Button("Отмена", role: .cancel) {}
+        } message: { _ in Text("Его настройки, включая пароль, будут удалены с телефона.") }
+    }
+}
+
+/// NOTICE, LICENSE and the libraries' licences of the repository, as they are.
 private struct LicenseView: View {
-    private let paragraphs = ["NOTICE", "LICENSE"].flatMap { name -> [String] in
+    private let paragraphs = ["NOTICE", "LICENSE", "THIRD_PARTY_LICENSES.txt"].flatMap { name -> [String] in
         guard let url = Bundle.main.url(forResource: name, withExtension: nil), let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
         return text.components(separatedBy: "\n\n")
     }
@@ -99,11 +111,10 @@ private struct LicenseView: View {
                 ForEach(paragraphs.indices, id: \.self) { Text(paragraphs[$0]) }
             }
             .font(.footnote)
+            .foregroundStyle(Palette.colorOnSurface)
             .textSelection(.enabled)
             .padding(16)
         }
-        .background(Color("Background"))
-        .navigationTitle("Авторы и лицензия")
-        .navigationBarTitleDisplayMode(.inline)
+        .screen("Авторы и лицензия")
     }
 }

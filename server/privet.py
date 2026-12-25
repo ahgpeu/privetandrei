@@ -599,7 +599,7 @@ def setup(a):
         os.makedirs(f"{WG_DIR}/{iface}", mode=0o700, exist_ok=True)
         write_private(conf, "\n".join([
             "[Interface]", f"Address = {base}.1/24", "MTU = 1280", f"ListenPort = {wg_port}", f"PrivateKey = {sh('wg', 'genkey')}",
-            "PostUp = /usr/lib/privetandrei/net up %i", "PostDown = /usr/lib/privetandrei/net down %i", ""]))
+            ""]))
     else:
         text = read(conf)
         base = re.search(r"^Address\s*=\s*(\d+\.\d+\.\d+)\.", text, re.M)[1]

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Internet for the clients: forwarding, NAT and MSS clamping. wg-quick calls it
+# Internet for the clients: forwarding, NAT and MSS clamping. systemd calls it
 # as the interface goes up and down.   net up|down IFACE
 set -e
 table=privetandrei

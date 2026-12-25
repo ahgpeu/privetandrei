@@ -9,6 +9,7 @@ root=build/$arch; rm -rf "$root"; mkdir -p "$root/DEBIAN"
 install -Dm755 privet.py "$root/usr/bin/privet"
 install -Dm755 debian/net "$root/usr/lib/privetandrei/net"
 install -Dm644 -t "$root/usr/lib/systemd/system" debian/*.service
+install -Dm644 debian/nat.conf "$root/usr/lib/systemd/system/wg-quick@privet0.service.d/nat.conf"
 install -Dm644 -t "$root/usr/share/doc/privetandrei-server" README.md ../NOTICE ../CHANGES.md ../THIRD_PARTY_LICENSES.txt
 install -Dm644 core/LICENSE "$root/usr/share/doc/privetandrei-server/copyright"
 install -m755 debian/preinst debian/postinst debian/prerm debian/postrm "$root/DEBIAN/"

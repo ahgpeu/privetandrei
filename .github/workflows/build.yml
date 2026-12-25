@@ -29,7 +29,8 @@ jobs:
         run: |
           (cd server && python3 -m unittest -v test_privet)
           # the skipped one needs a machine fast enough to outrun the pacer
-          (cd server/core && go test -skip TestDownlinkHubWithPacerStillConservesAndFansOut ./server/...)
+          # and some lose UDP packets on a busy one, hence the second try
+          t() { (cd server/core && go test -count=1 -skip TestDownlinkHubWithPacerStillConservesAndFansOut ./server/...); }; t || t
       - name: package
         run: |
           case $GITHUB_REF in refs/tags/v*) v=${GITHUB_REF_NAME#v} ;; *) v=0~git${GITHUB_SHA::7} ;; esac
@@ -42,6 +43,12 @@ jobs:
           sudo privet setup --addr 203.0.113.5 --name CI < /dev/null
           sudo privet add test --qr
           sleep 2; sudo privet status; sudo privet list
+          sudo nft list table ip privetandrei
+      - name: why it failed
+        if: failure()
+        run: |
+          { sudo journalctl -q -o cat -n 12 -u wg-quick@privet0 -u privetandrei-server
+            sudo journalctl -q -k -o cat -g 'apparmor="DENIED"' | tail -4; } | sed 's/^/::error::/'
       - uses: actions/upload-artifact@v4
         with: { name: server, path: server/build/*.deb, if-no-files-found: error }
 

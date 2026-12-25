@@ -1,6 +1,6 @@
 # privet@ndrei: сервер
 
-Пакет для Debian 12, 13 и Ubuntu 22.04, 24.04, amd64 и arm64 (на ARM пока не проверялся). Ставит WireGuard, принимающий сервер (DTLS-SRTP) перед ним, NAT и команду `privet`.
+Пакет для Debian 12, 13 и Ubuntu 22.04, 24.04, 26.04, amd64 и arm64 (на ARM пока не проверялся). Ставит WireGuard, принимающий сервер (DTLS-SRTP) перед ним, NAT и команду `privet`.
 
 ## Установка
 

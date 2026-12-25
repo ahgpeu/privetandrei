@@ -25,7 +25,7 @@ struct LogView: View {
             }
             .onAppear { text = Self.tail(); scroll.scrollTo("end") }
             .toolbar {
-                Button { scroll.scrollTo("end") } label: { Image(systemName: "arrow.down.to.line").accessibilityLabel("В конец") }
+                Button { scroll.scrollTo("end") } label: { Image(systemName: "arrow.down.to.line").foregroundStyle(Palette.colorOnSurfaceVariant).accessibilityLabel("В конец") }
             }
         }
         .onReceive(refresh) { _ in

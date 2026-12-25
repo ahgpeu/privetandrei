@@ -36,7 +36,7 @@ struct RootView: View {
     var body: some View {
         TabView {
             NavigationStack { StatusView() }.tabItem { Label("Состояние", systemImage: "shield") }
-            NavigationStack { LogView() }.tabItem { Label("Лог", systemImage: "doc.plaintext") }
+            NavigationStack { LogView() }.tabItem { Label("Лог", systemImage: "list.bullet") }
         }
         .onReceive(second) { _ in if scene == .active { tunnel.poll() } }
         .onOpenURL { url in

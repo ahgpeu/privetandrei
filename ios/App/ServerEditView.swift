@@ -21,7 +21,7 @@ struct ServerEditView: View {
         .screen(original.isEmpty ? "Новый сервер" : original)
         .toolbar {
             if !original.isEmpty {
-                Button { deleting = original } label: { Image(systemName: "trash").accessibilityLabel("Удалить") }
+                Button { deleting = original } label: { Image(systemName: "trash.fill").foregroundStyle(Palette.colorOnSurfaceVariant).accessibilityLabel("Удалить") }
             }
         }
         .onAppear(perform: load)

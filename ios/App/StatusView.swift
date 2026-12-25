@@ -22,7 +22,7 @@ struct StatusView: View {
         }
         .screen("privet@ndrei")
         .toolbar {
-            Button { settings = true } label: { Image(systemName: "gearshape").accessibilityLabel("Настройки") }
+            Button { settings = true } label: { Image(systemName: "gearshape.fill").foregroundStyle(Palette.colorOnSurfaceVariant).accessibilityLabel("Настройки") }
         }
         .navigationDestination(isPresented: $settings) { SettingsView() }
         .confirmationDialog("Сервер", isPresented: $picking, titleVisibility: .visible) {

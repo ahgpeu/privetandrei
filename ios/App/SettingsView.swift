@@ -44,7 +44,7 @@ struct SettingsView: View {
                 if server.supported { tunnel.use(server) } else { failure = "\(server.modeLabel): к «\(server.name)» подключиться нельзя" }
             } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: "checkmark").foregroundStyle(Palette.colorPrimary).frame(width: 24).opacity(server == store.selected ? 1 : 0)
+                    Image(systemName: "checkmark").foregroundStyle(Palette.colorOnSurfaceVariant).frame(width: 24).opacity(server == store.selected ? 1 : 0)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(server.name).font(.headline)
                         Text(server.subtitle).font(.footnote).foregroundStyle(Palette.colorOnSurfaceVariant)
@@ -56,7 +56,7 @@ struct SettingsView: View {
             }
             .accessibilityAddTraits(server == store.selected ? .isSelected : [])
             NavigationLink { ServerEditView(original: server.name) } label: { icon("pencil").accessibilityLabel("Изменить \(server.name)") }
-            Button { deleting = server.name } label: { icon("trash").accessibilityLabel("Удалить \(server.name)") }
+            Button { deleting = server.name } label: { icon("trash.fill").accessibilityLabel("Удалить \(server.name)") }
         }
         .buttonStyle(.plain)
         .padding(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 4))
@@ -64,7 +64,7 @@ struct SettingsView: View {
     }
 
     private func icon(_ name: String) -> some View {
-        Image(systemName: name).foregroundStyle(Palette.colorOnSurfaceVariant).frame(width: 44, height: 44).contentShape(Rectangle())
+        Image(systemName: name).fontWeight(.bold).foregroundStyle(Palette.colorPrimary).frame(width: 44, height: 44).contentShape(Rectangle())
     }
 
     private func paste() {

@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: MIT
+
+package bridge
+
+// The iOS app's way in. It has no gomobile: WireGuardBridge exports one C
+// function (appCall) over Call, so the servers, the links and the calls are
+// the same code on both phones.
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+)
+
+// Call runs the named function on its string arguments (a JSON array) and
+// returns {"result":…} or {"error":…} as JSON.
+func Call(method, argsJSON string) string {
+	out := map[string]string{}
+	if result, err := dispatch(method, argsJSON); err != nil {
+		out["error"] = err.Error()
+	} else {
+		out["result"] = result
+	}
+	raw, _ := json.Marshal(out)
+	return string(raw)
+}
+
+func dispatch(method, argsJSON string) (string, error) {
+	var a []string
+	if err := json.Unmarshal([]byte(argsJSON), &a); err != nil {
+		return "", fmt.Errorf("%s: arguments: %v", method, err)
+	}
+	fn, ok := map[string]struct {
+		args int
+		run  func() (string, error)
+	}{
+		"servers":      {1, func() (string, error) { return Servers(a[0]) }},
+		"getServer":    {2, func() (string, error) { return GetServer(a[0], a[1]) }},
+		"checkServer":  {1, func() (string, error) { return CheckServer(a[0]) }},
+		"saveServer":   {3, func() (string, error) { return SaveServer(a[0], a[1], a[2]) }},
+		"deleteServer": {2, func() (string, error) { return DeleteServer(a[0], a[1]) }},
+		"applyLink":    {2, func() (string, error) { return ApplyLink(a[0], a[1]) }},
+		"publicKey":    {1, func() (string, error) { return PublicKey(a[0]) }},
+		"prepareCalls": {1, func() (string, error) { return PrepareCalls(a[0]) }},
+		"tunnelConfig": {3, func() (string, error) { return TunnelConfig(a[0], a[1], a[2]) }},
+	}[method]
+	if !ok {
+		return "", fmt.Errorf("unknown method %q", method)
+	}
+	if len(a) != fn.args {
+		return "", fmt.Errorf("%s: %d arguments, want %d", method, len(a), fn.args)
+	}
+	return fn.run()
+}
+
+// TunnelConfig is what the iOS tunnel extension starts the named server with:
+// the providerConfiguration PacketTunnelProvider.startTunnel reads, as JSON.
+// The same settings as Start; dataDir keeps this install's WRAP-A device id.
+func TunnelConfig(backupJSON, serverName, dataDir string) (string, error) {
+	b, err := parseBackup(backupJSON)
+	if err != nil {
+		return "", err
+	}
+	st, err := b.selectSettings(serverName)
+	if err != nil {
+		return "", err
+	}
+	// The keys are WireGuardBridge's ProxyConfig; call_test.go holds the two together.
+	core := map[string]any{
+		"vk_link":                    st.VKLinks[0],
+		"peer_addr":                  st.PeerAddress,
+		"turn_servers":               st.TurnServers,
+		"use_dtls":                   true,
+		"use_udp":                    st.UseUDP,
+		"use_srtp":                   !st.UseWrapA,
+		"num_conns":                  st.NumConns,
+		"cred_pool_cooldown_seconds": int(st.CredPoolCooldown.Seconds()),
+		"force_legacy_captcha":       st.ForceLegacyCaptcha,
+		"uplink_pace_kib":            st.UplinkPaceKiB,
+		"uplink_pace_burst_kib":      16,
+	}
+	out := map[string]any{
+		"server_name":    st.ServerName,
+		"peer_address":   st.PeerAddress,
+		"tunnel_address": st.TunnelAddress,
+		"dns_servers":    strings.Join(st.DNSServers, ","),
+		"mtu":            fmt.Sprint(st.MTU), // the extension reads a string
+		"mtu_explicit":   st.MTUExplicit,
+		"use_wrap_a":     st.UseWrapA,
+		"wg_config":      "", // WRAP-A: the server mints it
+	}
+	if st.UseWrapA {
+		if st.DeviceID == "" {
+			st.DeviceID = installID(dataDir)
+		}
+		core["use_wrap_a"], core["wrap_a_password"], core["device_id"] = true, st.WrapAPassword, st.DeviceID
+	} else {
+		out["wg_config"] = st.uapi(keepalive)
+	}
+	raw, err := json.Marshal(core)
+	if err != nil {
+		return "", err
+	}
+	out["proxy_config"] = string(raw)
+	raw, err = json.Marshal(out)
+	return string(raw), err
+}

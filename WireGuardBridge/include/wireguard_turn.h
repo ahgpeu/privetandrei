@@ -353,4 +353,11 @@ const char *csqttGetRelayIP(int32_t handle);
 /// later when the client stopped on its own (a DENIED from the server).
 const char *csqttGetError(int32_t handle);
 
+/// privet@ndrei (ios/): the code it shares with the Android app — servers,
+/// links, calls, the tunnel's start config (android/bridge/call.go has the
+/// methods). Blocking: "prepareCalls" goes to the network.
+/// @param argsJSON JSON array of strings
+/// @return {"result":"…"} or {"error":"…"} (caller must free)
+const char *appCall(const char *method, const char *argsJSON);
+
 #endif /* WIREGUARD_TURN_H */

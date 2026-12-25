@@ -7,6 +7,11 @@ import os.log
 class SharedLogger {
     static let shared = SharedLogger()
 
+    /// The App Group app and extension share. A fork's target names its own in
+    /// Info.plist (ios/project.yml, "AppGroup"); without the key it is this app's.
+    static let appGroup = Bundle.main.object(forInfoDictionaryKey: "AppGroup") as? String
+        ?? "group.com.vkturnproxy.app"
+
     private let fileURL: URL?
     private let queue = DispatchQueue(label: "com.vkturnproxy.logger", qos: .utility)
     // Per-file rotation threshold. When current vpn.log exceeds this size,
@@ -29,7 +34,7 @@ class SharedLogger {
         dateFormatter.locale = Locale(identifier: "en_US_POSIX")
 
         if let container = FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: "group.com.vkturnproxy.app"
+            forSecurityApplicationGroupIdentifier: Self.appGroup
         ) {
             fileURL = container.appendingPathComponent("vpn.log")
         } else {
@@ -47,7 +52,7 @@ class SharedLogger {
     private static func logAppGroupFailure() {
         let who = Bundle.main.bundlePath.hasSuffix(".appex") ? "extension" : "main app"
         logDiagnostic("App Group unavailable to \(who). "
-                    + AppEntitlements.appGroupDiagnosis(required: "group.com.vkturnproxy.app"),
+                    + AppEntitlements.appGroupDiagnosis(required: appGroup),
                       category: "AppGroup")
     }
 

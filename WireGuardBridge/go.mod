@@ -4,8 +4,16 @@ go 1.26.0
 
 require (
 	github.com/cacggghp/vk-turn-proxy v0.0.0
-	golang.org/x/sys v0.40.0
+	github.com/cacggghp/vk-turn-proxy/android/bridge v0.0.0
+	golang.org/x/sys v0.41.0
 	golang.zx2c4.com/wireguard v0.0.0-20250521234502-f333402bd9cb
+)
+
+require (
+	golang.org/x/mobile v0.0.0-20260211191516-dcd2a3258864 // indirect
+	golang.org/x/mod v0.33.0 // indirect
+	golang.org/x/sync v0.20.0 // indirect
+	golang.org/x/tools v0.42.0 // indirect
 )
 
 require (
@@ -34,12 +42,14 @@ require (
 	github.com/showwin/speedtest-go v1.7.11 // indirect
 	github.com/tam7t/hpkp v0.0.0-20160821193359-2b70b4024ed5 // indirect
 	github.com/wlynxg/anet v0.0.5 // indirect
-	golang.org/x/crypto v0.47.0 // indirect
-	golang.org/x/net v0.48.0 // indirect
+	golang.org/x/crypto v0.48.0 // indirect
+	golang.org/x/net v0.50.0 // indirect
 	golang.org/x/text v0.35.0 // indirect
 	golang.zx2c4.com/wintun v0.0.0-20230126152724-0fa3db229ce2 // indirect
 )
 
 replace github.com/cacggghp/vk-turn-proxy => ..
+
+replace github.com/cacggghp/vk-turn-proxy/android/bridge => ../android/bridge
 
 replace github.com/showwin/speedtest-go => ../third_party/speedtest-go

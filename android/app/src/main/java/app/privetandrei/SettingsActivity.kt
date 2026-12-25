@@ -1,0 +1,104 @@
+package app.privetandrei
+
+import android.content.ClipboardManager
+import android.content.Intent
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.R as M
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import app.privetandrei.bridge.Bridge
+
+/** Everything that sets the app up: the servers and their import. */
+class SettingsActivity : AppCompatActivity() {
+    private val store by lazy { Store(this) }
+    private lateinit var body: LinearLayout
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        material()
+        super.onCreate(savedInstanceState)
+        body = vertical(16)
+        val root = vertical().apply {
+            addView(toolbar("Настройки", back = true))
+            addView(ScrollView(context).apply { addView(body) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+        }
+        padForBars(root)
+        setContentView(root)
+    }
+
+    override fun onResume() { super.onResume(); render() } // back from the editor
+
+    private fun render() {
+        body.removeAllViews()
+        val running = TunnelService.running
+
+        body.addView(header("Серверы"))
+        val servers = store.servers()
+        if (servers.isEmpty()) body.addView(note("Серверов пока нет. Добавьте сервер: нужны адрес с портом и пароль сервера. Или вставьте ссылку privetandrei://, которую вам прислали."))
+        val active = store.selected
+        for (s in servers) {
+            val row = LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(16), dp(10), dp(4), dp(10))
+                addView(ImageView(context).apply {
+                    setImageResource(R.drawable.ic_check)
+                    visibility = if (s.name == active) View.VISIBLE else View.INVISIBLE
+                    contentDescription = "Выбран"
+                }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(12) })
+                addView(vertical().apply {
+                    addView(text(s.name, M.attr.textAppearanceTitleMedium))
+                    addView(text("${modeLabel(s.mode)} · ${s.address}", M.attr.textAppearanceBodySmall, M.attr.colorOnSurfaceVariant))
+                }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+                addView(MaterialButton(context, null, M.attr.materialIconButtonStyle).apply {
+                    setIconResource(R.drawable.ic_edit)
+                    contentDescription = "Изменить ${s.name}"
+                    setOnClickListener { editServer(s.name) }
+                })
+                addView(MaterialButton(context, null, M.attr.materialIconButtonStyle).apply {
+                    setIconResource(R.drawable.ic_delete)
+                    contentDescription = "Удалить ${s.name}"
+                    setOnClickListener { deleteServer(s.name) }
+                })
+            }
+            body.addView(card(row).apply { setOnClickListener { store.use(s); render() } })
+        }
+        body.addView(button("Добавить сервер", tonal = true) { editServer("") }.apply { setIconResource(R.drawable.ic_add) })
+        if (servers.isNotEmpty()) body.addView(note("Нажмите на сервер, чтобы подключаться через него. Карандаш — изменить, корзина — удалить."))
+
+        body.addView(header("Приложения"))
+        val bypass = store.bypass.count { runCatching { packageManager.getApplicationInfo(it, 0) }.isSuccess } // without the uninstalled
+        body.addView(button("Приложения мимо VPN: " + if (bypass == 0) "нет" else "$bypass") { startActivity(Intent(this, AppsActivity::class.java)) })
+
+        body.addView(header("Импорт"))
+        body.addView(button("Вставить ссылку privetandrei:// из буфера") {
+            val clip = getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
+            if (clip.isNullOrBlank()) Toast.makeText(this, "В буфере обмена ничего нет", Toast.LENGTH_SHORT).show() else store.applyLink(clip, ::render)
+        })
+        if (running) body.addView(note("Туннель подключён: изменения начнут действовать после переподключения."))
+    }
+
+    private fun button(label: String, tonal: Boolean = false, click: () -> Unit) =
+        MaterialButton(this, null, if (tonal) M.attr.materialButtonTonalStyle else M.attr.materialButtonOutlinedStyle).apply {
+            text = label
+            setOnClickListener { click() }
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
+        }
+
+    private fun editServer(name: String) = startActivity(Intent(this, ServerEditActivity::class.java).putExtra(ServerEditActivity.EXTRA_NAME, name))
+
+    private fun deleteServer(name: String) {
+        if (TunnelService.running && TunnelService.server == name) { Toast.makeText(this, "Сначала отключитесь от этого сервера", Toast.LENGTH_SHORT).show(); return }
+        MaterialAlertDialogBuilder(this).setTitle("Удалить сервер «$name»?")
+            .setMessage("Его настройки, включая пароль, будут удалены с телефона.")
+            .setPositiveButton("Удалить") { _, _ -> store.edit(done = ::render) { Bridge.deleteServer(store.backup(), name) } }
+            .setNegativeButton("Отмена", null).show()
+    }
+}

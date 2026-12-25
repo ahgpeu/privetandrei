@@ -5,7 +5,7 @@
 ## Установка
 
 ```bash
-sudo apt install ./privetandrei-server_amd64.deb
+sudo apt install --no-install-recommends ./privetandrei-server_amd64.deb
 ```
 ```bash
 sudo privet setup

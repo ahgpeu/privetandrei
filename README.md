@@ -13,7 +13,7 @@ VPN-туннель до собственного сервера: WireGuard по�
 1. На странице [Releases](../../releases/latest) скачайте на сервер `privetandrei-server_amd64.deb` (для ARM — `_arm64`) и установите:
 
    ```bash
-   sudo apt install ./privetandrei-server_amd64.deb
+   sudo apt install --no-install-recommends ./privetandrei-server_amd64.deb
    ```
    ```bash
    sudo privet setup

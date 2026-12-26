@@ -237,7 +237,7 @@ class MainActivity : AppCompatActivity() {
 
         val missing = when {
             running -> null
-            all.isEmpty() -> "Нет ни одного сервера. Добавьте сервер (адрес и пароль) или вставьте ссылку privetandrei:// в настройках."
+            all.isEmpty() -> "Нет ни одного сервера. Добавьте сервер (адрес и пароль) или вставьте ссылку в настройках."
             else -> null
         }
         hint.visibility = if (missing != null) View.VISIBLE else View.GONE

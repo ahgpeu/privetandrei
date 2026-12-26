@@ -170,7 +170,7 @@ func linkPayload(link string) ([]byte, error) {
 		case "wdtt", "freeturn", "csqtt":
 			return nil, fmt.Errorf("ссылки %s:// — для режимов WRAP-A, WRAP-S и csqtt, эта сборка их не поддерживает", strings.ToLower(u.Scheme))
 		default:
-			return nil, fmt.Errorf("схема %q не поддерживается, нужна privetandrei://", u.Scheme)
+			return nil, fmt.Errorf("схема %q не поддерживается, нужна privetandrei:// или vkturnproxy://", u.Scheme)
 		}
 		if u.Host != "" && !strings.EqualFold(u.Host, "import") {
 			return nil, fmt.Errorf("в ссылке должен быть import, а не %q", u.Host)

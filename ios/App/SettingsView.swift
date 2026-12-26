@@ -13,14 +13,14 @@ struct SettingsView: View {
             VStack(spacing: 8) {
                 Header("Серверы")
                 if store.servers.isEmpty {
-                    Note("Серверов пока нет. Добавьте сервер: нужны адрес с портом и пароль сервера. Или вставьте ссылку privetandrei://, которую вам прислали.")
+                    Note("Серверов пока нет. Добавьте сервер: нужны адрес с портом и пароль сервера. Или вставьте ссылку, которую вам прислали.")
                 }
                 ForEach(store.servers, content: row)
                 NavigationLink { ServerEditView(original: "") } label: { Label("Добавить сервер", systemImage: "plus") }.buttonStyle(AppButton(kind: .tonal))
                 if !store.servers.isEmpty { Note("Нажмите на сервер, чтобы подключаться через него. Карандаш — изменить, корзина — удалить.") }
 
                 Header("Импорт")
-                Button("Вставить ссылку privetandrei:// из буфера", action: paste).buttonStyle(AppButton())
+                Button("Вставить ссылку из буфера\nprivetandrei:// или vkturnproxy://", action: paste).buttonStyle(AppButton())
 
                 Header("О приложении")
                 Note("privet@ndrei \(Self.version). Свободная программа, GPL-3.0, на основе vk-turn-proxy-ios (anton48) и vk-turn-proxy (cacggghp).")

@@ -114,7 +114,7 @@ struct StatusView: View {
 
     private var hint: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Нет ни одного сервера. Добавьте сервер (адрес и пароль) или вставьте ссылку privetandrei:// в настройках.").font(.subheadline)
+            Text("Нет ни одного сервера. Добавьте сервер (адрес и пароль) или вставьте ссылку в настройках.").font(.subheadline)
             Button("Открыть настройки") { settings = true }.buttonStyle(AppButton(kind: .tonal, wide: false))
         }
         .multilineTextAlignment(.leading)

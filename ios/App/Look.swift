@@ -28,7 +28,8 @@ struct AppButton: ButtonStyle {
         configuration.label
             .font(.subheadline.weight(.medium))
             .foregroundStyle(text)
-            .padding(.horizontal, 20)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 20).padding(.vertical, 8)
             .frame(maxWidth: wide ? .infinity : nil, minHeight: 44)
             .background(fill, in: Capsule())
             .overlay(Capsule().strokeBorder(kind == .outlined ? Palette.colorOutline : Color.clear))

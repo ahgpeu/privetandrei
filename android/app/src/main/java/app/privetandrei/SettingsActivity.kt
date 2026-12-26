@@ -43,7 +43,7 @@ class SettingsActivity : AppCompatActivity() {
 
         body.addView(header("Серверы"))
         val servers = store.servers()
-        if (servers.isEmpty()) body.addView(note("Серверов пока нет. Добавьте сервер: нужны адрес с портом и пароль сервера. Или вставьте ссылку privetandrei://, которую вам прислали."))
+        if (servers.isEmpty()) body.addView(note("Серверов пока нет. Добавьте сервер: нужны адрес с портом и пароль сервера. Или вставьте ссылку, которую вам прислали."))
         val active = store.selected
         for (s in servers) {
             val row = LinearLayout(this).apply {
@@ -79,7 +79,7 @@ class SettingsActivity : AppCompatActivity() {
         body.addView(button("Приложения мимо VPN: " + if (bypass == 0) "нет" else "$bypass") { startActivity(Intent(this, AppsActivity::class.java)) })
 
         body.addView(header("Импорт"))
-        body.addView(button("Вставить ссылку privetandrei:// из буфера") {
+        body.addView(button("Вставить ссылку из буфера\nprivetandrei:// или vkturnproxy://") {
             val clip = getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
             if (clip.isNullOrBlank()) Toast.makeText(this, "В буфере обмена ничего нет", Toast.LENGTH_SHORT).show() else store.applyLink(clip, ::render)
         })

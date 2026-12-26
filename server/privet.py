@@ -4,8 +4,7 @@ or from Telegram (`privet bot-run`, admins only).
 
 A client is a [Peer] in the interface's conf plus a row in clients.db
 (name|ip|pub|created|note) and the key files next to it. New clients get a
-privetandrei:// link for our app and the same one as vkturnproxy:// for the
-original iOS app. Blocking comments the peer's block out of the conf ("#off# ")
+privetandrei:// link, the same for Android and iPhone. Blocking comments the peer's block out of the conf ("#off# ")
 and drops it from the running interface, so nothing is lost and unblocking
 puts it back.
 
@@ -388,7 +387,7 @@ HELP = """Клиенты WireGuard на {server}.
 /name <code>IP</code> <code>имя</code> [заметка] — назвать клиента без имени
 /note <code>имя</code> текст — заметка (кто это)
 
-Имя — латиница, цифры, точка, _ и -. Заметка — что угодно, например «Дима, iPhone»."""
+Имя — латиница, цифры, точка, _ и -. Заметка — что угодно, например «рабочий телефон»."""
 
 
 # Telegram
@@ -429,11 +428,9 @@ class Bot:
 
     def send_link(self, chat, c):
         link = link_for(c)
-        self.say(chat, f"Ссылка для <b>{esc(title(c))}</b>. Перешлите ту, что подходит к телефону: её вставляют в приложении кнопкой "
-                       "«Вставить ссылку». В ней закрытый ключ: только для одного устройства, больше никому не отправляйте.")
-        self.say(chat, f"Android, privet@ndrei:\n<code>{link}</code>")
-        # the iOS app knows only its own scheme; the contents are the same
-        self.say(chat, f"iPhone, VK TURN Proxy:\n<code>{link.replace('privetandrei:', 'vkturnproxy:', 1)}</code>")
+        self.say(chat, f"Ссылка для <b>{esc(title(c))}</b>, подходит для Android и iPhone. Её вставляют в приложении privet@ndrei: "
+                       "«Настройки» → «Вставить ссылку». В ней закрытый ключ: только для одного устройства, больше никому не отправляйте.")
+        self.say(chat, f"<code>{link}</code>")
 
     def command(self, chat, text):
         cmd, _, rest = text.strip().partition(" ")

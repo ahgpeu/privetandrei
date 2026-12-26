@@ -106,16 +106,15 @@ class Conf(unittest.TestCase):
         self.assertIsInstance(s["peerAddress"], str)
         self.assertIs(s["vkAuth"], True)
 
-    def test_send_link_both_apps(self):
+    def test_send_link(self):
         said, real = [], w.link_for
         w.link_for = lambda c: w.build_link("vasya", "PRIV=", "10.66.66.24", "SRVPUB=", "PSK=")
         self.addCleanup(setattr, w, "link_for", real)
         bot = w.Bot("t", {1}, "")
         bot.say = lambda chat, text, buttons=None: said.append(text)
         bot.send_link(1, {"name": "vasya", "pub": "k"})
-        android, iphone = (t.split("<code>")[1].split("</code>")[0] for t in said[1:])
-        self.assertTrue(android.startswith("privetandrei://import?data="))
-        self.assertEqual(iphone, android.replace("privetandrei:", "vkturnproxy:"))  # the iOS app knows only its own scheme
+        self.assertEqual(len(said), 2)  # the link comes alone, ready to be forwarded
+        self.assertRegex(said[1], r"^<code>privetandrei://import\?data=[\w-]+</code>$")
 
     def test_line_icons(self):
         c = {"name": "a", "ip": "10.0.0.2", "pub": "k", "note": "", "off": False}

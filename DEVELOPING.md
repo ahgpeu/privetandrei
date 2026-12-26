@@ -22,3 +22,81 @@ git subtree pull --prefix=server/core --squash https://github.com/anton48/vk-tur
 ## Лицензии библиотек
 
 После смены зависимостей обновите [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt): `tools/licenses.sh`.
+
+## Сервер
+
+Пакет для Debian 12, 13 и Ubuntu 22.04, 24.04, 26.04, amd64 и arm64 (на ARM не проверялся). Ставит WireGuard на отдельном интерфейсе `privet0`, принимающий сервер (DTLS-SRTP) перед ним, NAT и команду `privet`. Уже настроенный на машине WireGuard не затрагивается. Только режим SRTP и только IPv4.
+
+Сборка, нужны Go 1.25.5 или новее и `dpkg-deb`:
+
+```bash
+./server/build-deb.sh 1.0 amd64
+```
+```bash
+cd server && python3 -m unittest test_privet
+```
+
+- Установка без вопросов: `privet setup --addr 203.0.113.5 --port 56000 --name Дом`. Если сеть 10.66.66.0/24 занята: `--subnet 10.77.77`. `ufw` настраивается сам.
+- Бот через http-прокси: `privet bot-setup --proxy http://127.0.0.1:2081`.
+- `/etc/wireguard/privet0.conf`, `/etc/wireguard/privet0/`: ключи и список клиентов. `/etc/privetandrei/`: адрес, порт, имя, токен бота.
+- Журналы: `journalctl -u privetandrei-server`, `journalctl -u privetandrei-bot`.
+- При обновлении пакета принимающий сервер перезапускается, только если изменился сам. `apt purge` удаляет и настройки, ключи в `/etc/wireguard` остаются в любом случае.
+
+## Android
+
+Тот же транспорт, что у [консольного клиента](docs/console.md): WireGuard поверх DTLS-SRTP поверх TURN-релеев VK, с `VpnService` вместо root. Идентификатор пакета `app.privetandrei`. Цвета: [themes.xml](android/app/src/main/res/values/themes.xml), значок: [icon.svg](android/icon.svg).
+
+Сборка, нужны Go 1.26+, JDK 17+, Android SDK (platform 36) и NDK:
+
+```bash
+export ANDROID_HOME=~/Android/Sdk ANDROID_NDK_HOME=~/Android/Sdk/ndk/29.0.14206865
+go install golang.org/x/mobile/cmd/gomobile@dcd2a32588649cd7942673804a494b4076d60ee0
+go install golang.org/x/mobile/cmd/gobind@dcd2a32588649cd7942673804a494b4076d60ee0
+```
+```bash
+cd android/bridge && gomobile bind -target=android/arm64,android/arm,android/amd64 -androidapi 24 -javapkg app.privetandrei -trimpath -ldflags "-s -w -checklinkname=0" -o ../app/libs/bridge.aar .
+```
+```bash
+cd android && ./gradlew assembleRelease
+```
+
+APK: `android/app/build/outputs/apk/release/app-release.apk`, код сжат R8, ядро только для arm64 и armv7. `assembleDebug` ставится поверх, подпись та же, данные читаются через `run-as`. `-checklinkname=0` нужен из-за `github.com/wlynxg/anet` (зависимость pion), который обращается к внутренностям пакета `net`.
+
+- **Режимы:** SRTP и SRTP-WRAP-A. WRAP-S, csqtt и Legacy отклоняются с понятной ошибкой. Вручную добавляется только WRAP-A (`shortcut:` в `ServerEditActivity.kt`), SRTP-сервер из ссылки редактируется со своими ключами.
+- **WRAP-A:** ключи WireGuard, адрес, DNS и MTU выдаёт сервер (GETCONF). Идентификатор устройства создаётся один раз на установку, к нему сервер привязывает пароль: чужой пароль своим телефоном не проверять.
+- **Хранение:** `backup.json` в приватном каталоге приложения (формат бэкапа iOS-приложения оригинала), внутри пароли и закрытые ключи.
+- **Звонки** ([calls.go](android/bridge/calls.go)): VK WorkSpace, создаются и открываются гостем. Хранятся 3 ссылки: рабочая и две запасные. Рабочая проверяется при каждом подключении, отказавшая заменяется. Если при живой сети 90 с нет ни одного соединения, проверка повторяется. Нет ответа или капча: звонки не трогаются, причина в логе.
+- **Сеть:** смена сети передаётся ядру. Пока сети нет, приложение каждые 2 с продлевает паузу ядра, чтобы не тратить запасные релеи. Если сеть меняется чаще раза в минуту, ядро нарочно ждёт до 30 с.
+- **Приложения мимо VPN:** `addDisallowedApplication`. Android принимает список только при подъёме VPN, поэтому подключённый туннель переподключается.
+- **Ссылки** `privetandrei://import?data=…`: тип `connection` добавляет сервер, `calls` отклоняется. `vkturnproxy://` принимается, содержимое то же. `wdtt://`, `freeturn://`, `csqtt://` отклоняются.
+- **Не проверено:** сотовая сеть, многочасовая работа в фоне, Always-on VPN.
+
+## iPhone
+
+| Часть | Откуда |
+|---|---|
+| Экраны и управление туннелем, `ios/App/` | свои |
+| Серверы, ссылки, подготовка звонков | общий с Android код: [call.go](android/bridge/call.go), вызывается через `appCall` |
+| Туннель (расширение) | оригинал, `VKTurnProxy/PacketTunnel`, собирается из тех же файлов |
+
+Цвета в `ios/App/Look.swift` те же, что в `themes.xml` у Android, сборка на GitHub их сравнивает. Логика проверяется на Linux: `./ios/check/run.sh` (настоящий код против имитации VPN).
+
+Сборка, нужен Mac с Xcode 26 или новее и [Homebrew](https://brew.sh):
+
+```bash
+brew install go@1.26 xcodegen
+```
+```bash
+export PATH="$(brew --prefix go@1.26)/bin:$PATH" && make -C WireGuardBridge
+```
+```bash
+cd ios && xcodegen generate && open PrivetAndrei.xcodeproj
+```
+
+- **Симулятор:** аккаунт Apple не нужен, видны все экраны, VPN не работает.
+- **iPhone:** нужен платный аккаунт Apple Developer (Network Extension). Свой Team ID выбрать в Xcode: Signing & Capabilities, у обеих целей; в `project.yml` не записывать. Остальное Xcode заведёт сам. Если идентификатор занят, поменять его в `project.yml`, в обоих `.entitlements` и `providerBundleIdentifier` в `App/Tunnel.swift`.
+- **TestFlight:** перед каждой отправкой увеличить `CURRENT_PROJECT_VERSION` в `project.yml`, затем Product > Archive > Distribute App > App Store Connect.
+- **Ad-hoc, до 100 iPhone в год:** добавить UDID на developer.apple.com (Devices), затем Distribute App > Release Testing.
+- Если звонок умер посреди сеанса, Android готовит новый сам, здесь нужно переподключиться: экран скажет об этом через 90 с. При включении из настроек iOS звонок не проверяется, берётся последний.
+- Схему `vkturnproxy://` приложение не перехватывает, чтобы не мешать оригиналу; такие ссылки принимаются через вставку из буфера.
+- **Не проверено:** смена сети и ночь с включённым туннелем (память расширения ограничена ~50 МБ).

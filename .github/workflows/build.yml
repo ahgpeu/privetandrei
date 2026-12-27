@@ -1,5 +1,6 @@
-# Every push: tests, the server's .deb, the Android APK (as artifacts of the run),
-# and a trial build of the iPhone app. A tag vX.Y: the .deb and APK, attached to a release.
+# Every push that is not only texts: tests, the server's .deb, the Android APK (as artifacts
+# of the run). A tag vX.Y: the .deb and APK, attached to a release. Started by hand: also a
+# trial build of the iPhone app.
 #
 # Secret ANDROID_KEYSTORE_B64: base64 of the keystore the APKs are signed with
 # (the debug keystore of the first builds: another key would not install over
@@ -9,7 +10,8 @@ name: build
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+    tags: ["v*"] # built whatever has changed: GitHub does not look at paths for tags
+    paths-ignore: ["**.md"]
   pull_request:
   workflow_dispatch:
 
@@ -69,6 +71,11 @@ jobs:
         run: |
           (cd android/bridge && go vet . && go test ./...)
           ./tools/licenses.sh && git diff --exit-code THIRD_PARTY_LICENSES.txt
+      - name: the same colours as on iPhone
+        run: |
+          colours=$(sed -nE 's/.*let (color[A-Za-z]+) = hex\(0x([0-9A-F]{6})\).*/"\1">#\2</p' ios/App/Look.swift)
+          [ -n "$colours" ]
+          for c in $colours; do grep -qF "$c" android/app/src/main/res/values/themes.xml || { echo "::error::$c"; exit 1; }; done
       - name: core for Android
         run: |
           (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK" "platforms;android-36" > /dev/null
@@ -90,7 +97,8 @@ jobs:
       - name: apk
         run: |
           # these machines set XDG_CONFIG_HOME, where gradle would look for the key instead
-          cd android && ANDROID_USER_HOME=~/.android ./gradlew --console=plain assembleRelease
+          cd android && export ANDROID_USER_HOME=~/.android
+          ./gradlew --console=plain assembleRelease || ./gradlew --console=plain assembleRelease # a download may fail once
           cp app/build/outputs/apk/release/app-release.apk privetandrei.apk
       - name: a release is signed with the key of the installed apps
         if: startsWith(github.ref, 'refs/tags/')
@@ -101,7 +109,9 @@ jobs:
         with: { name: android, path: android/privetandrei.apk, if-no-files-found: error }
 
   # Unsigned: shows that the iPhone app builds. The archive for TestFlight is made on a Mac.
+  # By hand only: GitHub often has no free Mac, and the wait ended the whole run as failed.
   ios:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v6
@@ -109,11 +119,6 @@ jobs:
         with:
           go-version-file: WireGuardBridge/go.mod
           cache-dependency-path: WireGuardBridge/go.sum
-      - name: the same colours as on Android
-        run: |
-          colours=$(sed -nE 's/.*let (color[A-Za-z]+) = hex\(0x([0-9A-F]{6})\).*/"\1">#\2</p' ios/App/Look.swift)
-          [ -n "$colours" ]
-          for c in $colours; do grep -qF "$c" android/app/src/main/res/values/themes.xml || { echo "::error::$c"; exit 1; }; done
       - name: core for iOS
         run: make -C WireGuardBridge
       - name: app

@@ -2,7 +2,7 @@
 
 ## Сборка и выпуск
 
-GitHub собирает пакеты и APK на каждый push ([build.yml](.github/workflows/build.yml)). Тег `vX.Y` выпускает релиз. Перед тегом увеличьте `versionCode` и `versionName` в [android/app/build.gradle.kts](android/app/build.gradle.kts).
+GitHub собирает пакеты и APK на каждый push, кроме правок одних `.md` ([build.yml](.github/workflows/build.yml)). Пробная сборка для iPhone там запускается только вручную: Actions > build > Run workflow. Тег `vX.Y` выпускает релиз. Перед тегом увеличьте `versionCode` и `versionName` в [android/app/build.gradle.kts](android/app/build.gradle.kts).
 
 APK подписывается ключом из секрета `ANDROID_KEYSTORE_B64`. Ключ должен оставаться одним и тем же, иначе обновления не встанут поверх установленных приложений.
 

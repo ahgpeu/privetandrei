@@ -85,6 +85,15 @@ class SettingsActivity : AppCompatActivity() {
         })
         body.addView(header("О приложении"))
         body.addView(note("privet@ndrei ${BuildConfig.VERSION_NAME}. Свободная программа, GPL-3.0, на основе vk-turn-proxy-ios (anton48) и vk-turn-proxy (cacggghp)."))
+        body.addView(button("Проверить обновления") {
+            Updater.check(this) { answered ->
+                runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
+                    if (Updater.available(this) != null) finish() // the main screen offers it
+                    else Toast.makeText(this, if (answered) "У вас последняя версия" else "Не удалось проверить. Попробуйте позже.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        })
         body.addView(button("Авторы и лицензия") { alert("Авторы и лицензия", listOf("NOTICE", "LICENSE", "THIRD_PARTY_LICENSES.txt").joinToString("\n\n") { asset(it) }) })
         if (BuildConfig.SOURCE_URL.isNotEmpty()) body.addView(button("Исходный код") {
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.SOURCE_URL))) } // a phone without a browser

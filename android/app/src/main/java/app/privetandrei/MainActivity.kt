@@ -47,6 +47,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var detail: TextView
     private lateinit var stats: View
     private val statValues = mutableListOf<TextView>()
+    private lateinit var update: View
+    private lateinit var updateTitle: TextView
+    private lateinit var updateNote: TextView
+    private lateinit var updateButton: MaterialButton
     private lateinit var hint: View
     private lateinit var hintText: TextView
     private lateinit var logText: TextView
@@ -100,11 +104,22 @@ class MainActivity : AppCompatActivity() {
         intent.data?.let { store.applyLink(it.toString()) { refresh.run() } }
     }
 
-    override fun onResume() { super.onResume(); store.applyBypass(); ui.post(refresh) } // applyBypass: the list was left by the Home button
+    override fun onResume() { super.onResume(); store.applyBypass(); Updater.checkDaily(this); ui.post(refresh) } // applyBypass: the list was left by the Home button
     override fun onPause() { super.onPause(); ui.removeCallbacks(refresh) }
 
     private fun buildStatusPage(): View {
         val col = vertical(16)
+        updateTitle = text("", M.attr.textAppearanceTitleMedium)
+        updateNote = text("", M.attr.textAppearanceBodyMedium, M.attr.colorOnSurfaceVariant)
+        updateButton = MaterialButton(this, null, M.attr.materialButtonTonalStyle).apply {
+            text = "Обновить"
+            setOnClickListener { Updater.available(context)?.let { Updater.install(context, it) }; showStatus() }
+        }
+        update = card(vertical(16).apply {
+            addView(updateTitle); addView(updateNote)
+            addView(updateButton, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(8) })
+        }).also { col.addView(it) }
+
         // the server: tap to pick another
         serverName = text("", M.attr.textAppearanceTitleLarge).bold()
         serverSub = text("", M.attr.textAppearanceBodyMedium, M.attr.colorOnSurfaceVariant)
@@ -196,6 +211,7 @@ class MainActivity : AppCompatActivity() {
     private val refresh = object : Runnable {
         override fun run() {
             showStatus()
+            Updater.confirm?.let { Updater.confirm = null; startActivity(it) }
             if (logPage.visibility == View.VISIBLE) showLog()
             ui.postDelayed(this, 1000)
         }
@@ -235,6 +251,12 @@ class MainActivity : AppCompatActivity() {
             statValues[2].text = bytes(s.optLong("tx_bytes"))
             statValues[3].text = bytes(s.optLong("rx_bytes"))
         }
+
+        val newer = Updater.available(this)
+        update.visibility = if (newer != null) View.VISIBLE else View.GONE
+        updateTitle.text = "Доступна версия $newer"
+        updateNote.text = Updater.note.ifEmpty { if (running) "Серверы и настройки сохранятся. VPN отключится, после обновления включите его снова." else "Серверы и настройки сохранятся." }
+        updateButton.isEnabled = !Updater.busy
 
         val missing = when {
             running -> null

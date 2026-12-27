@@ -577,7 +577,7 @@ def setup(a):
     iface = "privet0"
     conf, first = f"{WG_DIR}/{iface}.conf", not os.path.exists(f"{WG_DIR}/{iface}.conf")
     old_host, _, old_port = SERVER_ADDR.rpartition(":")
-    host = a.addr or old_host or ask("Публичный адрес сервера (IP или домен)", public_ip()) or public_ip()
+    host = a.addr or old_host or ask("Адрес сервера, по которому вы к нему подключались (IP или домен)", public_ip()) or public_ip()
     if not re.fullmatch(r"[A-Za-z0-9.-]+", host):
         raise ValueError("не удалось узнать публичный адрес сервера: укажите его, privet setup --addr АДРЕС")
     port = a.port or int(old_port or 56000)

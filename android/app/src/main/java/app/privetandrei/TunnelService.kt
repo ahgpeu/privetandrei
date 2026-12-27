@@ -140,9 +140,14 @@ class TunnelService : VpnService() {
     /** No connection left for 90 s with the network there: when the call itself is dead, reconnect through a fresh one. */
     private fun watchCall(call: String) = Thread {
         var idle = 0
+        var lost = false // what the notification says
         while (!stopping) {
             try { Thread.sleep(15_000) } catch (e: InterruptedException) { return@Thread }
             val active = runCatching { JSONObject(Bridge.stats()).optInt("active_conns") }.getOrDefault(0)
+            if (!stopping && lost != (networkDown || active == 0)) {
+                lost = !lost
+                notify(if (lost) "Связи нет: $server" else "Подключено: $server")
+            }
             idle = if (networkDown || active > 0) 0 else idle + 1
             if (stopping || idle < 6) continue
             idle = 0

@@ -50,15 +50,19 @@ struct StatusView: View {
         .buttonStyle(.plain)
     }
 
-    /// Grey when off, dim orange while it connects, orange when connected.
+    /// How long the tunnel has been up with no connection left; nil while the link is there or the gap is too short to tell.
+    private var quiet: TimeInterval? { tunnel.quietSince.map { Date().timeIntervalSince($0) }.flatMap { $0 > 5 ? $0 : nil } }
+    private var linked: Bool { tunnel.connected && quiet == nil }
+
+    /// Grey when off, dim orange while it connects or has lost the link, orange when connected.
     private var powerButton: some View {
         VStack(spacing: 8) {
             Button { if tunnel.running || store.selected != nil { tunnel.toggle() } else { settings = true } } label: {
                 Image(systemName: "power")
                     .font(.system(size: 56, weight: .semibold))
-                    .foregroundStyle(tunnel.connected ? Palette.colorOnPrimary : tunnel.running ? Palette.colorOnSecondaryContainer : Palette.colorOnSurfaceVariant)
+                    .foregroundStyle(linked ? Palette.colorOnPrimary : tunnel.running ? Palette.colorOnSecondaryContainer : Palette.colorOnSurfaceVariant)
                     .frame(width: 160, height: 160)
-                    .background(tunnel.connected ? Palette.colorPrimary : tunnel.running ? Palette.colorSecondaryContainer : Palette.colorSurfaceContainerHighest, in: Circle())
+                    .background(linked ? Palette.colorPrimary : tunnel.running ? Palette.colorSecondaryContainer : Palette.colorSurfaceContainerHighest, in: Circle())
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
@@ -70,7 +74,7 @@ struct StatusView: View {
     private var headline: String {
         if tunnel.preparing { return "Подключаемся…" }
         switch tunnel.status {
-        case .connected: return "Подключено"
+        case .connected: return linked ? "Подключено" : "Связи нет"
         case .connecting: return "Подключаемся…"
         case .reasserting: return "Восстанавливаем связь"
         case .disconnecting: return "Отключаемся"
@@ -79,7 +83,7 @@ struct StatusView: View {
     }
 
     private var headlineColor: Color {
-        if tunnel.connected { return Palette.colorPrimary }
+        if linked { return Palette.colorPrimary }
         return tunnel.failure != nil && !tunnel.running ? Palette.colorError : Palette.colorOnSurface
     }
 
@@ -87,11 +91,11 @@ struct StatusView: View {
         if let failure = tunnel.failure { return failure }
         if tunnel.preparing { return "Готовим подключение" }
         if tunnel.status == .connecting { return "Ждём первое соединение" }
-        guard let quiet = tunnel.quietSince.map({ Date().timeIntervalSince($0) }), quiet > 5 else { return nil }
+        guard let quiet else { return nil }
         // shortcut: the call is replaced at the next start only, not under a live tunnel (Android does it by itself);
         // move it into the extension if calls turn out to die mid-session.
-        return quiet < 90 ? "Связи нет. Туннель восстановится сам, когда появится сеть."
-            : "Связи нет больше минуты. Если интернет есть, отключите и подключите снова."
+        return quiet < 90 ? "Туннель восстановится сам. Если это надолго, проверьте интернет."
+            : "Если интернет есть, отключите и подключите снова."
     }
 
     private var numbers: some View {

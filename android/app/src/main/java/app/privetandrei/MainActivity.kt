@@ -51,6 +51,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var hintText: TextView
     private lateinit var logText: TextView
     private lateinit var logScroll: ScrollView
+    private var lastActive = SystemClock.elapsedRealtime() // when a connection was last seen, or there was no tunnel to watch
 
     private val vpnConsent = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == RESULT_OK) startTunnel()
@@ -208,29 +209,29 @@ class MainActivity : AppCompatActivity() {
         serverSub.text = current?.let { "${modeLabel(it.mode)} · ${it.address}" } ?: "Добавьте сервер в настройках"
 
         val on = TunnelService.connected
+        val s = if (running) runCatching { JSONObject(Bridge.stats()) }.getOrDefault(JSONObject()) else JSONObject()
+        val now = SystemClock.elapsedRealtime()
+        if (!on || s.optInt("active_conns") > 0) lastActive = now
+        val lost = on && (TunnelService.networkDown || now - lastActive > 5_000)
         powerLabel.text = if (running) "Отключить" else "Подключить"
         power.contentDescription = powerLabel.text
         val (bg, fg) = when {
-            on -> A.attr.colorPrimary to M.attr.colorOnPrimary
+            on && !lost -> A.attr.colorPrimary to M.attr.colorOnPrimary
             running -> M.attr.colorSecondaryContainer to M.attr.colorOnSecondaryContainer
             else -> M.attr.colorSurfaceContainerHighest to M.attr.colorOnSurfaceVariant
         }
         power.backgroundTintList = ColorStateList.valueOf(color(bg))
         power.iconTint = ColorStateList.valueOf(color(fg))
 
-        headline.text = TunnelService.status
-        headline.setTextColor(color(if (TunnelService.failed && !running) A.attr.colorError else if (on) A.attr.colorPrimary else M.attr.colorOnSurface))
-        detail.text = when {
-            on && TunnelService.networkDown -> "Нет сети. Туннель восстановится сам, когда она появится."
-            else -> TunnelService.detail
-        }
+        headline.text = if (lost) "Связи нет" else TunnelService.status
+        headline.setTextColor(color(if (TunnelService.failed && !running) A.attr.colorError else if (on && !lost) A.attr.colorPrimary else M.attr.colorOnSurface))
+        detail.text = if (lost) "Туннель восстановится сам. Если это надолго, проверьте интернет." else TunnelService.detail
         detail.visibility = if (detail.text.isEmpty()) View.GONE else View.VISIBLE
 
         stats.visibility = if (running) View.VISIBLE else View.GONE
         if (running) {
-            val s = runCatching { JSONObject(Bridge.stats()) }.getOrDefault(JSONObject())
             statValues[0].text = "${s.optInt("active_conns")}" // total_conns counts every one opened so far, not the goal
-            statValues[1].text = if (on) duration((SystemClock.elapsedRealtime() - TunnelService.since) / 1000) else "—"
+            statValues[1].text = if (on) duration((now - TunnelService.since) / 1000) else "—"
             statValues[2].text = bytes(s.optLong("tx_bytes"))
             statValues[3].text = bytes(s.optLong("rx_bytes"))
         }

@@ -116,6 +116,19 @@ type relayRecord struct {
 	markSeq         uint64    // the pool's hand-out counter at the mark (credpool_relay.go): a hand-out stamped at or below it was made before the mark
 	lastFailureAt   time.Time // the latest failure of the running streak — when its attempt gave up
 	silent          bool      // every failure of the streak was SILENCE (a timeout: nobody answered during the attempt's window), none an errno from the path
+	lastStart       time.Time // when the streak's latest unanswered attempt BEGAN — what the relay's voice on its sessions is laid against (heardBeside)
+	// voiceAt: the latest moment a session the relay carries was KNOWN to
+	// have heard it, as of the last time anyone asked with the streak open
+	// (heardBeside). Kept on the record: the session may be over by the time
+	// the evidence comes, and what it heard beside the failure is no less
+	// true for that.
+	voiceAt time.Time
+	// A re-try whose claim ran out with no result and was booked as a failed
+	// one (settleRunOutClaim): when THAT re-try was handed out, and what
+	// `retried` stood at before the booking — what its owner needs to take the
+	// booking back (releaseClaim). Zero: none, or a re-try was handed out since.
+	ranOutClaimAt time.Time
+	ranOutRetried time.Time
 }
 
 type relayHealth struct {
@@ -132,6 +145,10 @@ type relayHealth struct {
 	// allocation would have marked the relay on the new path).
 	pathChangedAt time.Time
 	now           func() time.Time
+	// heardOn: when a session the relay at addr ALREADY carries last heard
+	// from it (zero: never, or nobody knows) — the pool's, asked under its
+	// lock (credpool_relay.go, heardOnRelayLocked). nil: no such clock.
+	heardOn func(addr string) time.Time
 }
 
 type peerRelayMark struct {
@@ -193,7 +210,19 @@ func (h *relayHealth) failed(addr string, start time.Time, silent bool) bool {
 	if h.answeredAround(addr, start) {
 		return false
 	}
-	if r.unanswered == 0 {
+	// A SERIES is what the next evidence is laid against: its beginning and
+	// its kind. An open streak the last answer has already judged — and
+	// spared, the relay being heard on its sessions (heardBeside; anything
+	// else it marks or ends) — is no part of the verdict on a failure that is
+	// reported behind that answer: this one begins a series of its own. The
+	// streak itself goes on (unanswered stays above zero: the hand-out still
+	// goes elsewhere first). Left as one series (a review of 0cc31e0): the
+	// relay gone for good a minute later, the next timeout was laid against
+	// the OLD beginning — marked if VK's overlapping answer came a second
+	// before that timeout, not if a second behind; and a streak begun with
+	// the path's own answer kept «not silent» for good, so no later answer
+	// ended it either.
+	if r.unanswered == 0 || r.unansweredSince.Before(h.lastAnswer) {
 		r.unansweredSince = start
 		r.silent = silent
 	} else {
@@ -201,6 +230,8 @@ func (h *relayHealth) failed(addr string, start time.Time, silent bool) bool {
 	}
 	r.unanswered++
 	r.lastFailureAt = now
+	r.lastStart = start
+	heard := h.heardBeside(addr, r) // asked at every failure, evidence or none: what is heard now is kept (voiceAt)
 	// The evidence: the latest answer of ANOTHER address or of VK's API —
 	// never addr's own (see the header). For SILENCE the answer must have
 	// come while this attempt was waiting — at or after its start (the user's
@@ -212,12 +243,87 @@ func (h *relayHealth) failed(addr string, start time.Time, silent bool) bool {
 		if r.silent {
 			since = start
 		}
-		if !ev.Before(since) {
+		if !ev.Before(since) && !heard {
 			h.markLocked(r, now)
 			return true
 		}
 	}
 	return false
+}
+
+// heardBeside: addr has an OPEN streak — unanswered, not marked — and a
+// session the relay already carries has heard from it since the streak's
+// latest attempt began (less relayAnswerGrace). The relay is passing traffic
+// while a NEW attempt on it met silence. Two things follow, and no third:
+//
+//   - it is not MARKED, whatever evidence arrives (failed, answered): a mark
+//     says «unreachable» and ends the sessions on the relay — these are the
+//     sessions that hear it;
+//   - it is still a CANDIDATE (hasCandidate), so a credential naming it alone
+//     is handed out — last, behind every untried relay (the hand-out's two
+//     rounds). The user's night of 2026-12-23: a slot of one relay went
+//     without a candidate for 2 h 12 min behind one silent attempt, nine
+//     connections running on that relay — nothing dials and nothing is minted
+//     in a quiet tunnel, so nothing ended the streak.
+//
+// The streak itself STAYS: old sessions that live say nothing of whether
+// the relay takes NEW ones (a relay that drops new connections and serves the
+// standing ones), and the streak is what steers the next hand-out to another
+// relay first. It ends as it always did — the relay's own accepted Allocate,
+// an answer that does not overlap it, a path change.
+func (h *relayHealth) heardBeside(addr string, r *relayRecord) bool {
+	// Only with a streak OPEN. A record with none — the relay's own answer
+	// leaves one, its lastStart zero — is heard «since» anything: asked of it,
+	// the voice made a candidate of a relay that had accepted an Allocate and
+	// then refused the peer (a review of 0cc31e0: ready by its voice,
+	// peer-marked for the pick — the connection parked and nothing was minted).
+	if h.heardOn == nil || r == nil || r.dead || r.unanswered == 0 {
+		return false
+	}
+	// What was heard is a FACT of its moment, kept where it is learnt: the
+	// session that heard may end — its connection handed out anew — before
+	// the evidence arrives, or with no further attempt ever made. Asked of
+	// the sessions alive at the asking alone, a relay heard beside its
+	// failure and spared by one answer lost its voice with its session and
+	// was neither a candidate nor, for the next answer, anything but a mark.
+	if at := h.heardOn(addr); at.After(r.voiceAt) {
+		r.voiceAt = at
+	}
+	return !r.voiceAt.IsZero() && !r.voiceAt.Before(r.lastStart.Add(-relayAnswerGrace))
+}
+
+// releaseClaim gives back, UNCOUNTED, the re-try that an attempt begun at
+// start held on a marked addr: the attempt was not listening (the process
+// slept through it — noteRelayFailureSeen), so it is no failed re-try. The
+// mark and its count of re-tries stand; the re-try is due as it was. Left
+// alone, the claim ran out by itself and was booked as a failure, the next
+// re-try a backoff later (settleRunOutClaim).
+func (h *relayHealth) releaseClaim(addr string, start time.Time) bool {
+	r := h.rec[addr]
+	if r == nil || !r.dead {
+		return false
+	}
+	if !r.claimedUntil.IsZero() {
+		if start.Before(r.claimedAt) {
+			return false
+		}
+		r.claimedUntil, r.claimedAt = time.Time{}, time.Time{}
+		return true
+	}
+	// The sleep outlasted the claim (relayProbeClaim): at the thaw whoever
+	// looked at the relay first — a count for the screen, another
+	// connection's look — found the claim run out and booked it as a failed
+	// re-try (settleRunOutClaim), before its owner could say that it had
+	// slept. The owner takes that booking back, while no other re-try has
+	// been handed out since (a review of 0cc31e0: given back or not by who
+	// ran first behind the thaw — 0 re-tries and due at once, or 1 and due
+	// 95 s later, for the same 70 s of sleep).
+	if r.ranOutClaimAt.IsZero() || start.Before(r.ranOutClaimAt) {
+		return false
+	}
+	r.retried, r.retries = r.ranOutRetried, r.retries-1
+	r.ranOutClaimAt, r.ranOutRetried = time.Time{}, time.Time{} // taken back ONCE: said twice, the owner's word took a re-try off the count that was never booked (a review of 5d895e7)
+	return true
 }
 
 // answeredAround: addr answered after the attempt begun at start set out, or
@@ -286,13 +392,26 @@ func (h *relayHealth) answered(addr string, start time.Time) {
 			// later, overlapping answer from marking a new streak. The
 			// verdict is void: the network's state during those attempts is
 			// unknown; the address is untried again on this path.
-			r.unanswered, r.unansweredSince, r.lastFailureAt, r.silent = 0, time.Time{}, time.Time{}, false
+			r.endStreak()
 			continue
 		}
+		if h.heardBeside(a, r) {
+			continue // heard on its own sessions: no mark — and the streak stays (heardBeside)
+		}
+		// (A streak that began before the previous answer was judged by it,
+		// and spared — the relay heard, and what was heard stays on its
+		// record: heardBeside has answered above. Nothing unheard is left
+		// pending behind an answer.)
 		if prev.IsZero() || !r.unansweredSince.Before(prev) {
 			h.markLocked(r, now)
 		}
 	}
+}
+
+// endStreak: the open streak is over with no verdict — the address is untried
+// again on this path.
+func (r *relayRecord) endStreak() {
+	r.unanswered, r.unansweredSince, r.lastFailureAt, r.silent, r.lastStart = 0, time.Time{}, time.Time{}, false, time.Time{}
 }
 
 // pathChanged forgets everything: the verdicts were about the old network.
@@ -342,9 +461,16 @@ func (h *relayHealth) claimPeerRecovery(addr string) bool {
 	mark.next = now.Add(probeBackoff(mark.retries))
 	h.peerFailed[addr] = mark
 	if r := h.rec[addr]; r != nil && r.dead {
-		r.claimedUntil, r.claimedAt = now.Add(relayProbeClaim), now
+		r.claim(now)
 	}
 	return true
+}
+
+// claim reserves a marked address's re-try for the attempt handed out now.
+// With it, an earlier re-try's run-out booking is final (releaseClaim).
+func (r *relayRecord) claim(now time.Time) {
+	r.claimedUntil, r.claimedAt = now.Add(relayProbeClaim), now
+	r.ranOutClaimAt, r.ranOutRetried = time.Time{}, time.Time{}
 }
 
 func (h *relayHealth) isDead(addr string) bool {
@@ -389,8 +515,7 @@ func (r *relayRecord) dueAt() time.Time {
 func (h *relayHealth) probe(cands []string) (addr string, ok bool, nextDue time.Time) {
 	addr, ok, nextDue = h.dueCandidate(cands)
 	if ok {
-		now := h.now()
-		h.rec[addr].claimedUntil, h.rec[addr].claimedAt = now.Add(relayProbeClaim), now
+		h.rec[addr].claim(h.now())
 	}
 	return addr, ok, nextDue
 }
@@ -459,6 +584,7 @@ func (h *relayHealth) untried(cands []string) []string {
 // address: the user's review of 5283092).
 func (h *relayHealth) settleRunOutClaim(r *relayRecord) {
 	if !r.claimedUntil.IsZero() && !r.claimedUntil.After(h.now()) {
+		r.ranOutClaimAt, r.ranOutRetried = r.claimedAt, r.retried // for its owner, should it turn out to have slept (releaseClaim)
 		r.retried, r.retries = r.claimedUntil, r.retries+1
 		r.claimedUntil, r.claimedAt = time.Time{}, time.Time{}
 	}
@@ -474,6 +600,13 @@ func (h *relayHealth) settleRunOutClaim(r *relayRecord) {
 func (h *relayHealth) hasCandidate(cands []string) bool {
 	if len(h.untried(cands)) > 0 {
 		return true
+	}
+	for _, a := range cands {
+		// (Not a peer-marked one: the pick leaves it out — alive — and it
+		// comes back by its recovery check alone.)
+		if !h.isPeerFailed(a) && h.heardBeside(a, h.rec[a]) {
+			return true // silent to a new attempt, heard on its sessions: dialled last, never left out
+		}
 	}
 	now := h.now()
 	due := false

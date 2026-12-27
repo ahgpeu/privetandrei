@@ -1216,9 +1216,11 @@ type credCacheEntry struct {
 // block fast-path get() calls on other conns' fresh slots.
 type credPool struct {
 	onRelayMarked func(addr string, stamp uint64) // told, outside the lock, of every relay newly marked UNREACHABLE with the proxy's hand-out stamp at the mark — the proxy ends the sessions handed that relay before it (relaymarkend.go)
+	heardAt       func(conn int) int64            // when connection conn last RECEIVED anything from its relay (unix ns, 0: never) — the proxy's; nil: not known (heardOnRelayLocked)
 	handSeq       uint64                          // the hand-out counter, moved UNDER THE LOCK at every address handed out (get -> stampHandOutLocked); a mark reads it there and the notice carries it (relaymarkend.go)
 	handStamp     map[int]uint64                  // the stamp of each connection's latest hand-out, by connIdx (recordHandOut reads it)
 	relayMiss     map[int]relayMiss               // by connIdx: the relay that left a hand-out of this connection unanswered, and which hand-out (relayLeftUnanswered)
+	silentRuns    map[int]*silentRun              // by connIdx: the relays that left its CONSECUTIVE hand-outs unanswered, whatever the credential (credpool_relay.go, silentRun)
 	mu       sync.Mutex
 	pool     []credPoolEntry // indexed by slot index; grown lazily up to size
 	nextGen  uint64          // last claim stamp handed out — see credPoolEntry.gen
@@ -1960,6 +1962,7 @@ func newCredPool(ctx context.Context, size int, cooldown time.Duration, cachePat
 		peerHandshakes: map[int]peerHandshake{},
 		peerFailures:   map[string]handshakeObservation{},
 	}
+	cp.health.heardOn = cp.heardOnRelayLocked // the relay's voice on the sessions it carries — asked under cp.mu, as everything of the health is
 	for _, o := range opts {
 		o(cp) // before the file is read
 	}
@@ -2559,6 +2562,9 @@ func (cp *credPool) pickAcquireSlotLocked(connIdx, ownSlot int, logSkips bool) (
 		if !cp.roomOnLocked(i, addr) {
 			return "", false
 		}
+		if cp.silentRunBarsLocked(connIdx, i, addr) {
+			return "", false // every seat this credential has for the connection is on a relay it has just found silent itself: another slot, or a mint (silentRun)
+		}
 		return addr, true
 	}
 	// Priority 0: a slot whose relay has no quota (the list's host:port:0 —
@@ -2791,6 +2797,8 @@ func isPoolRefusal(err error) bool {
 // was running when it was asked, and is announced a millisecond later.
 func (cp *credPool) handOut(connIdx int, allowCaptchaBlock bool) (seatAddr string, seatCreds *TURNCreds, seatSlot int, seatHand uint64, parked error) {
 	asked := time.Now()
+	var runSeen uint64 // the connection's run of silent relays as this ask found it (read under the lock, below)
+	defer func() { cp.endSilentRunUnseated(connIdx, runSeen, parked) }()
 	defer func() { cp.wakeUnseatedAtNextEnd(connIdx, asked, parked) }()
 	// Runs FIRST of the two: a hand-out that ended in a park may be handed a
 	// seat a path change benched, as an ask of the relay (pathask.go) — and
@@ -2799,6 +2807,7 @@ func (cp *credPool) handOut(connIdx int, allowCaptchaBlock bool) (seatAddr strin
 		seatAddr, seatCreds, seatSlot, seatHand, parked = cp.askBehindPark(connIdx, seatAddr, seatCreds, seatSlot, seatHand, parked)
 	}()
 	cp.mu.Lock()
+	runSeen = cp.silentRunHandLocked(connIdx)
 
 	// Path-change pause: while pauseAcquireUntil is in the future, refuse
 	// new acquires so conn-retry-loops don't grab fresh slots in the gap
@@ -3088,6 +3097,7 @@ func (cp *credPool) handOut(connIdx int, allowCaptchaBlock bool) (seatAddr strin
 				log.Printf("credpool: conn %d: slot %d's credential was issued again with its %d previous holders still out — kept, no seat until they release", connIdx, got, held)
 				return "", nil, -1, 0, &poolParkError{msg: fmt.Sprintf("credpool: slot %d's credential was issued again with its %d previous holders still out — parking until they release", got, held), wake: wake}
 			}
+			cp.spendSilentRunLocked(connIdx, runSeen) // the credential this very ask minted: where its run of silent relays stood, that was the run's one refusal (credpool_relay.go)
 			hand := cp.handOutLocked(connIdx, got, dial)
 			filled := cp.countFreshLocked()
 			cp.mu.Unlock()
@@ -4368,7 +4378,7 @@ func (cp *credPool) availableForLocked(slot, connIdx int) bool {
 	if addr == "" || !cp.freshOnLocked(slot, addr) {
 		return false
 	}
-	return !time.Now().Before(cp.markLocked(slot, addr))
+	return !time.Now().Before(cp.markLocked(slot, addr)) && !cp.silentRunBarsLocked(connIdx, slot, addr)
 }
 
 // countAvailableForLocked assumes cp.mu is held: the slots that could seat

@@ -13,7 +13,7 @@ settings:
     DEVELOPMENT_TEAM: "" # yours: Xcode > target > Signing & Capabilities, or here
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.3" # as Android
+    MARKETING_VERSION: "0.3" # a new version means a full TestFlight review, a new build of the same one may not
     CURRENT_PROJECT_VERSION: 1
     OTHER_LDFLAGS: "-lresolv"
     SOURCE_URL: "https://github.com/ahgpeu/privetandrei" # GPL: shown in "О приложении"; a fork puts its own

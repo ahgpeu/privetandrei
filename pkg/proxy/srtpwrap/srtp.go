@@ -193,6 +193,7 @@ func Client(ctx context.Context, underlay net.PacketConn, remote net.Addr, rxDep
 		demuxCancel()
 		return nil, fmt.Errorf("srtpwrap: post-handshake setup: %w", err)
 	}
+	go wrap.watchPeer()
 	return wrap, nil
 }
 
@@ -684,6 +685,28 @@ func (c *wrappedConn) Write(b []byte) (int, error) {
 		return 0, err
 	}
 	return len(b), nil
+}
+
+// watchPeer ends the connection when the peer says it is over (DTLS
+// close_notify). Nothing else reads the DTLS leg after the handshake, so the
+// goodbye went unheard and the other side found out by minutes of silence.
+func (c *wrappedConn) watchPeer() {
+	buf := make([]byte, 64)
+	for {
+		// Behind the handshake the leg carries no data: an answer other than
+		// the end is a stray record.
+		if _, err := c.dtlsConn.Read(buf); err != nil {
+			if errors.Is(err, io.EOF) || errors.Is(err, dtls.ErrConnClosed) || errors.Is(err, net.ErrClosed) {
+				_ = c.Close()
+				return
+			}
+			select {
+			case <-c.closed:
+				return
+			case <-time.After(100 * time.Millisecond):
+			}
+		}
+	}
 }
 
 func (c *wrappedConn) Close() error {

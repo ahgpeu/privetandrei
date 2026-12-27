@@ -54,7 +54,7 @@ go install golang.org/x/mobile/cmd/gomobile@dcd2a32588649cd7942673804a494b4076d6
 go install golang.org/x/mobile/cmd/gobind@dcd2a32588649cd7942673804a494b4076d60ee0
 ```
 ```bash
-cd android/bridge && gomobile bind -target=android/arm64,android/arm,android/amd64 -androidapi 24 -javapkg app.privetandrei -trimpath -ldflags "-s -w -checklinkname=0" -o ../app/libs/bridge.aar .
+cd android/bridge && export GOROOT=$(../goroot.sh) && PATH=$GOROOT/bin:$PATH gomobile bind -target=android/arm64,android/arm,android/amd64 -androidapi 24 -javapkg app.privetandrei -trimpath -ldflags "-s -w -checklinkname=0" -o ../app/libs/bridge.aar .
 ```
 ```bash
 cd android && ./gradlew assembleRelease
@@ -70,6 +70,7 @@ APK: `android/app/build/outputs/apk/release/app-release.apk`, код сжат R8
 - **Приложения мимо VPN:** `addDisallowedApplication`. Android принимает список только при подъёме VPN, поэтому подключённый туннель переподключается.
 - **Ссылки** `privetandrei://import?data=…`: тип `connection` добавляет сервер, `calls` отклоняется. `vkturnproxy://` принимается, содержимое то же. `wdtt://`, `freeturn://`, `csqtt://` отклоняются.
 - **Обновления** ([Updater.kt](android/app/src/main/java/app/privetandrei/Updater.kt)): номер версии берётся из тега последнего релиза, APK из него же. Поэтому тег только вида `v0.5`, файл всегда `privetandrei.apk`, ключ подписи прежний, `versionCode` растёт.
+- **Сон телефона** ([goroot.sh](android/goroot.sh)): ядро собирается копией Go, у которой часы идут и во сне. С обычным Go таймеры на время сна останавливаются, ядро опаздывает с продлением аренды у VK и теряет соединения. Собранное обычным Go ядро работает, но ночью переподключается.
 - **Не проверено:** сотовая сеть, многочасовая работа в фоне, Always-on VPN.
 
 ## iPhone

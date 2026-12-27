@@ -343,6 +343,9 @@ type Proxy struct {
 	// older than itself — every session of the tunnel at once, behind an
 	// outage the wake probe had just repaired (the field, 2026-12-09).
 	lastRecvTime atomic.Int64
+	// unansweredSince: when the first packet left that nothing has been heard
+	// behind (unix seconds) — unanswered.go.
+	unansweredSince atomic.Int64
 
 	// Cumulative attempts invalidated by process suspension or a wake callback.
 	handshakeSuspended atomic.Uint64
@@ -2175,7 +2178,9 @@ func (p *Proxy) SendPacket(data []byte) error {
 	// over-statement is BOUNDED, per interval, by the `sendch-block` total
 	// printed beside it on the same memstats line. When that reads `0s/0`, every
 	// residence in the interval is exact.
-	item := sendItem{buf: buf, at: time.Now().UnixNano()}
+	now := time.Now()
+	item := sendItem{buf: buf, at: now.UnixNano()}
+	p.askIfUnanswered(len(data), now.Unix())
 	// Try without blocking first, so the slow path below runs ONLY when there
 	// was genuinely no room. That is what makes the blocked-time counter exact:
 	// it measures waiting, not the cost of measuring.
@@ -6533,6 +6538,35 @@ type srtpSessionConn struct {
 	gave      *gaveBack             // the session's note of when its allocation was given back — seatcool.go
 
 	closeOnce sync.Once
+
+	// The write deadline of a live session (Write), against the teardown's.
+	dlMu    sync.Mutex
+	closing bool
+}
+
+// srtpWriteBudget is how long one write may wait for a relay that takes no
+// bytes: over TCP a dead path fills the socket and the write stands there for
+// the kernel's quarter of an hour, and with it the ping that would tell. The
+// SRTP layer has no deadline of its own (its SetWriteDeadline does nothing),
+// so it is set on the socket. A var for the test.
+var srtpWriteBudget = 30 * time.Second
+
+func (s *srtpSessionConn) Write(b []byte) (int, error) {
+	s.armWrite(time.Now().Add(srtpWriteBudget))
+	n, err := s.Conn.Write(b)
+	if err == nil {
+		s.armWrite(time.Time{}) // the socket is shared with pion's refreshes: nothing stale stays on it
+	}
+	return n, err
+}
+
+// armWrite moves the socket's deadline unless the teardown has set its own.
+func (s *srtpSessionConn) armWrite(t time.Time) {
+	s.dlMu.Lock()
+	defer s.dlMu.Unlock()
+	if !s.closing {
+		_ = s.ctlConn.SetWriteDeadline(t)
+	}
 }
 
 // turnSessionClient is what srtpSessionConn needs from *turn.Client.
@@ -6568,8 +6602,11 @@ func (s *srtpSessionConn) Close() error {
 		// bytes — the interface a path change just took away — both block
 		// for ever, and with them the session's restart. A deadline placed
 		// after s.Conn.Close bounded only the deallocate (user's review,
-		// 2026-09-07).
+		// 2026-09-07). Behind `closing` no write of the session moves it.
+		s.dlMu.Lock()
+		s.closing = true
 		_ = s.ctlConn.SetWriteDeadline(time.Now().Add(relayCloseWriteBudget))
+		s.dlMu.Unlock()
 		if err := s.Conn.Close(); err != nil {
 			firstErr = err
 		}

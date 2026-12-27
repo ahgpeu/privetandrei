@@ -4,14 +4,17 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.VpnService
 import android.os.Build
+import android.os.PowerManager
 import android.os.Handler
 import android.os.Looper
 import app.privetandrei.bridge.Bridge
@@ -195,10 +198,21 @@ class TunnelService : VpnService() {
         if (Build.VERSION.SDK_INT >= 31) cm.registerBestMatchingNetworkCallback(physical, cb, android.os.Handler(mainLooper))
         else cm.requestNetwork(physical, cb)
         netCallback = cb
+        // The phone is up again: the core asks its connections at once instead of waiting out their timers.
+        registerReceiver(awake, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED) })
+    }
+
+    private val awake = object : BroadcastReceiver() {
+        override fun onReceive(ctx: Context, intent: Intent) {
+            if (!getSystemService(PowerManager::class.java).isDeviceIdleMode) Bridge.wakeHealthCheck()
+        }
     }
 
     private fun unwatchNetwork() {
-        netCallback?.let { runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) } }
+        netCallback?.let {
+            runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) }
+            runCatching { unregisterReceiver(awake) }
+        }
         netCallback = null
     }
 

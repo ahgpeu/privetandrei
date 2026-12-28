@@ -35,6 +35,9 @@ git subtree pull --prefix=server/core --squash https://github.com/anton48/vk-tur
 ```bash
 cd server && python3 -m unittest test_privet
 ```
+```bash
+sudo sh server/test_net.sh
+```
 
 - Установка без вопросов: `privet setup --addr 203.0.113.5 --port 56000 --name Дом`. Если сеть 10.66.66.0/24 занята: `--subnet 10.77.77`. `ufw` настраивается сам.
 - Бот через http-прокси: `privet bot-setup --proxy http://127.0.0.1:2081`.

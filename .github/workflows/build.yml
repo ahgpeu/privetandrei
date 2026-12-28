@@ -30,6 +30,7 @@ jobs:
       - name: test
         run: |
           (cd server && python3 -m unittest -v test_privet)
+          sudo sh server/test_net.sh
           # the skipped one needs a machine fast enough to outrun the pacer
           # and some lose UDP packets on a busy one, hence the second try
           t() { (cd server/core && go test -count=1 -skip TestDownlinkHubWithPacerStillConservesAndFansOut ./server/...); }; t || t

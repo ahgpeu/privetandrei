@@ -1,6 +1,6 @@
 #!/bin/sh
-# Internet for the clients: forwarding, NAT and MSS clamping. systemd calls it
-# as the interface goes up and down.   net up|down IFACE
+# Internet for the clients, and nothing of each other: forwarding, NAT, MSS clamping.
+# systemd calls it as the interface goes up and down.   net up|down IFACE
 set -e
 table=privetandrei
 case $1 in
@@ -11,6 +11,7 @@ up)
 	nft -f - <<-EOF
 	table ip $table {
 		chain clients_nat { type nat hook postrouting priority 100; ip saddr $subnet oifname != "$2" masquerade; }
+		chain clients_apart { type filter hook forward priority -150; iifname "$2" oifname "$2" drop; }
 		chain clients_mss { type filter hook forward priority -150; tcp flags syn tcp option maxseg size set rt mtu; }
 	}
 	EOF

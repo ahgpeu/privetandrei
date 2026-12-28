@@ -49,10 +49,8 @@
 ## Обновить
 
 ```bash
-wget -O /tmp/privetandrei-server_amd64.deb https://github.com/ahgpeu/privetandrei/releases/latest/download/privetandrei-server_amd64.deb
-```
-```bash
-apt install -y --no-install-recommends /tmp/privetandrei-server_amd64.deb
+wget -O /tmp/privet.deb https://github.com/ahgpeu/privetandrei/releases/latest/download/privetandrei-server_$(dpkg --print-architecture).deb &&
+apt install -y --no-install-recommends /tmp/privet.deb
 ```
 
 Ссылки останутся прежними. Телефоны могут потерять связь примерно на три минуты, потом подключатся сами.

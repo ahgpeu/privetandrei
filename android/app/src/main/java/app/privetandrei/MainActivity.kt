@@ -51,6 +51,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var updateTitle: TextView
     private lateinit var updateNote: TextView
     private lateinit var updateButton: MaterialButton
+    private lateinit var updateBrowser: MaterialButton
     private lateinit var hint: View
     private lateinit var hintText: TextView
     private lateinit var logText: TextView
@@ -115,9 +116,14 @@ class MainActivity : AppCompatActivity() {
             text = "Обновить"
             setOnClickListener { Updater.available(context)?.let { Updater.install(context, it) }; showStatus() }
         }
+        updateBrowser = MaterialButton(this, null, M.attr.materialButtonOutlinedStyle).apply {
+            text = "Скачать через браузер"
+            setOnClickListener { Updater.browser(context) }
+        }
         update = card(vertical(16).apply {
             addView(updateTitle); addView(updateNote)
             addView(updateButton, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(8) })
+            addView(updateBrowser, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         }).also { col.addView(it) }
 
         // the server: tap to pick another
@@ -257,6 +263,7 @@ class MainActivity : AppCompatActivity() {
         updateTitle.text = "Доступна версия $newer"
         updateNote.text = Updater.note.ifEmpty { if (running) "Серверы и настройки сохранятся. VPN отключится, после обновления включите его снова." else "Серверы и настройки сохранятся." }
         updateButton.isEnabled = !Updater.busy
+        updateBrowser.visibility = if (Updater.failed) View.VISIBLE else View.GONE
 
         val missing = when {
             running -> null

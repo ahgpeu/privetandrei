@@ -101,7 +101,11 @@ class SettingsActivity : AppCompatActivity() {
                 runOnUiThread {
                     if (isDestroyed) return@runOnUiThread
                     if (Updater.available(this) != null) finish() // the main screen offers it
-                    else Toast.makeText(this, if (answered) "У вас последняя версия" else "Не удалось проверить. Попробуйте позже.", Toast.LENGTH_SHORT).show()
+                    else if (answered) Toast.makeText(this, "У вас последняя версия", Toast.LENGTH_SHORT).show()
+                    else MaterialAlertDialogBuilder(this).setTitle("Не удалось проверить")
+                        .setMessage("Попробуйте позже. Или включите VPN и скачайте последнюю версию через браузер. Сейчас у вас ${BuildConfig.VERSION_NAME}.")
+                        .setPositiveButton("Скачать через браузер") { _, _ -> Updater.browser(this) }
+                        .setNegativeButton("Закрыть", null).show()
                 }
             }
         })

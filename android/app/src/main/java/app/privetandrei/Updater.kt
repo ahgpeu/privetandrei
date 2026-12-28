@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.icu.util.VersionInfo
+import android.net.Uri
 import android.os.Build
 import android.util.Log
 import java.io.IOException
@@ -20,6 +21,7 @@ object Updater {
     /** What the screen shows; read by MainActivity's poll. */
     @Volatile var note = "" // the download's progress, or why it failed
     @Volatile var busy = false // downloading
+    @Volatile var failed = false // the last download; the browser is offered then
     @Volatile var confirm: Intent? = null // Android's "update this app?", to be opened by a visible screen
     @Volatile private var checking = false
 
@@ -57,6 +59,7 @@ object Updater {
     fun install(ctx: Context, version: String) {
         if (busy) return
         busy = true
+        failed = false
         note = "Скачиваем…"
         val app = ctx.applicationContext
         Thread {
@@ -65,10 +68,16 @@ object Updater {
                 "Подтвердите установку"
             } catch (e: Exception) {
                 Log.w("VKTP", "update download: $e")
-                "Не скачалось. Проверьте интернет и свободное место, потом попробуйте ещё раз."
+                failed = true
+                "Не скачалось. Проверьте интернет и свободное место и попробуйте ещё раз. Или включите VPN и скачайте через браузер."
             }
             busy = false
         }.start()
+    }
+
+    /** This app goes around its own VPN, the browser goes through it: the way where GitHub is closed without a VPN. */
+    fun browser(ctx: Context) {
+        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$RELEASES/latest/download/privetandrei.apk"))) } // a phone without a browser
     }
 
     private fun download(ctx: Context, version: String) {

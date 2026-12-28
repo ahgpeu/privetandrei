@@ -1,7 +1,9 @@
 package app.privetandrei
 
+import android.Manifest
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Bundle
 import android.text.InputType
@@ -17,6 +19,7 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.R as M
+import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
@@ -24,7 +27,7 @@ import java.util.concurrent.Executors
 
 /** The apps whose traffic goes around the VPN: a switch each, the chosen ones on top. */
 class AppsActivity : AppCompatActivity() {
-    private class App(val info: ApplicationInfo, val label: String)
+    private class App(val info: ApplicationInfo, val label: String, val system: Boolean)
 
     private val store by lazy { Store(this) }
     private val loader = Executors.newSingleThreadExecutor() // labels, then icons as they scroll into view: both read the other apps' files
@@ -32,6 +35,7 @@ class AppsActivity : AppCompatActivity() {
     private var all = emptyList<App>()
     private var shown = emptyList<App>()
     private var query = ""
+    private var showSystem = false
     private lateinit var hint: android.widget.TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,6 +48,10 @@ class AppsActivity : AppCompatActivity() {
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                 doAfterTextChanged { query = it.toString().trim(); filter() }
             })
+        }
+        val system = MaterialCheckBox(this).apply {
+            text = "Показать системные"
+            setOnCheckedChangeListener { _, on -> showSystem = on; filter() }
         }
         hint = note("Загружаем список…").apply { gravity = Gravity.CENTER; setPadding(dp(16), dp(16), dp(16), dp(16)) }
         val list = RecyclerView(this).apply {
@@ -58,6 +66,7 @@ class AppsActivity : AppCompatActivity() {
                 addView(note("Включённые здесь приложения выходят в интернет напрямую, с вашим обычным адресом. " +
                     "Некоторые всё равно могут заметить, что на телефоне включён VPN."))
                 addView(search, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+                addView(system, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             })
             addView(hint, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(list, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
@@ -67,9 +76,11 @@ class AppsActivity : AppCompatActivity() {
         loader.execute {
             val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
             val chosen = store.bypass
-            val apps = packageManager.queryIntentActivities(launcher, 0).map { it.activityInfo.applicationInfo }
-                .distinctBy { it.packageName }.filter { it.packageName != packageName } // we go around it always
-                .map { App(it, it.loadLabel(packageManager).toString()) }
+            val withIcon = packageManager.queryIntentActivities(launcher, 0).mapTo(HashSet()) { it.activityInfo.packageName }
+            val apps = packageManager.getInstalledApplications(0)
+                .filter { it.packageName != packageName } // we go around it always
+                .filter { it.packageName in withIcon || packageManager.checkPermission(Manifest.permission.INTERNET, it.packageName) == PackageManager.PERMISSION_GRANTED }
+                .map { App(it, it.loadLabel(packageManager).toString(), it.packageName !in withIcon) }
                 .sortedWith(compareBy({ it.info.packageName !in chosen }, { it.label.lowercase() })) // once: a row does not jump under the finger
             runOnUiThread { all = apps; filter() }
         }
@@ -84,7 +95,8 @@ class AppsActivity : AppCompatActivity() {
 
     private fun filter() {
         if (all.isEmpty()) return // still loading
-        shown = all.filter { it.label.contains(query, ignoreCase = true) }
+        val chosen = store.bypass // a chosen one is never hidden
+        shown = all.filter { (showSystem || !it.system || it.info.packageName in chosen) && it.label.contains(query, ignoreCase = true) }
         hint.text = "Ничего не найдено"
         hint.visibility = if (shown.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
         adapter.notifyDataSetChanged()

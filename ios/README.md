@@ -1,6 +1,6 @@
 # privet@ndrei для iPhone
 
-Нужна iOS 16 или новее. Приложение проходит проверку Apple. Когда его одобрят, ссылка для установки появится на [главной странице](../README.md#iphone).
+Нужна iOS 16 или новее. Установка: поставьте из App Store приложение [TestFlight](https://apps.apple.com/app/testflight/id899247664), затем откройте на iPhone ссылку [установить privet@ndrei](https://testflight.apple.com/join/yZdjHuJW), нажмите «Принять» и «Установить».
 
 ## Как подключиться
 

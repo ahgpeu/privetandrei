@@ -46,7 +46,8 @@ jobs:
           sudo privet setup --addr 203.0.113.5 --name CI < /dev/null
           sudo privet add test --qr
           sleep 2; sudo privet status; sudo privet list
-          sudo nft list table ip privetandrei
+          sudo privet lan on; ! sudo nft list table ip privetandrei | grep drop || exit 1
+          sudo privet lan off; sudo nft list table ip privetandrei | grep drop
       - name: why it failed
         if: failure()
         run: |

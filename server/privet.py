@@ -621,6 +621,17 @@ def setup(a):
         print("Адрес сменился: клиентам нужны новые ссылки, sudo privet link ИМЯ")
 
 
+def lan(on):
+    """May the clients see each other? The marker is read by debian/net each time the interface goes up."""
+    if on:
+        write_private(f"{ETC}/lan", "")
+    elif os.path.exists(f"{ETC}/lan"):
+        os.remove(f"{ETC}/lan")
+    if not subprocess.run(["systemctl", "is-active", "-q", f"wg-quick@{IFACE}"]).returncode:
+        for way in ("down", "up"):
+            sh("/usr/lib/privetandrei/net", way, IFACE)
+
+
 def bot_setup(a):
     token = os.environ.get("BOT_TOKEN") or getpass.getpass("Токен бота от @BotFather (не отображается): ").strip()
     if not re.fullmatch(r"\d+:[\w-]+", token):
@@ -681,6 +692,7 @@ def cli(argv):
     cmd("unblock", "снова пускать", "client")
     cmd("del", "удалить клиента и его ключи навсегда", "client").add_argument("-y", action="store_true", help="не спрашивать")
     cmd("note", "заметка: кто это", "client", "text", text={"nargs": "+"})
+    cmd("lan", "видят ли клиенты друг друга, как в домашней сети: on или off", "state", state={"choices": ("on", "off")})
     q = cmd("bot-setup", "включить управление через Telegram")
     q.add_argument("--admins", help="Telegram ID через запятую"), q.add_argument("--proxy", default="", help="http-прокси, если Telegram с сервера закрыт")
     cmd("bot-run", "запустить бота (это делает служба)")
@@ -696,6 +708,9 @@ def cli(argv):
         return bot_setup(a)
     if a.cmd == "bot-run":
         return bot_run()
+    if a.cmd == "lan":
+        lan(a.state == "on")
+        return print("Клиенты видят друг друга." if a.state == "on" else "Клиенты не видят друг друга.")
     if a.cmd == "status":
         print(f"{SERVER_NAME}, {SERVER_ADDR}")
         bad = 0
@@ -703,6 +718,7 @@ def cli(argv):
             state = subprocess.run(["systemctl", "is-active", unit], capture_output=True, text=True).stdout.strip()
             bad |= state != "active"
             print(f"{unit}: {state}")
+        print(f"клиенты видят друг друга: {'да' if os.path.exists(f'{ETC}/lan') else 'нет'}")
         return bad
     if a.cmd == "list":
         st = live()

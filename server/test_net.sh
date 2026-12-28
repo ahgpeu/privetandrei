@@ -1,11 +1,12 @@
 #!/bin/sh
 # debian/net on a stand of network namespaces: two clients reach the internet, not
-# each other.   sudo sh server/test_net.sh
+# each other, unless the owner allows it.   sudo sh server/test_net.sh
 set -e
 cd "$(dirname "$0")"
 srv=pnet-srv; a=pnet-a; b=pnet-b; www=pnet-www
 clean() { for n in $srv $a $b $www; do ip netns del $n 2>/dev/null || true; done; }
-trap clean EXIT; clean
+PRIVET_ETC=$(mktemp -d); export PRIVET_ETC
+trap 'clean; rm -rf "$PRIVET_ETC"' EXIT; clean
 for n in $srv $a $b $www; do ip netns add $n; done
 in_() { ns=$1; shift; ip netns exec "$ns" "$@"; }
 
@@ -38,5 +39,9 @@ in_ $srv sh debian/net up privet0
 ! sees $b 10.66.66.2 || fail "client b sees client a"
 sees $a 203.0.113.9 && sees $b 203.0.113.9 || fail "no internet" # no route back: only with NAT
 sees $a 10.66.66.1 || fail "the server itself does not answer"
+touch "$PRIVET_ETC/lan"
+in_ $srv sh debian/net down privet0; in_ $srv sh debian/net up privet0
+sees $a 10.66.66.3 && sees $b 10.66.66.2 || fail "allowed to see each other, but do not"
+sees $a 203.0.113.9 || fail "no internet with the clients' network on"
 in_ $srv sh debian/net down privet0
 echo ok

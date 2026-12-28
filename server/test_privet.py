@@ -1,7 +1,10 @@
 import base64
+import email
 import json
 import os
+import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -108,13 +111,28 @@ class Conf(unittest.TestCase):
 
     def test_send_link(self):
         said, real = [], w.link_for
-        w.link_for = lambda c: w.build_link("vasya", "PRIV=", "10.66.66.24", "SRVPUB=", "PSK=")
+        w.link_for = lambda c, short=False: w.build_link("vasya", "PRIV=", "10.66.66.24", "SRVPUB=", "PSK=", short)
         self.addCleanup(setattr, w, "link_for", real)
         bot = w.Bot("t", {1}, "")
         bot.say = lambda chat, text, buttons=None: said.append(text)
+        sent, real_png = [], w.qr_png
+        w.qr_png = lambda link: b"\x89PNG" + link.encode()
+        self.addCleanup(setattr, w, "qr_png", real_png)
+        bot.post = lambda method, data, kind: sent.append((method, data, kind))
         bot.send_link(1, {"name": "vasya", "pub": "k"})
         self.assertEqual(len(said), 2)  # the link comes alone, ready to be forwarded
         self.assertRegex(said[1], r"^<code>privetandrei://import\?data=[\w-]+</code>$")
+        method, data, kind = sent[0]  # the picture: read back as any multipart reader does
+        parts = email.message_from_bytes(b"Content-Type: " + kind.encode() + b"\r\n\r\n" + data).get_payload()
+        self.assertEqual((method, [p.get_param("name", header="content-disposition") for p in parts]), ("sendPhoto", ["chat_id", "caption", "photo"]))
+        self.assertEqual(parts[0].get_payload(), "1")
+        self.assertEqual(parts[2].get_payload(decode=True), b"\x89PNG" + w.link_for(None, short=True).encode())
+
+    @unittest.skipUnless(shutil.which("qrencode") and shutil.which("zbarimg"), "needs qrencode and zbarimg")
+    def test_qr_reads_back(self):
+        link = w.build_link("vasya", "k" * 44, "10.66.66.24", "s" * 44, "p" * 44, short=True)
+        read = subprocess.run(["zbarimg", "-q", "--raw", "-"], input=w.qr_png(link), capture_output=True).stdout
+        self.assertEqual(read.decode().strip(), link)
 
     def test_line_icons(self):
         c = {"name": "a", "ip": "10.0.0.2", "pub": "k", "note": "", "off": False}

@@ -39,5 +39,7 @@ kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarg
 dependencies {
     implementation("com.google.android.material:material:1.13.0")
     implementation("androidx.activity:activity-ktx:1.11.0")
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0") // the QR scanner: open, needs no Google services
+    implementation("com.google.zxing:core:3.5.3") // its decoder, newer than the scanner asks for: reads dense codes better
     implementation(files("libs/bridge.aar")) // gomobile bind of ../bridge: see android/README.md
 }

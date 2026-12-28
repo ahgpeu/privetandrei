@@ -17,11 +17,19 @@ import com.google.android.material.R as M
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import app.privetandrei.bridge.Bridge
+import com.google.zxing.client.android.Intents
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 
 /** Everything that sets the app up: the servers and their import. */
 class SettingsActivity : AppCompatActivity() {
     private val store by lazy { Store(this) }
     private lateinit var body: LinearLayout
+    private val scan = registerForActivityResult(ScanContract()) { result ->
+        if (result.contents != null) store.applyLink(result.contents, ::render)
+        else if (result.originalIntent?.hasExtra(Intents.Scan.MISSING_CAMERA_PERMISSION) == true)
+            alert("Нет доступа к камере", "Разрешите его в настройках телефона: «Приложения» → privet@ndrei → «Разрешения».")
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         material()
@@ -43,7 +51,7 @@ class SettingsActivity : AppCompatActivity() {
 
         body.addView(header("Серверы"))
         val servers = store.servers()
-        if (servers.isEmpty()) body.addView(note("Серверов пока нет. Добавьте сервер: нужны адрес с портом и пароль сервера. Или вставьте ссылку, которую вам прислали."))
+        if (servers.isEmpty()) body.addView(note("Серверов пока нет. Добавьте сервер: нужны адрес с портом и пароль сервера. Или вставьте ссылку либо отсканируйте QR-код, которые вам прислали."))
         val active = store.selected
         for (s in servers) {
             val row = LinearLayout(this).apply {
@@ -79,6 +87,9 @@ class SettingsActivity : AppCompatActivity() {
         body.addView(button("Приложения мимо VPN: " + if (bypass == 0) "нет" else "$bypass") { startActivity(Intent(this, AppsActivity::class.java)) })
 
         body.addView(header("Импорт"))
+        body.addView(button("Сканировать QR-код") {
+            scan.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Наведите камеру на QR-код").setBeepEnabled(false).setOrientationLocked(false))
+        })
         body.addView(button("Вставить ссылку из буфера\nprivetandrei:// или vkturnproxy://") {
             val clip = getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
             if (clip.isNullOrBlank()) Toast.makeText(this, "В буфере обмена ничего нет", Toast.LENGTH_SHORT).show() else store.applyLink(clip, ::render)

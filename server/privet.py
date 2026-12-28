@@ -19,6 +19,7 @@ import ipaddress
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -171,8 +172,9 @@ def free_ip(peers, rows):
 
 # the app's link
 
-def build_link(name, priv, ip, server_pub, psk=""):
-    """privetandrei://import?data=… of type "connection" (quick_link.py's format): one new SRTP server in the app."""
+def build_link(name, priv, ip, server_pub, psk="", short=False):
+    """privetandrei://import?data=… of type "connection" (quick_link.py's format): one new SRTP server in the app.
+    Short, for a QR code: without what every app that scans takes for granted, so that the code is less dense."""
     s = {
         "serverName": SERVER_NAME, "peerAddress": SERVER_ADDR, "peerPublicKey": server_pub,
         "privateKey": priv, "tunnelAddress": f"{ip}/24", "dnsServers": DNS,
@@ -186,7 +188,10 @@ def build_link(name, priv, ip, server_pub, psk=""):
     }
     if psk:
         s["presharedKey"] = psk
-    raw = json.dumps({"version": 1, "type": "connection", "settings": s}, separators=(",", ":"), sort_keys=True)
+    if short:
+        for k in ("useUDP", "useWrap", "useWrapA", "useWrapS", "obfProfile"):
+            del s[k]
+    raw = json.dumps({"version": 1, "type": "connection", "settings": s}, separators=(",", ":"), sort_keys=True, ensure_ascii=not short)
     return "privetandrei://import?data=" + base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
 
 
@@ -279,11 +284,15 @@ def add_client(name, note=""):
     return find(name)
 
 
-def link_for(c):
+def link_for(c, short=False):
     if not c["name"] or not os.path.exists(f"{CLIENTS}/{c['name']}.key"):
         raise LookupError("закрытого ключа этого клиента на сервере нет — ссылку не собрать. Можно удалить его и завести заново")
     priv = read(f"{CLIENTS}/{c['name']}.key").strip()
-    return build_link(c["name"], priv, c["ip"], sh("wg", "show", IFACE, "public-key"), c["psk"])
+    return build_link(c["name"], priv, c["ip"], sh("wg", "show", IFACE, "public-key"), c["psk"], short)
+
+
+def qr_png(link):
+    return subprocess.run(["qrencode", "-t", "PNG", "-l", "L", "-s", "8", "-m", "4", "-o", "-"], input=link.encode(), capture_output=True, check=True).stdout
 
 
 @locked
@@ -379,7 +388,7 @@ def esc(s):
 HELP = """Клиенты WireGuard на {server}.
 
 /list — все клиенты: 🟢 на связи, ⚪️ давно не было, ⛔ заблокирован, ❔ без имени
-/add <code>имя</code> [заметка] — новый клиент, бот пришлёт ссылку для приложения
+/add <code>имя</code> [заметка] — новый клиент, бот пришлёт ссылку и QR-код для приложения
 /c <code>имя|IP</code> — карточка клиента с кнопками
 /link <code>имя</code> — ссылка ещё раз
 /block <code>имя</code>, /unblock <code>имя</code>
@@ -400,8 +409,10 @@ class Bot:
         self.http = urllib.request.build_opener(*handlers)
 
     def call(self, method, **params):
-        data = json.dumps(params).encode()
-        req = urllib.request.Request(self.url + method, data=data, headers={"Content-Type": "application/json"})
+        return self.post(method, json.dumps(params).encode(), "application/json")
+
+    def post(self, method, data, kind):
+        req = urllib.request.Request(self.url + method, data=data, headers={"Content-Type": kind})
         with self.http.open(req, timeout=70) as r:
             out = json.load(r)
         if not out.get("ok"):
@@ -413,6 +424,14 @@ class Bot:
         if buttons:
             p["reply_markup"] = {"inline_keyboard": buttons}
         return self.call("sendMessage", **p)
+
+    def picture(self, chat, png, caption):
+        """sendPhoto with the file itself: urllib has no multipart of its own."""
+        edge = secrets.token_hex(16)
+        part = lambda name, more="": f'--{edge}\r\nContent-Disposition: form-data; name="{name}"{more}\r\n\r\n'.encode()
+        body = (part("chat_id") + str(chat).encode() + b"\r\n" + part("caption") + caption.encode() + b"\r\n"
+                + part("photo", '; filename="qr.png"\r\nContent-Type: image/png') + png + f"\r\n--{edge}--\r\n".encode())
+        return self.post("sendPhoto", body, f"multipart/form-data; boundary={edge}")
 
     def buttons(self, c):
         key = c["name"] or c["ip"]
@@ -431,6 +450,7 @@ class Bot:
         self.say(chat, f"Ссылка для <b>{esc(title(c))}</b>, подходит для Android и iPhone. Её вставляют в приложении privet@ndrei: "
                        "«Настройки» → «Вставить ссылку». В ней закрытый ключ: только для одного устройства, больше никому не отправляйте.")
         self.say(chat, f"<code>{link}</code>")
+        self.picture(chat, qr_png(link_for(c, short=True)), "Та же ссылка QR-кодом: «Настройки» → «Сканировать QR-код».")
 
     def command(self, chat, text):
         cmd, _, rest = text.strip().partition(" ")
@@ -665,7 +685,7 @@ def print_link(c, qr=False):
     link = link_for(c)
     print(link)
     if qr:
-        subprocess.run(["qrencode", "-t", "ansiutf8", "-l", "L", "-m", "2"], input=link, text=True, check=True)
+        subprocess.run(["qrencode", "-t", "ansiutf8", "-l", "L", "-m", "2"], input=link_for(c, short=True), text=True, check=True)
     print("\nВ ссылке закрытый ключ: она для одного устройства, другим её не давайте.", file=sys.stderr)
 
 

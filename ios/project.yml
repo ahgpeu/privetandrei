@@ -44,6 +44,7 @@ targets:
         AppGroup: group.app.privetandrei # SharedLogger.appGroup
         SourceURL: "$(SOURCE_URL)"
         # no ITSAppUsesNonExemptEncryption: the core has its own standard ciphers, so App Store Connect asks at each build
+        NSCameraUsageDescription: "Камера нужна, чтобы отсканировать QR-код со ссылкой для подключения. Снимки не сохраняются и никуда не отправляются."
         UIUserInterfaceStyle: Dark
         UILaunchScreen:
           UIColorName: Background

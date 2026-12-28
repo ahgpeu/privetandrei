@@ -17,7 +17,7 @@ modules() { go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}}	{{.Dir}}
 			find "$dir" -maxdepth 1 -type f -name "LICENSE*" -exec cat {} +
 		fi
 	done
-	printf '\n===== AndroidX, Material Components for Android, Kotlin (Android app)\n\nApache License 2.0, the same text as under github.com/cbeuw/connutil.\n'
+	printf '\n===== AndroidX, Material Components for Android, Kotlin, ZXing, ZXing Android Embedded (Android app)\n\nApache License 2.0, the same text as under github.com/cbeuw/connutil.\n'
 	printf '\n===== Go: runtime and standard library\n\n'
 	cat "$(go env GOROOT)/LICENSE"
 } > THIRD_PARTY_LICENSES.txt

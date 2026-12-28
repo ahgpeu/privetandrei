@@ -1103,7 +1103,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-===== AndroidX, Material Components for Android, Kotlin (Android app)
+===== AndroidX, Material Components for Android, Kotlin, ZXing, ZXing Android Embedded (Android app)
 
 Apache License 2.0, the same text as under github.com/cbeuw/connutil.
 

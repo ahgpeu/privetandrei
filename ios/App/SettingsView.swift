@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 
 /// The servers, a link to add one, and what the app is.
@@ -6,6 +7,8 @@ struct SettingsView: View {
     @EnvironmentObject private var tunnel: Tunnel
     @State private var deleting: String?
     @State private var link: Core.Edit?
+    @State private var scanning = false
+    @State private var scanned: String?
     @State private var failure: String?
 
     var body: some View {
@@ -13,13 +16,14 @@ struct SettingsView: View {
             VStack(spacing: 8) {
                 Header("Серверы")
                 if store.servers.isEmpty {
-                    Note("Серверов пока нет. Добавьте сервер: нужны адрес с портом и пароль сервера. Или вставьте ссылку, которую вам прислали.")
+                    Note("Серверов пока нет. Добавьте сервер: нужны адрес с портом и пароль сервера. Или вставьте ссылку либо отсканируйте QR-код, которые вам прислали.")
                 }
                 ForEach(store.servers, content: row)
                 NavigationLink { ServerEditView(original: "") } label: { Label("Добавить сервер", systemImage: "plus") }.buttonStyle(AppButton(kind: .tonal))
                 if !store.servers.isEmpty { Note("Нажмите на сервер, чтобы подключаться через него. Карандаш — изменить, корзина — удалить.") }
 
                 Header("Импорт")
+                Button("Сканировать QR-код", action: scan).buttonStyle(AppButton())
                 Button("Вставить ссылку из буфера\nprivetandrei:// или vkturnproxy://", action: paste).buttonStyle(AppButton())
 
                 Header("О приложении")
@@ -30,6 +34,9 @@ struct SettingsView: View {
             .padding(16)
         }
         .screen("Настройки")
+        .sheet(isPresented: $scanning, onDismiss: { if let text = scanned { scanned = nil; apply(text) } }) { // an alert waits until the sheet is gone
+            ScannerView { scanned = $0; scanning = false }
+        }
         .linkPrompt($link, failure: $failure)
         .deletePrompt($deleting, failure: $failure)
     }
@@ -69,6 +76,20 @@ struct SettingsView: View {
 
     private func paste() {
         guard let text = UIPasteboard.general.string, !text.isEmpty else { failure = "В буфере обмена ничего нет"; return }
+        apply(text)
+    }
+
+    private func scan() {
+        AVCaptureDevice.requestAccess(for: .video) { allowed in
+            Task { @MainActor in
+                if !allowed { failure = "Нет доступа к камере. Разрешите его в «Настройках» iPhone: privet@ndrei → «Камера»." }
+                else if AVCaptureDevice.default(for: .video) == nil { failure = "Камера недоступна" }
+                else { scanning = true }
+            }
+        }
+    }
+
+    private func apply(_ text: String) {
         do { link = try Core.applyLink(store.backup, text) } catch { failure = error.localizedDescription }
     }
 }

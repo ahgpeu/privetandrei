@@ -29,6 +29,7 @@ jobs:
           cache-dependency-path: server/core/go.sum
       - name: test
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qrencode zbar-tools
           (cd server && python3 -m unittest -v test_privet)
           sudo sh server/test_net.sh
           # the skipped one needs a machine fast enough to outrun the pacer

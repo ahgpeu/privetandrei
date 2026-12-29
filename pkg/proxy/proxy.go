@@ -4071,6 +4071,7 @@ func (p *Proxy) runTURN(ctx context.Context, turnAddr string, creds *TURNCreds, 
 			return p.relayUnanswered(connIdx, slotIdx, generation, creds, turnAddr, attempt, watch.end(time.Now()), fmt.Errorf("dial TURN TCP: %w", err))
 		}
 		defer tcpConn.Close()
+		boundSendBuffer(tcpConn)
 		// Registered AFTER the Close defer, so LIFO runs unregister FIRST and
 		// the sampler can never hold a socket that is being torn down.
 		p.sockStats.register(connIdx, tcpConn)
@@ -6388,6 +6389,7 @@ func (p *Proxy) setupSRTPSession(ctx context.Context, turnAddr string, creds *TU
 		// Unregistered where the session ends rather than by a defer: this
 		// function returns the conn and outlives its own frame.
 		p.sockStats.register(connIdx, tcp)
+		boundSendBuffer(tcp)
 		ctlConn = turn.NewSTUNConn(tcp)
 	}
 

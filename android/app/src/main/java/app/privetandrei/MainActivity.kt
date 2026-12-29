@@ -261,7 +261,7 @@ class MainActivity : AppCompatActivity() {
         val newer = Updater.available(this)
         update.visibility = if (newer != null) View.VISIBLE else View.GONE
         updateTitle.text = "Доступна версия $newer"
-        updateNote.text = Updater.note.ifEmpty { if (running) "Серверы и настройки сохранятся. VPN отключится, после обновления включите его снова." else "Серверы и настройки сохранятся." }
+        updateNote.text = Updater.note.ifEmpty { if (running) "Серверы и настройки сохранятся. Приложение закроется. Откройте его снова и включите VPN." else "Серверы и настройки сохранятся. Приложение закроется. Откройте его снова." }
         updateButton.isEnabled = !Updater.busy
         updateBrowser.visibility = if (Updater.failed) View.VISIBLE else View.GONE
 

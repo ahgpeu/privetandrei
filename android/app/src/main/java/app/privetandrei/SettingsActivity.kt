@@ -1,8 +1,12 @@
 package app.privetandrei
 
+import android.app.StatusBarManager
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -86,6 +90,9 @@ class SettingsActivity : AppCompatActivity() {
         val bypass = store.bypass.count { runCatching { packageManager.getApplicationInfo(it, 0) }.isSuccess } // without the uninstalled
         body.addView(button("Приложения мимо VPN: " + if (bypass == 0) "нет" else "$bypass") { startActivity(Intent(this, AppsActivity::class.java)) })
 
+        body.addView(header("Быстрое включение"))
+        body.addView(button("Добавить кнопку в шторку") { addTile() })
+
         body.addView(header("Импорт"))
         body.addView(button("Сканировать QR-код") {
             scan.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Наведите камеру на QR-код").setBeepEnabled(false).setOrientationLocked(false))
@@ -114,6 +121,24 @@ class SettingsActivity : AppCompatActivity() {
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.SOURCE_URL))) } // a phone without a browser
         })
         if (running) body.addView(note("Туннель подключён: изменения начнут действовать после переподключения."))
+    }
+
+    /** Android 13 and newer offers the tile itself; before that only the user can put it there. */
+    private fun addTile() {
+        val byHand = {
+            alert("Кнопка в шторке", "Опустите шторку до конца, нажмите карандаш или «Изменить» и перетащите кнопку privet@ndrei к остальным.")
+        }
+        if (Build.VERSION.SDK_INT < 33) { byHand(); return }
+        getSystemService(StatusBarManager::class.java).requestAddTileService(
+            ComponentName(this, TunnelTile::class.java), "privet@ndrei", Icon.createWithResource(this, R.drawable.ic_shield), mainExecutor
+        ) { result ->
+            when (result) {
+                StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> Toast.makeText(this, "Кнопка добавлена", Toast.LENGTH_SHORT).show()
+                StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> Toast.makeText(this, "Кнопка уже есть в шторке", Toast.LENGTH_SHORT).show()
+                StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> {} // the user said no
+                else -> if (!isDestroyed) byHand()
+            }
+        }
     }
 
     private fun asset(name: String) = assets.open(name).bufferedReader().use { it.readText() }

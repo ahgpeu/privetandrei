@@ -4,6 +4,7 @@ import SwiftUI
 struct LogView: View {
     @State private var text = ""
     @State private var copied = false
+    @State private var clearing = false
     private let refresh = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -14,6 +15,11 @@ struct LogView: View {
                     // shortcut: the last 200 KB as text, not the file; enough for a report
                     ShareLink(item: text, subject: Text("privet@ndrei: лог")) { Text("Поделиться") }
                     Spacer()
+                    Button { clearing = true } label: {
+                        Image(systemName: "trash.fill").fontWeight(.bold).foregroundStyle(Palette.colorPrimary).frame(width: 44, height: 44).contentShape(Rectangle())
+                            .accessibilityLabel("Очистить лог")
+                    }
+                    .buttonStyle(.plain)
                 }
                 .buttonStyle(AppButton(wide: false))
                 .padding(.horizontal, 12).padding(.vertical, 4)
@@ -31,6 +37,10 @@ struct LogView: View {
         .onReceive(refresh) { _ in
             let new = Self.tail()
             if new != text { text = new; copied = false }
+        }
+        .alert("Очистить лог?", isPresented: $clearing) {
+            Button("Очистить", role: .destructive) { SharedLogger.shared.clearLogs(); text = ""; copied = false }
+            Button("Отмена", role: .cancel) {}
         }
         .screen("Лог")
     }

@@ -207,6 +207,16 @@ class MainActivity : AppCompatActivity() {
                         .putExtra(Intent.EXTRA_SUBJECT, "privet@ndrei: лог").putExtra(Intent.EXTRA_TEXT, logTail(200_000)), "Поделиться логом"))
                 }
             }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(8) })
+            addView(View(context), LinearLayout.LayoutParams(0, 0, 1f))
+            addView(MaterialButton(context, null, M.attr.materialIconButtonStyle).apply {
+                setIconResource(R.drawable.ic_delete)
+                contentDescription = "Очистить лог"
+                setOnClickListener {
+                    MaterialAlertDialogBuilder(context).setTitle("Очистить лог?")
+                        .setPositiveButton("Очистить") { _, _ -> clearLog() }
+                        .setNegativeButton("Отмена", null).show()
+                }
+            })
         }
         return vertical().apply {
             addView(buttons)
@@ -281,6 +291,13 @@ class MainActivity : AppCompatActivity() {
             logText.text = t
             if (atBottom) logText.doOnNextLayout { logScroll.scrollTo(0, logText.height) } // follow the end unless the user scrolled up
         }
+    }
+
+    /** Emptied, not deleted: a running core keeps the file open and appends to it. */
+    private fun clearLog() {
+        val f = TunnelService.logFile(filesDir)
+        if (f.exists()) RandomAccessFile(f, "rw").use { it.setLength(0) }
+        showLog()
     }
 
     private fun logTail(max: Long): String {

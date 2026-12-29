@@ -78,7 +78,7 @@ func TestSendChPeakCatchesABacklogAnInstantaneousSampleWouldMiss(t *testing.T) {
 func TestSendAndRecvPeaksAreSeparate(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	p := &Proxy{ctx: ctx, sendCh: make(chan sendItem, 4), recvCh: make(chan []byte, 4)}
+	p := &Proxy{ctx: ctx, sendCh: make(chan sendItem, 4), recvCh: make(chan rxItem, 4)}
 
 	for i := 0; i < 3; i++ {
 		if err := p.SendPacket([]byte{1}); err != nil {
@@ -162,9 +162,9 @@ func TestSendBlockedTimeOnCancelledContext(t *testing.T) {
 func TestEnqueueRecvBlockedTime(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	p := &Proxy{ctx: ctx, recvCh: make(chan []byte, 1)}
+	p := &Proxy{ctx: ctx, recvCh: make(chan rxItem, 1)}
 
-	if !p.enqueueRecv(ctx, []byte{1}) {
+	if !p.enqueueRecv(ctx, 0, []byte{1}) {
 		t.Fatal("first enqueue failed with room available")
 	}
 	if p.recvChBlockCount.Load() != 0 {
@@ -172,7 +172,7 @@ func TestEnqueueRecvBlockedTime(t *testing.T) {
 	}
 
 	go func() { time.Sleep(30 * time.Millisecond); <-p.recvCh }()
-	if !p.enqueueRecv(ctx, []byte{2}) {
+	if !p.enqueueRecv(ctx, 0, []byte{2}) {
 		t.Fatal("second enqueue failed")
 	}
 	if p.recvChBlockCount.Load() != 1 {
@@ -181,7 +181,7 @@ func TestEnqueueRecvBlockedTime(t *testing.T) {
 
 	dead, stop := context.WithCancel(context.Background())
 	stop()
-	if p.enqueueRecv(dead, []byte{3}) {
+	if p.enqueueRecv(dead, 0, []byte{3}) {
 		t.Fatal("enqueueRecv reported success on a dead context — the caller " +
 			"would then not return the packet to the pool")
 	}

@@ -197,7 +197,8 @@ type Proxy struct {
 	// than a bare []byte so each packet's enqueue instant travels WITH it —
 	// see sendwait.go for why a parallel structure cannot pair them correctly.
 	sendCh chan sendItem
-	recvCh chan []byte
+	recvCh chan rxItem
+	rxSeq  rxReseq // what came off recvCh, back in order — rxreseq.go
 
 	// rtpChPeak (build 145, diagnostic): per-interval high-water mark of the
 	// plain DTLS+SRTP path's per-conn rtpCh depth, updated at the demux
@@ -623,7 +624,7 @@ func NewProxy(cfg Config) *Proxy {
 		cancel:            cancel,
 		sendCh:            make(chan sendItem, 256),
 		sockStats:         newSockStats(),
-		recvCh:            make(chan []byte, 256),
+		recvCh:            make(chan rxItem, 256),
 		sessCtx:           sessCtx,
 		sessCancel:        sessCancel,
 		captchaCh:         make(chan string, 1),
@@ -2214,16 +2215,16 @@ func (p *Proxy) SendPacket(data []byte) error {
 // enqueueRecv hands a received packet to ReceivePacket, measuring how long the
 // producer had to wait for room. Returns false if ctx died first — the caller
 // still owns pkt and must return it to the pool.
-func (p *Proxy) enqueueRecv(ctx context.Context, pkt []byte) bool {
+func (p *Proxy) enqueueRecv(ctx context.Context, connIdx int, pkt []byte) bool {
 	select {
-	case p.recvCh <- pkt:
+	case p.recvCh <- rxItem{pkt, connIdx}:
 		notePeak(&p.recvChPeak, len(p.recvCh))
 		return true
 	default:
 	}
 	start := time.Now()
 	select {
-	case p.recvCh <- pkt:
+	case p.recvCh <- rxItem{pkt, connIdx}:
 		p.recvChBlockNs.Add(int64(time.Since(start)))
 		p.recvChBlockCount.Add(1)
 		notePeak(&p.recvChPeak, len(p.recvCh))
@@ -2261,37 +2262,62 @@ func (p *Proxy) ReceivePacket(buf []byte) (int, error) {
 // packets buffered before the stop may still be delivered before ctx.Err()
 // — harmless, the device is closing.
 func (p *Proxy) ReceivePacketUntil(done <-chan struct{}, buf []byte) (int, error) {
-	select {
-	case <-done:
-		return 0, net.ErrClosed
-	default:
+	for {
+		select {
+		case <-done:
+			return 0, net.ErrClosed
+		default:
+		}
+		if pkt := p.rxSeq.pop(); pkt != nil {
+			n := copy(buf, pkt)
+			// pkt was allocated via recvPktPoolGet by the producer recv
+			// goroutine — return to pool now that contents are copied out.
+			// Saves the per-packet allocation that previously hit GC.
+			// Build 133.
+			recvPktPoolPut(pkt)
+			p.rxBytes.Add(int64(n))
+			p.rxPackets.Add(1)
+			return n, nil
+		}
+		// What is queued already comes before the clock: a hole may be filled there.
+		for n := len(p.recvCh); n > 0; n-- {
+			select {
+			case it := <-p.recvCh:
+				p.resequence(it)
+			default:
+			}
+		}
+		wait := p.rxSeq.expire(time.Now())
+		if p.rxSeq.ready() {
+			continue
+		}
+		var expired <-chan time.Time
+		if wait > 0 {
+			expired = time.After(wait)
+		}
+		select {
+		case it := <-p.recvCh:
+			p.resequence(it)
+		case <-expired:
+		case <-p.ctx.Done():
+			return 0, p.ctx.Err()
+		case <-done:
+			return 0, net.ErrClosed
+		}
 	}
-	select {
-	case pkt := <-p.recvCh:
-		// Downlink disorder is measured HERE and not at the producer side of
-		// recvCh. That is not a detail: enqueueRecv is entered by up to 30
-		// goroutines that then race independently for the channel, so the order
-		// observed there is the order they ARRIVED, not the order they won —
-		// measured at ~10x less disorder than the queue actually delivers, and
-		// always in the direction that would have produced the false reading
-		// "the downlink arrives near-ordered". This point is single-threaded
-		// (one conn.ReceiveFunc => one RoutineReceiveIncoming) and is by
-		// construction the order wireguard-go gets. -> rxreorder.go
-		downlinkReorder.observeRx(pkt)
-		n := copy(buf, pkt)
-		// pkt was allocated via recvPktPoolGet by the producer recv
-		// goroutine — return to pool now that contents are copied out.
-		// Saves the per-packet allocation that previously hit GC.
-		// Build 133.
-		recvPktPoolPut(pkt)
-		p.rxBytes.Add(int64(n))
-		p.rxPackets.Add(1)
-		return n, nil
-	case <-p.ctx.Done():
-		return 0, p.ctx.Err()
-	case <-done:
-		return 0, net.ErrClosed
-	}
+}
+
+// resequence takes one packet off recvCh. Downlink disorder is measured HERE and
+// not at the producer side of recvCh. That is not a detail: enqueueRecv is
+// entered by up to 30 goroutines that then race independently for the channel,
+// so the order observed there is the order they ARRIVED, not the order they won —
+// measured at ~10x less disorder than the queue actually delivers, and always in
+// the direction that would have produced the false reading "the downlink arrives
+// near-ordered". It is the path's disorder, before rxreseq.go repairs it.
+// -> rxreorder.go
+func (p *Proxy) resequence(it rxItem) {
+	downlinkReorder.observeRx(it.pkt)
+	p.rxSeq.push(it.pkt, it.conn, time.Now())
 }
 
 // GetStats returns current tunnel statistics.
@@ -3534,7 +3560,7 @@ func (p *Proxy) runDTLSSession(sessCtx context.Context, linkID string, readyCh c
 			}
 			pkt := recvPktPoolGet(n)
 			copy(pkt, buf[:n])
-			if !p.enqueueRecv(connCtx, pkt) {
+			if !p.enqueueRecv(connCtx, connIdx, pkt) {
 				recvPktPoolPut(pkt)
 				log.Printf("proxy: [conn %d] DTLS recv goroutine: ctx cancelled during recvCh send", connIdx)
 				return
@@ -3700,7 +3726,7 @@ func (p *Proxy) runDirectSession(sessCtx context.Context, linkID string, readyCh
 			p.lastRecvTime.Store(time.Now().Unix())
 			pkt := recvPktPoolGet(n)
 			copy(pkt, buf[:n])
-			if !p.enqueueRecv(connCtx, pkt) {
+			if !p.enqueueRecv(connCtx, connIdx, pkt) {
 				recvPktPoolPut(pkt)
 				return
 			}
@@ -3931,7 +3957,7 @@ func (p *Proxy) runWrapASession(sessCtx context.Context, linkID string, readyCh 
 			p.lastRecvTime.Store(time.Now().Unix())
 			pkt := recvPktPoolGet(n)
 			copy(pkt, buf[:n])
-			if !p.enqueueRecv(connCtx, pkt) {
+			if !p.enqueueRecv(connCtx, connIdx, pkt) {
 				recvPktPoolPut(pkt)
 				return
 			}
@@ -6336,7 +6362,7 @@ func (p *Proxy) runSRTPSession(sessCtx context.Context, linkID string, readyCh c
 
 			pkt := recvPktPoolGet(n)
 			copy(pkt, buf[:n])
-			if !p.enqueueRecv(connCtx, pkt) {
+			if !p.enqueueRecv(connCtx, connIdx, pkt) {
 				recvPktPoolPut(pkt)
 				log.Printf("proxy: [conn %d] SRTP recv goroutine: ctx cancelled during recvCh send", connIdx)
 				return

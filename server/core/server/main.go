@@ -61,15 +61,9 @@ func main() {
 			"Default off; on a shared server, leave it off and let grouping do "+
 			"the work.")
 	rcvBuf := flag.Int("downlink-rcvbuf", dlReadBuffer/1024,
-		"receive buffer for the shared -single-client socket, in KiB. 0 "+
-			"(default) keeps the OS default. ❌ RAISING THIS WAS TESTED AND "+
-			"REJECTED: at 1 MiB against FreeBSD's 42080 B default, same pacer "+
-			"rate back to back, throughput did not change at all (steady ΣDOWN "+
-			"59.33 Mbit/s both, delivery ~100% both) while loaded download "+
-			"latency went 299 -> 488 ms and the speedtest fell 58.1 -> 55.2. "+
-			"The pacer sets the rate; the buffer only decides whether the "+
-			"excess is dropped early or delayed. Kept as a flag so the result "+
-			"can be re-checked, not because it should be on.")
+		"receive buffer for the socket a group shares towards WireGuard, in KiB. "+
+			"0 keeps the OS default, which loses the bursts of a client far away "+
+			"(see dlReadBuffer); much more only adds latency under load.")
 	paceRate := flag.Float64("downlink-pace", defaultPaceKiB,
 		"shape each GROUPED connection's downlink to this many KiB/s of COUNTED "+
 			"WIRE BYTES — payload plus ~30 B/packet, which is the unit VK's "+
@@ -658,6 +652,7 @@ func pumpBidirectional(ctx context.Context, conn net.Conn, connect string, singl
 			lastInbound.Store(nowNs)
 			if b := bind.Load(); b.hub != nil {
 				b.hub.heard(nowNs)
+				b.hub.heardFrom(st, nowNs)
 			}
 
 			// Group hello (M3): consume it, never forward it. Checked before

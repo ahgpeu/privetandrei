@@ -190,10 +190,10 @@ func TestTheInstrumentIsFedByReceivePacket(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	p := &Proxy{ctx: ctx, recvCh: make(chan []byte, 4)}
+	p := &Proxy{ctx: ctx, recvCh: make(chan rxItem, 4)}
 
 	for i := uint64(0); i <= 3; i++ {
-		if !p.enqueueRecv(ctx, wgTransportPkt(9, i)) {
+		if !p.enqueueRecv(ctx, 0, wgTransportPkt(9, i)) {
 			t.Fatal("enqueueRecv failed with room available")
 		}
 	}

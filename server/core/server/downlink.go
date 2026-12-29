@@ -144,23 +144,17 @@ func claimSmallSlot() bool {
 
 // dlReadBuffer is the hub socket's SO_RCVBUF, set from -downlink-rcvbuf.
 //
-// ❌ DEFAULT IS OFF, AND THAT IS A MEASURED RESULT, not an oversight. Enlarging
-// this buffer looked obviously right — the OS default is 42080 B on FreeBSD and
-// one wireguard-go batch is ~168 KiB, so a single batch cannot fit. It was
-// tested at 1 MiB against the default, back to back, same pacer rate:
+// It was off on a measurement by Wi-Fi, one iperf at the pacer's rate against
+// 1 MiB: the throughput stood and the loaded ping went 299 -> 488 ms.
 //
-//	                   Recv-Q max   udp drops   ΣDOWN steady   speedtest ⬇   loaded ⬇ ping
-//	OS default 42 KiB       41728     +64803    59.33 Mbit/s     58.1          299 ms
-//	1 MiB                  904704     +41114    59.33 Mbit/s     55.2          488 ms
-//
-// Throughput did not move — the PACER sets the rate, not the buffer, and
-// delivery was ~100% either way. What the extra megabyte bought was 122 ms of
-// standing queue and ~190 ms of loaded latency. A shallow buffer here is doing
-// the job of an AQM: the inner TCP offers more than the paced rate, the excess
-// has to be dropped somewhere, and dropping it early beats delaying everything.
-// (One upload in the 1 MiB run collapsed to 0.36 Mbit/s. n=1, but the mechanism
-// is plausible — the phone's upload ACKs ride this same queue.)
-var dlReadBuffer = 0
+// Over LTE (2026-12-29, Linux) the default, about 90 packets, lost 16% of bursts
+// of 128 and 47% of bursts of 256, at 25 Mbit/s of 50 possible; 256 KiB (doubled
+// by the kernel) loses 0 and 5%. With it and the client putting the downlink in
+// order (rxreseq.go) eight streams went from 23 to 34 Mbit/s; either change alone
+// gave nothing. 512 KiB and 1 MiB were no faster and cost ping under load: by
+// Wi-Fi 47 ms at the default, 67 at 256 KiB, 91 at 512, 119 at 1 MiB.
+// Linux clamps the request to net.core.rmem_max: debian/net raises it.
+var dlReadBuffer = 256 * 1024
 
 // dlPool keeps the per-packet buffers off the heap. Not premature: this
 // project has already lost a week to a GC death-spiral caused by per-packet
@@ -201,6 +195,8 @@ type downlinkHub struct {
 	// member of the wake's burst, and from a switch.
 	clock      atomic.Pointer[groupClock]
 	superseded atomic.Bool
+	upPkts     atomic.Int64 // packets heard from all members (stall.go)
+	serving    atomic.Int64 // members with a writer
 }
 
 // groupClock is the group's inbound clock: both stamps in one immutable value,
@@ -371,7 +367,14 @@ func (h *downlinkHub) serveConn(ctx context.Context, conn net.Conn, st *connStat
 	if serveSmall {
 		defer dlSmallWriters.Add(-1)
 	}
+	h.serving.Add(1)
+	defer h.serving.Add(-1)
+	st.heardPkt.Store(h.upPkts.Load()) // a member is not deaf before its first turn
+	st.heardNs.Store(time.Now().UnixNano())
 	for {
+		if !h.waitHeard(ctx, st) {
+			return
+		}
 		if st.paceGen.Load() != paceSeen {
 			rebuild()
 		}

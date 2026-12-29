@@ -59,6 +59,7 @@ type connStat struct {
 	reaped     atomic.Int64
 	// The client's pace declaration for this connection (pacedecl.go).
 	paceDeclState
+	hearing // stall.go
 }
 
 type connRegistry struct {

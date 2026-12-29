@@ -18,10 +18,10 @@ import (
 func TestReceivePacketUntilReturnsErrClosedWhenDoneCloses(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	p := &Proxy{ctx: ctx, recvCh: make(chan []byte, 4)}
+	p := &Proxy{ctx: ctx, recvCh: make(chan rxItem, 4)}
 
 	// A nil done never fires: a queued packet arrives as through ReceivePacket.
-	if !p.enqueueRecv(ctx, []byte{1, 2, 3}) {
+	if !p.enqueueRecv(ctx, 0, []byte{1, 2, 3}) {
 		t.Fatal("enqueueRecv failed with room available")
 	}
 	buf := make([]byte, 64)
@@ -74,9 +74,9 @@ func TestReceivePacketUntilReturnsErrClosedWhenDoneCloses(t *testing.T) {
 func TestReceivePacketUntilPrefersAClosedDoneOverAQueuedPacket(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	p := &Proxy{ctx: ctx, recvCh: make(chan []byte, 8)}
+	p := &Proxy{ctx: ctx, recvCh: make(chan rxItem, 8)}
 	for i := 0; i < 8; i++ {
-		if !p.enqueueRecv(ctx, []byte{byte(i), 1, 2, 3}) {
+		if !p.enqueueRecv(ctx, 0, []byte{byte(i), 1, 2, 3}) {
 			t.Fatal("enqueueRecv failed with room available")
 		}
 	}
@@ -104,9 +104,9 @@ func TestReceivePacketUntilPrefersAClosedDoneOverAQueuedPacket(t *testing.T) {
 func TestReceivePacketUntilOldDoneNeverStealsFromTheNewReceiver(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	p := &Proxy{ctx: ctx, recvCh: make(chan []byte, 8)}
+	p := &Proxy{ctx: ctx, recvCh: make(chan rxItem, 8)}
 	for i := 0; i < 8; i++ {
-		if !p.enqueueRecv(ctx, []byte{byte(i), 9, 9}) {
+		if !p.enqueueRecv(ctx, 0, []byte{byte(i), 9, 9}) {
 			t.Fatal("enqueueRecv failed with room available")
 		}
 	}

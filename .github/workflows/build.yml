@@ -136,9 +136,14 @@ jobs:
           [ "$(plutil -extract NSAccentColorName raw "$app/Info.plist")" = AccentColor ]
           for f in NOTICE LICENSE THIRD_PARTY_LICENSES.txt PrivacyInfo.xcprivacy PlugIns/PacketTunnel.appex/PrivacyInfo.xcprivacy; do test -s "$app/$f"; done
 
+  # Other pushes: windows.yml by itself, when something of it has changed.
+  windows:
+    if: startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/windows.yml
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [server, android]
+    needs: [server, android, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -149,6 +154,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          rm -f dist/window.png # the picture from the Windows check
           cd dist && sha256sum ./* > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" ./* -R "$GITHUB_REPOSITORY" --title "privet@ndrei ${GITHUB_REF_NAME#v}" \
             --notes "Исходный код этой версии: https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_REF_NAME"

@@ -31,7 +31,7 @@ git subtree pull --prefix=server/core --squash https://github.com/anton48/vk-tur
 ./windows/build.sh 0.3
 ```
 
-Сетевая часть проверяется на настоящей Windows, без сервера ([windows.yml](.github/workflows/windows.yml)). Тег `windows-X.Y` выпускает пробную версию с пометкой pre-release: последним выпуском должна оставаться версия Android, по ней приложения узнают об обновлении. После выпуска поменяйте номер в ссылке на программу в [README.md](README.md).
+Сетевая часть проверяется на настоящей Windows, без сервера ([windows.yml](.github/workflows/windows.yml)). Программа выходит в общем выпуске по тегу `vX.Y`. Отдельный тег для неё не годится: по номеру последнего выпуска обновляются приложения для Android.
 
 ## Сервер
 

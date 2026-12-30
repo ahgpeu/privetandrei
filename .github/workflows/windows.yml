@@ -1,13 +1,13 @@
 # The Windows trial on a real Windows: the network part (no server needed) and a look at the window.
-# A tag windows-X.Y publishes it as a pre-release: the phones take the latest release for theirs.
+# build.yml runs it for a tag vX.Y and publishes the program beside Android and the server.
 name: windows
 
 on:
   push:
     branches: [main]
-    tags: ["windows-*"] # built whatever has changed: GitHub does not look at paths for tags
     paths: ["windows/**", "android/bridge/**", "pkg/**", ".github/workflows/windows.yml"]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -25,8 +25,9 @@ jobs:
       - name: build
         shell: bash
         run: |
-          case $GITHUB_REF in refs/tags/windows-*) v=${GITHUB_REF_NAME#windows-} ;; *) v=git-${GITHUB_SHA::7} ;; esac
+          case $GITHUB_REF in refs/tags/v*) v=${GITHUB_REF_NAME#v} ;; *) v=git-${GITHUB_SHA::7} ;; esac
           ./windows/build.sh "$v" 2>&1 | tee -a out.log
+          cp THIRD_PARTY_LICENSES.txt windows/build/
       - name: test
         shell: bash
         run: cd windows && { go vet . && go test -count=1 .; } 2>&1 | tee -a ../out.log
@@ -55,26 +56,9 @@ jobs:
         if: always()
         with: { name: window, path: window.png, if-no-files-found: warn }
       - uses: actions/upload-artifact@v4
-        with: { name: privetandrei-exe, path: windows/build/privetandrei.exe, if-no-files-found: error }
-
-  release:
-    if: startsWith(github.ref, 'refs/tags/windows-')
-    needs: windows
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/download-artifact@v4
-        with: { name: privetandrei-exe, path: dist }
-      - name: publish
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cp THIRD_PARTY_LICENSES.txt dist/ && cd dist && sha256sum ./* > SHA256SUMS.txt
-          {
-            cat ../windows/RELEASE.md
-            printf '\nИсходный код этой версии: https://github.com/%s/tree/%s\n' "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME"
-          } > ../notes.md
-          gh release create "$GITHUB_REF_NAME" ./* -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
-            --title "privet@ndrei для Windows ${GITHUB_REF_NAME#windows-} (пробная)" --notes-file ../notes.md
+        with:
+          name: windows
+          path: |
+            windows/build/privetandrei.exe
+            windows/build/THIRD_PARTY_LICENSES.txt
+          if-no-files-found: error

@@ -25,16 +25,19 @@ jobs:
         shell: bash
         run: |
           case $GITHUB_REF in refs/tags/windows-*) v=${GITHUB_REF_NAME#windows-} ;; *) v=git-${GITHUB_SHA::7} ;; esac
-          ./windows/build.sh "$v"
+          ./windows/build.sh "$v" 2>&1 | tee -a out.log
       - name: test
         shell: bash
-        run: cd windows && go vet . && go test -count=1 .
+        run: cd windows && { go vet . && go test -count=1 .; } 2>&1 | tee -a ../out.log
       - name: the network part
         shell: bash
         env: { PRIVET_NET_TEST: 1 }
-        run: cd windows && go test -count=1 -timeout 4m -run TestWindowsNetwork -v .
+        run: cd windows && go test -count=1 -timeout 4m -run TestWindowsNetwork -v . 2>&1 | tee -a ../out.log
+      - name: why it failed
+        if: failure()
+        shell: bash
+        run: tail -15 out.log | cut -c1-400 | sed 's/^/::error::/'
       - name: the window
-        if: always()
         shell: pwsh
         run: |
           $p = Start-Process windows\build\privetandrei.exe -PassThru

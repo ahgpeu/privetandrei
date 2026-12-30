@@ -28,7 +28,7 @@ git subtree pull --prefix=server/core --squash https://github.com/anton48/vk-tur
 Пробная версия, Windows 10 и 11, x86-64 ([windows/](windows)). Логика подключения общая с Android (`android/bridge`), своё только окно, сетевой адаптер Wintun, маршруты и защита от утечек. Собирается на любой системе в `windows/build/privetandrei.exe`:
 
 ```bash
-./windows/build.sh 0.2
+./windows/build.sh 0.3
 ```
 
 Сетевая часть проверяется на настоящей Windows, без сервера ([windows.yml](.github/workflows/windows.yml)). Тег `windows-X.Y` выпускает пробную версию с пометкой pre-release: последним выпуском должна оставаться версия Android, по ней приложения узнают об обновлении.

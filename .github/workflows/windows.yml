@@ -4,8 +4,9 @@ name: windows
 
 on:
   push:
-    branches: [windows-trial]
-    tags: ["windows-*"]
+    branches: [main]
+    tags: ["windows-*"] # built whatever has changed: GitHub does not look at paths for tags
+    paths: ["windows/**", "android/bridge/**", "pkg/**", ".github/workflows/windows.yml"]
   workflow_dispatch:
 
 permissions:

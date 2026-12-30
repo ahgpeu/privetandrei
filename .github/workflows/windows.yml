@@ -36,7 +36,7 @@ jobs:
       - name: why it failed
         if: failure()
         shell: bash
-        run: tail -15 out.log | cut -c1-400 | sed 's/^/::error::/'
+        run: echo "::error::$(tail -40 out.log | cut -c1-300 | sed ':a;N;$!ba;s/\r//g;s/\n/%0A/g')" # one line: GitHub shows ten at most
       - name: the window
         shell: pwsh
         run: |

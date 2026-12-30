@@ -381,6 +381,20 @@ func routeAll(luid winipcfg.LUID) error {
 	return nil
 }
 
+// longPath undoes C:\Users\RUNNER~1: the firewall knows a program by its full path only, and
+// the rule that lets this one out would match nothing.
+func longPath(path string) string {
+	p, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return path
+	}
+	buf := make([]uint16, windows.MAX_LONG_PATH)
+	if n, err := windows.GetLongPathName(p, &buf[0], uint32(len(buf))); err != nil || n == 0 || int(n) > len(buf) {
+		return path
+	}
+	return windows.UTF16ToString(buf)
+}
+
 // guard lets out only this app, the tunnel and the home network, and DNS through the tunnel
 // alone: Windows asks every network's DNS server at once, and connections made before the VPN
 // would go on past it. IPv6 has no way through the tunnel, so it is closed.
@@ -389,7 +403,7 @@ func guard(luid winipcfg.LUID) (*wf.Session, error) {
 	if err != nil {
 		return nil, err
 	}
-	app, err := wf.AppID(exe)
+	app, err := wf.AppID(longPath(exe))
 	if err != nil {
 		return nil, fmt.Errorf("app id: %w", err)
 	}

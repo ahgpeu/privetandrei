@@ -30,6 +30,7 @@ func TestWindowsNetwork(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(filepath.Dir(exe), "wintun.dll"), wintunDLL, 0o644); err != nil {
 		t.Fatal(err)
 	}
+	t.Logf("started as %s, in full %s", exe, longPath(exe))
 	journal := filepath.Join(t.TempDir(), "routes.json")
 	r := newRouter(journal)
 	defer func() { net.DefaultResolver.PreferGo, net.DefaultResolver.Dial = false, nil }()

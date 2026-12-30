@@ -21,6 +21,7 @@ import (
 
 	"github.com/google/uuid"
 	"golang.zx2c4.com/wireguard/device"
+	"golang.zx2c4.com/wireguard/tun"
 
 	"github.com/cacggghp/vk-turn-proxy/pkg/proxy"
 	"github.com/cacggghp/vk-turn-proxy/pkg/turnbind"
@@ -221,6 +222,10 @@ func WaitReady(timeoutMs int) (bool, error) {
 // Attach takes ownership of the VpnService TUN descriptor (detachFd) and
 // brings WireGuard up over the proxy.
 func Attach(fd int) error {
+	return attach(func() (tun.Device, error) { return openTUN(fd) })
+}
+
+func attach(open func() (tun.Device, error)) error {
 	mu.Lock()
 	defer mu.Unlock()
 	if cur == nil {
@@ -236,7 +241,7 @@ func Attach(fd int) error {
 		}
 		uapi = cur.prov.UAPIConfig()
 	}
-	tdev, err := openTUN(fd)
+	tdev, err := open()
 	if err != nil {
 		return fmt.Errorf("tun: %w", err)
 	}

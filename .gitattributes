@@ -9,3 +9,4 @@
 # deliberately NOT set, because the whole value of this file is that a human can
 # read what changed in it.
 third_party/speedtest-go/FORK.patch -whitespace
+*.sh text eol=lf

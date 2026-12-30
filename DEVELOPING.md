@@ -23,6 +23,16 @@ git subtree pull --prefix=server/core --squash https://github.com/anton48/vk-tur
 
 После смены зависимостей обновите [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt): `tools/licenses.sh`.
 
+## Windows
+
+Пробная версия, Windows 10 и 11, x86-64 ([windows/](windows)). Логика подключения общая с Android (`android/bridge`), своё только окно, сетевой адаптер Wintun, маршруты и защита от утечек. Собирается на любой системе в `windows/build/privetandrei.exe`:
+
+```bash
+./windows/build.sh 0.2
+```
+
+Сетевая часть проверяется на настоящей Windows, без сервера ([windows.yml](.github/workflows/windows.yml)). Тег `windows-X.Y` выпускает пробную версию с пометкой pre-release: последним выпуском должна оставаться версия Android, по ней приложения узнают об обновлении.
+
 ## Сервер
 
 Пакет для Debian 12, 13 и Ubuntu 22.04, 24.04, 26.04, amd64 и arm64 (на ARM не проверялся). Ставит WireGuard на отдельном интерфейсе `privet0`, принимающий сервер (DTLS-SRTP) перед ним, NAT и команду `privet`. Уже настроенный на машине WireGuard не затрагивается. Только режим SRTP и только IPv4.

@@ -69,3 +69,22 @@ func TestApplyLink(t *testing.T) {
 		}
 	}
 }
+
+// Links people already have must go on working: these were made by the released
+// servers' own code (with made-up keys) and are never to be regenerated.
+func TestLinksGivenOut(t *testing.T) {
+	for name, given := range map[string]string{
+		"server 0.3":                   "privetandrei://import?data=eyJzZXR0aW5ncyI6eyJkbnNTZXJ2ZXJzIjoiMS4xLjEuMSIsIm51bUNvbm5lY3Rpb25zIjozMCwib2JmUHJvZmlsZSI6InJ0cG9wdXMiLCJwZWVyQWRkcmVzcyI6IjIwMy4wLjExMy41OjU2MDAwIiwicGVlclB1YmxpY0tleSI6IlltSmlZbUppWW1KaVltSmlZbUppWW1KaVltSmlZbUppWW1KaVltSmlZbUk9IiwicHJlc2hhcmVkS2V5IjoiWTJOalkyTmpZMk5qWTJOalkyTmpZMk5qWTJOalkyTmpZMk5qWTJOalkyTT0iLCJwcml2YXRlS2V5IjoiWVdGaFlXRmhZV0ZoWVdGaFlXRmhZV0ZoWVdGaFlXRmhZV0ZoWVdGaFlXRT0iLCJzZXJ2ZXJOYW1lIjoiXHUwNDIyXHUwNDM1XHUwNDQxXHUwNDQyIiwidHVubmVsQWRkcmVzcyI6IjEwLjY2LjY2LjcvMjQiLCJ1c2VEVExTIjp0cnVlLCJ1c2VTcnRwIjp0cnVlLCJ1c2VVRFAiOmZhbHNlLCJ1c2VXcmFwIjpmYWxzZSwidXNlV3JhcEEiOmZhbHNlLCJ1c2VXcmFwUyI6ZmFsc2UsInZrQXV0aCI6dHJ1ZSwidmtMaW5rIjoiIn0sInR5cGUiOiJjb25uZWN0aW9uIiwidmVyc2lvbiI6MX0",
+		"server 0.7.4's QR code":       "privetandrei://import?data=eyJzZXR0aW5ncyI6eyJkbnNTZXJ2ZXJzIjoiMS4xLjEuMSIsIm51bUNvbm5lY3Rpb25zIjozMCwicGVlckFkZHJlc3MiOiIyMDMuMC4xMTMuNTo1NjAwMCIsInBlZXJQdWJsaWNLZXkiOiJZbUppWW1KaVltSmlZbUppWW1KaVltSmlZbUppWW1KaVltSmlZbUppWW1JPSIsInByZXNoYXJlZEtleSI6IlkyTmpZMk5qWTJOalkyTmpZMk5qWTJOalkyTmpZMk5qWTJOalkyTmpZMk09IiwicHJpdmF0ZUtleSI6IllXRmhZV0ZoWVdGaFlXRmhZV0ZoWVdGaFlXRmhZV0ZoWVdGaFlXRmhZV0U9Iiwic2VydmVyTmFtZSI6ItCi0LXRgdGCIiwidHVubmVsQWRkcmVzcyI6IjEwLjY2LjY2LjcvMjQiLCJ1c2VEVExTIjp0cnVlLCJ1c2VTcnRwIjp0cnVlLCJ2a0F1dGgiOnRydWUsInZrTGluayI6IiJ9LCJ0eXBlIjoiY29ubmVjdGlvbiIsInZlcnNpb24iOjF9",
+		"the scheme before the rename": "vkturnproxy://import?data=eyJzZXR0aW5ncyI6eyJkbnNTZXJ2ZXJzIjoiMS4xLjEuMSIsIm51bUNvbm5lY3Rpb25zIjozMCwib2JmUHJvZmlsZSI6InJ0cG9wdXMiLCJwZWVyQWRkcmVzcyI6IjIwMy4wLjExMy41OjU2MDAwIiwicGVlclB1YmxpY0tleSI6IlltSmlZbUppWW1KaVltSmlZbUppWW1KaVltSmlZbUppWW1KaVltSmlZbUk9IiwicHJlc2hhcmVkS2V5IjoiWTJOalkyTmpZMk5qWTJOalkyTmpZMk5qWTJOalkyTmpZMk5qWTJOalkyTT0iLCJwcml2YXRlS2V5IjoiWVdGaFlXRmhZV0ZoWVdGaFlXRmhZV0ZoWVdGaFlXRmhZV0ZoWVdGaFlXRT0iLCJzZXJ2ZXJOYW1lIjoiXHUwNDIyXHUwNDM1XHUwNDQxXHUwNDQyIiwidHVubmVsQWRkcmVzcyI6IjEwLjY2LjY2LjcvMjQiLCJ1c2VEVExTIjp0cnVlLCJ1c2VTcnRwIjp0cnVlLCJ1c2VVRFAiOmZhbHNlLCJ1c2VXcmFwIjpmYWxzZSwidXNlV3JhcEEiOmZhbHNlLCJ1c2VXcmFwUyI6ZmFsc2UsInZrQXV0aCI6dHJ1ZSwidmtMaW5rIjoiIn0sInR5cGUiOiJjb25uZWN0aW9uIiwidmVyc2lvbiI6MX0",
+		"server 0.8 with a DION room":  "privetandrei://import?data=eyJzZXR0aW5ncyI6eyJkaW9uTGluayI6Imh0dHBzOi8vZGlvbi52Yy9ldmVudC9yb29tMSIsImRuc1NlcnZlcnMiOiIxLjEuMS4xIiwibnVtQ29ubmVjdGlvbnMiOjMwLCJvYmZQcm9maWxlIjoicnRwb3B1cyIsInBlZXJBZGRyZXNzIjoiMjAzLjAuMTEzLjU6NTYwMDAiLCJwZWVyUHVibGljS2V5IjoiWW1KaVltSmlZbUppWW1KaVltSmlZbUppWW1KaVltSmlZbUppWW1KaVltST0iLCJwcmVzaGFyZWRLZXkiOiJZMk5qWTJOalkyTmpZMk5qWTJOalkyTmpZMk5qWTJOalkyTmpZMk5qWTJNPSIsInByaXZhdGVLZXkiOiJZV0ZoWVdGaFlXRmhZV0ZoWVdGaFlXRmhZV0ZoWVdGaFlXRmhZV0ZoWVdFPSIsInNlcnZlck5hbWUiOiJcdTA0MjJcdTA0MzVcdTA0NDFcdTA0NDIiLCJ0dW5uZWxBZGRyZXNzIjoiMTAuNjYuNjYuNy8yNCIsInVzZURUTFMiOnRydWUsInVzZVNydHAiOnRydWUsInVzZVVEUCI6ZmFsc2UsInVzZVdyYXAiOmZhbHNlLCJ1c2VXcmFwQSI6ZmFsc2UsInVzZVdyYXBTIjpmYWxzZSwidmtBdXRoIjp0cnVlLCJ2a0xpbmsiOiIifSwidHlwZSI6ImNvbm5lY3Rpb24iLCJ2ZXJzaW9uIjoxfQ",
+		"WRAP-A":                       "vkturnproxy://import?data=eyJ2ZXJzaW9uIjogMSwgInR5cGUiOiAiY29ubmVjdGlvbiIsICJzZXR0aW5ncyI6IHsidmtMaW5rIjogIiIsICJwZWVyQWRkcmVzcyI6ICIyMDMuMC4xMTMuNTo1NjAwMCIsICJ1c2VXcmFwQSI6IHRydWUsICJ3cmFwQVBhc3N3b3JkIjogInB3IiwgInNlcnZlck5hbWUiOiAiXHUwNDIyXHUwNDM1XHUwNDQxXHUwNDQyIn19",
+	} {
+		out, err := ApplyLink("", given)
+		b := strings.Replace(backupOf(t, out, err), `"settings":{`, `"settings":{"vkLink":"https://calls.myteam.mail.ru/join/x",`, 1)
+		st, err := start(t, b)
+		if err != nil || st.PeerAddress != "203.0.113.5:56000" || (st.DIONLink != "") != strings.Contains(name, "DION") {
+			t.Errorf("%s: %+v %v", name, st, err)
+		}
+	}
+}

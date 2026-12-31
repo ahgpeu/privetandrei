@@ -31,7 +31,7 @@ func TestCall(t *testing.T) {
 	if list, _ := call(t, "servers", saved.Backup); !strings.Contains(list, `"SRTP-WRAP-A"`) {
 		t.Fatalf("servers: %s", list)
 	}
-	for _, c := range [][]string{{"nope"}, {"servers"}, {"servers", "{"}, {"tunnelConfig", saved.Backup, "A", t.TempDir()}} {
+	for _, c := range [][]string{{"nope"}, {"servers"}, {"servers", "{"}, {"tunnelConfig", saved.Backup, "A", t.TempDir(), ""}} {
 		if _, fail := call(t, c[0], c[1:]...); fail == "" {
 			t.Errorf("%v: no error", c[0]) // the last one: no call prepared yet
 		}
@@ -50,7 +50,7 @@ func TestTunnelConfig(t *testing.T) {
 		{"serverName":"S","peerAddress":"203.0.113.6:56001","privateKey":"` + key + `","peerPublicKey":"` + key + `","tunnelAddress":"10.0.0.2/24","dnsServers":"1.1.1.1, 8.8.8.8","numConnections":20}]}}`
 	dir := t.TempDir()
 	read := func(name string) (out, core map[string]any) {
-		raw, fail := call(t, "tunnelConfig", backup, name, dir)
+		raw, fail := call(t, "tunnelConfig", backup, name, dir, "")
 		if fail != "" {
 			t.Fatal(fail)
 		}

@@ -483,37 +483,30 @@ func (u *ui) switchWay(name string) {
 	if name == "dion" {
 		on = w.DION
 		if on && !w.Room {
-			u.tell("Для этого сервера DION не настроен. Попросите у владельца сервера новую ссылку или впишите свою комнату DION: кнопка сервера вверху, «Настроить пути…».", walk.MsgBoxIconInformation)
+			u.tell("Сервер не настроен под DION. Это делает владелец сервера.", walk.MsgBoxIconInformation)
 			return
 		}
 	}
 	state := map[bool]string{true: "off", false: "on"}[on]
-	u.change(func(b string) (string, error) { return bridge.SetTransport(b, u.current(), name, state) })
+	u.change(func(b string) (string, error) { return bridge.SetTransport(b, u.current(), name, state, u.e.dir) })
 }
 
-// askWays asks how many connections the server opens over each way, and for another DION room.
+// askWays asks how many connections the server opens over each way.
 func (u *ui) askWays() {
 	server := u.current()
 	w := u.e.transports(server)
 	var d *walk.Dialog
 	var ok, cancel *walk.PushButton
 	var vk, dion *walk.NumberEdit
-	var room *walk.LineEdit
 	var nVK, nDION int // read while the window is there
-	var link string
-	has := "Своя комната DION, https://dion.vc/event/… (необязательно):"
-	if w.Room { // never which one: it is its owner's
-		has = "Комната DION уже задана, но не показывается. Чтобы заменить её, вставьте ссылку на свою:"
-	}
 	res, err := Dialog{
 		AssignTo: &d, Title: "Пути VK и DION", DefaultButton: &ok, CancelButton: &cancel,
 		Font: Font{Family: "Segoe UI", PointSize: 10}, MinSize: Size{Width: 400, Height: 240}, Layout: Grid{Columns: 2},
 		Children: []Widget{
 			Label{Text: "Соединений через VK, от 1 до 120 (обычно 30)"}, NumberEdit{AssignTo: &vk, Value: float64(w.VKConns), MinValue: 1, MaxValue: 120},
 			Label{Text: "Соединений через DION, от 1 до 32 (обычно 8)"}, NumberEdit{AssignTo: &dion, Value: float64(w.DIONConns), MinValue: 1, MaxValue: 32},
-			TextLabel{Text: has, ColumnSpan: 2}, LineEdit{AssignTo: &room, ColumnSpan: 2},
 			PushButton{AssignTo: &ok, Text: "Сохранить", OnClicked: func() {
-				nVK, nDION, link = int(vk.Value()), int(dion.Value()), strings.TrimSpace(room.Text())
+				nVK, nDION = int(vk.Value()), int(dion.Value())
 				d.Accept()
 			}},
 			PushButton{AssignTo: &cancel, Text: "Отмена", OnClicked: func() { d.Cancel() }},
@@ -527,11 +520,7 @@ func (u *ui) askWays() {
 	}
 	u.change(func(b string) (string, error) {
 		raw, err := bridge.SetConns(b, server, "vk", fmt.Sprint(nVK))
-		raw, err = then(raw, err, func(b string) (string, error) { return bridge.SetConns(b, server, "dion", fmt.Sprint(nDION)) })
-		if link != "" {
-			raw, err = then(raw, err, func(b string) (string, error) { return bridge.SetRoom(b, server, link) })
-		}
-		return raw, err
+		return then(raw, err, func(b string) (string, error) { return bridge.SetConns(b, server, "dion", fmt.Sprint(nDION)) })
 	})
 }
 

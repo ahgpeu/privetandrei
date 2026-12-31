@@ -44,14 +44,16 @@ enum Core {
 
     static func fields(_ backup: String, _ name: String) throws -> ServerFields { try decode(ServerFields.self, call("getServer", backup, name)) }
 
-    /// The two ways to the server, whether each is on, whether the server has a DION room, and the server's connections over each.
-    struct Transports: Decodable, Equatable { var vk = true; var dion = true; var room = false; var vkConns = 30; var dionConns = 8 }
-    static func transports(_ backup: String, _ server: String) -> Transports { (try? decode(Transports.self, call("transports", backup, server))) ?? Transports() }
+    /// The two ways to the server, whether each is on, `room` is false when the server has no DION, and the server's connections over each.
+    struct Transports: Decodable, Equatable { var vk = true; var dion = true; var room = true; var vkConns = 30; var dionConns = 8 }
+    static func transports(_ backup: String, _ server: String) -> Transports { (try? decode(Transports.self, call("transports", backup, server, rooms))) ?? Transports() }
+    /// Where the tunnel keeps the servers' DION rooms: beside its log, the one place both can read.
+    private static var rooms: String { SharedLogger.shared.logFileURL?.deletingLastPathComponent().path ?? "" }
     static func setConns(_ backup: String, _ server: String, _ name: String, _ count: String) throws -> Edit {
         try decode(Edit.self, call("setConns", backup, server, name, count))
     }
     static func setTransport(_ backup: String, _ server: String, _ name: String, _ on: Bool) throws -> Edit {
-        try decode(Edit.self, call("setTransport", backup, server, name, on ? "on" : "off"))
+        try decode(Edit.self, call("setTransport", backup, server, name, on ? "on" : "off", rooms))
     }
 
     /// What is wrong with the editor's fields: field name -> words; empty when they would save.
@@ -63,12 +65,12 @@ enum Core {
 
     /// The backup with a working call in it (made as a guest when there is none). Off the main thread: up to ~1 s of requests, more on a bad network.
     static func prepareCalls(_ backup: String, _ server: String) async throws -> Edit {
-        try await Task.detached { try decode(Edit.self, call("prepareCalls", backup, server)) }.value
+        try await Task.detached { try decode(Edit.self, call("prepareCalls", backup, server, rooms)) }.value
     }
 
     /// The extension's providerConfiguration (PacketTunnelProvider.startTunnel reads it).
     static func tunnelConfig(_ backup: String, server: String, dataDir: String) throws -> [String: Any] {
-        let raw = try call("tunnelConfig", backup, server, dataDir)
+        let raw = try call("tunnelConfig", backup, server, dataDir, rooms)
         guard let config = try JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [String: Any] else {
             throw Failure(message: "настройки туннеля не прочитаны")
         }
@@ -106,8 +108,6 @@ struct ServerFields: Codable, Equatable {
     var useUDP: Bool
     var useWrapA: Bool
     var wrapAPassword: String
-    var dionLink: String // a new DION room; "" keeps the one there is, which is never shown
-    var dionSet: Bool // there is one
 
     func json() throws -> String { String(decoding: try JSONEncoder().encode(self), as: UTF8.self) }
 

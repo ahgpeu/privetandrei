@@ -112,11 +112,11 @@ func dionTestProxy(t *testing.T, cfg Config) *Proxy {
 
 func TestDIONBesideVK(t *testing.T) {
 	p := dionTestProxy(t, Config{VKLink: "https://vk.ru/call/join/x", DIONLink: "room", UseSrtp: true, NumConns: 30, TurnServers: []string{"192.0.2.9:3478"}})
-	s := p.side
+	s := p.side.Load()
 	if s == nil || s.main != p || s.config.connBase != 30 || s.config.NumConns != dionConns || len(s.lastRxAt) != 30+dionConns {
 		t.Fatalf("the side: %+v", s)
 	}
-	if p.config.dion || s.side != nil {
+	if p.config.dion || s.side.Load() != nil {
 		t.Fatal("VK's half took itself for DION, or DION has a side of its own")
 	}
 
@@ -175,12 +175,12 @@ func (h *helloSink) Write(b []byte) (int, error) {
 
 func TestDIONBringsTheTunnelUp(t *testing.T) {
 	p := dionTestProxy(t, Config{VKLink: "https://vk.ru/call/join/x", DIONLink: "room", UseSrtp: true, NumConns: 2})
-	p.side.signalBootstrapDone(errors.New("no room"))
+	p.side.Load().signalBootstrapDone(errors.New("no room"))
 	if err := p.WaitBootstrap(20 * time.Millisecond); err == nil || !strings.Contains(err.Error(), "timeout") {
 		t.Fatalf("DION's failure ended the tunnel's start: %v", err)
 	}
 	q := dionTestProxy(t, Config{VKLink: "https://vk.ru/call/join/x", DIONLink: "room", UseSrtp: true, NumConns: 2})
-	q.side.signalBootstrapDone(nil)
+	q.side.Load().signalBootstrapDone(nil)
 	if err := q.WaitBootstrap(time.Second); err != nil {
 		t.Fatal(err)
 	}
@@ -195,9 +195,9 @@ func TestDIONWithoutVKsAnswer(t *testing.T) {
 	p := dionTestProxy(t, Config{VKLink: "https://vk.ru/call/join/x", DIONLink: "room", UseSrtp: true, NumConns: 3})
 	p.sessionHook = func(context.Context, int) error { return errors.New("VK is out") }
 	up := make(chan int, 2*dionConns)
-	p.side.sessionHook = func(ctx context.Context, i int) error {
-		p.side.activeConns.Add(1)
-		defer p.side.activeConns.Add(-1)
+	p.side.Load().sessionHook = func(ctx context.Context, i int) error {
+		p.side.Load().activeConns.Add(1)
+		defer p.side.Load().activeConns.Add(-1)
 		up <- i
 		<-ctx.Done()
 		return ctx.Err()
@@ -227,7 +227,7 @@ func TestDIONWithoutVKsAnswer(t *testing.T) {
 
 func TestDIONAlone(t *testing.T) {
 	p := dionTestProxy(t, Config{DIONLink: "room", UseSrtp: true, NumConns: 30})
-	if !p.config.dion || p.side != nil || p.config.connBase != 0 || p.config.NumConns != dionConns || p.groupHelloBytes() == nil {
+	if !p.config.dion || p.side.Load() != nil || p.config.connBase != 0 || p.config.NumConns != dionConns || p.groupHelloBytes() == nil {
 		t.Errorf("VK off: %+v", p.config)
 	}
 	p.dionError.Store("room: HTTP 404")
@@ -238,7 +238,7 @@ func TestDIONAlone(t *testing.T) {
 		"off":    {VKLink: "x", UseSrtp: true},
 		"WRAP-A": {VKLink: "x", DIONLink: "room", UseWrapA: true, WrapAPassword: "p"},
 	} {
-		if q := dionTestProxy(t, cfg); q.side != nil || q.config.dion {
+		if q := dionTestProxy(t, cfg); q.side.Load() != nil || q.config.dion {
 			t.Error(fmt.Sprint(name, ": DION is on"))
 		}
 	}

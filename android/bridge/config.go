@@ -119,7 +119,9 @@ type settings struct {
 	TurnServers                             []string
 	UseUDP                                  bool
 	VKLinks                                 []string // PrepareCalls; [0] is the one minted from; none = VK is off, or has no call for now
-	DIONLink                                string   // "" = DION is off or has no room
+	DIONOn                                  bool
+	DIONLink                                string // the room the settings link gave
+	dionRoom                                string // the room to use: the server's own word goes first (pkg/proxy/room.go); "" = none is known, or DION is off
 	UplinkPaceKiB                           int
 	MTU                                     int
 	MTUExplicit                             bool // the user set it: it outranks a WRAP-A server's
@@ -133,7 +135,7 @@ func carried(mode string) bool { return mode == "SRTP" || mode == "SRTP-WRAP-A" 
 
 // selectSettings picks the named server (the first SRTP one when name is
 // empty) and applies the app's defaults (ServerProfile.swift).
-func (b *backupFile) selectSettings(name string) (settings, error) {
+func (b *backupFile) selectSettings(name, roomDir string) (settings, error) {
 	list := b.servers()
 	if len(list) == 0 {
 		return settings{}, errors.New("серверов нет: добавьте сервер в настройках")
@@ -179,11 +181,13 @@ func (b *backupFile) selectSettings(name string) (settings, error) {
 	if b.Settings.VKOff {
 		st.VKLinks = nil
 	}
-	if link, err := roomLink(or(s.DIONLink, "")); err == nil && !b.Settings.DIONOff && !st.UseWrapA {
-		st.DIONLink = link
+	none := true
+	if st.DIONOn = !b.Settings.DIONOff && !st.UseWrapA; st.DIONOn {
+		st.DIONLink, _ = roomLink(or(s.DIONLink, ""))
+		st.dionRoom, none = serversRoom(roomDir, st.PeerAddress, st.DIONLink)
 	}
-	if b.Settings.VKOff && st.DIONLink == "" {
-		return st, fmt.Errorf("сервер %q подключается только через VK: включите VK в настройках", st.ServerName)
+	if b.Settings.VKOff && st.dionRoom == "" {
+		return st, fmt.Errorf("сервер %q: %w", st.ServerName, needsVK(none))
 	}
 	return st, st.validate()
 }
@@ -252,13 +256,13 @@ func (st settings) validateCommon() error {
 	if _, _, err := net.SplitHostPort(st.PeerAddress); err != nil || strings.ContainsAny(st.PeerAddress, "\n\r=") {
 		return fmt.Errorf("сервер %q: адрес сервера — не адрес:порт", st.ServerName)
 	}
-	if st.DIONLink != "" && (st.DIONConns < 1 || st.DIONConns > proxy.DIONMaxConns) {
+	if st.DIONOn && (st.DIONConns < 1 || st.DIONConns > proxy.DIONMaxConns) {
 		return fmt.Errorf("соединений через DION %d: допустимо от 1 до %d", st.DIONConns, proxy.DIONMaxConns)
 	}
 	if st.NumConns < 1 || st.NumConns > 120 {
 		return fmt.Errorf("соединений %d: допустимо от 1 до 120", st.NumConns)
 	}
-	if len(st.VKLinks) == 0 && st.DIONLink == "" {
+	if len(st.VKLinks) == 0 && st.dionRoom == "" {
 		return errors.New("звонок не подготовлен (call link): переподключитесь")
 	}
 	return nil

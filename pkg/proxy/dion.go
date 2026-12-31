@@ -85,16 +85,11 @@ func (cfg Config) overDION(base int) Config {
 }
 
 // addDION gives p its second transport.
-func (p *Proxy) addDION(cfg Config) {
+func (p *Proxy) addDION(cfg Config) *Proxy {
 	s := NewProxy(cfg.overDION(cfg.NumConns))
 	s.main, s.sendCh, s.recvCh, s.asides = p, p.sendCh, p.recvCh, p.asides
-	p.side = s
-	p.wg.Add(1)
-	go func() {
-		defer p.wg.Done()
-		<-p.ctx.Done()
-		s.Stop()
-	}()
+	p.side.Store(s)
+	return s
 }
 
 // fetchDION is the pool's fetch on this transport.

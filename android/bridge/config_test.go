@@ -22,10 +22,10 @@ func TestSelectSettings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := b.selectSettings(""); err == nil || !strings.Contains(err.Error(), `"wrap"`) { // the first carried server: WRAP-A, no password
+	if _, err := b.selectSettings("", ""); err == nil || !strings.Contains(err.Error(), `"wrap"`) { // the first carried server: WRAP-A, no password
 		t.Fatalf("default pick: %v", err)
 	}
-	st, err := b.selectSettings("main")
+	st, err := b.selectSettings("main", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33,18 +33,18 @@ func TestSelectSettings(t *testing.T) {
 		strings.Join(st.DNSServers, ",") != "8.8.8.8,9.9.9.9" || len(st.VKLinks) != 1 || st.UseUDP {
 		t.Fatalf("defaults: %+v", st)
 	}
-	if _, err := b.selectSettings("wrap"); err == nil || !strings.Contains(err.Error(), "пароль") {
+	if _, err := b.selectSettings("wrap", ""); err == nil || !strings.Contains(err.Error(), "пароль") {
 		t.Fatalf("WRAP-A server without a password: %v", err)
 	}
 	bw, _ := parseBackup(strings.Replace(backup(""), `"useWrapA":true,`, `"useWrapA":true,"wrapAPassword":"pw",`, 1))
-	if st, err := bw.selectSettings("wrap"); err != nil || !st.UseWrapA || st.WrapAPassword != "pw" {
+	if st, err := bw.selectSettings("wrap", ""); err != nil || !st.UseWrapA || st.WrapAPassword != "pw" {
 		t.Fatalf("WRAP-A server: %+v %v", st, err)
 	}
 	csq, _ := parseBackup(strings.Replace(backup(""), `"useWrapA":true`, `"useCsqtt":true`, 1))
-	if _, err := csq.selectSettings("wrap"); err == nil || !strings.Contains(err.Error(), "csqtt") {
+	if _, err := csq.selectSettings("wrap", ""); err == nil || !strings.Contains(err.Error(), "csqtt") {
 		t.Fatalf("csqtt server: %v", err)
 	}
-	if _, err := b.selectSettings("nope"); err == nil {
+	if _, err := b.selectSettings("nope", ""); err == nil {
 		t.Fatal("missing server accepted")
 	}
 	u := st.uapi(25)
@@ -59,7 +59,7 @@ func TestSelectSettings(t *testing.T) {
 func TestRefusals(t *testing.T) {
 	bad := strings.Replace(backup(""), `"1.2.3.4:56000","dnsServers"`, `"1.2.3.4:56000\nx=y","dnsServers"`, 1)
 	b, _ := parseBackup(bad)
-	if _, err := b.selectSettings("main"); err == nil || strings.Contains(err.Error(), key) {
+	if _, err := b.selectSettings("main", ""); err == nil || strings.Contains(err.Error(), key) {
 		t.Fatalf("control character in peerAddress: %v", err)
 	}
 	if _, err := parseBackup(`{"version":2}`); err == nil {

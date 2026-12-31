@@ -40,18 +40,18 @@ func isWorkspaceLink(s string) bool {
 // (old VK links and the VK login switch go), the first one answered by the
 // service, keptCalls of them in all. Returns {"backup","summary"} as JSON; an
 // error only when no usable call is left — and the server has no DION room to go through
-// without one (transports.go). With VK switched off nothing is asked of it.
-func PrepareCalls(backupJSON, server string) (string, error) {
+// without one (transports.go; roomDir as there). With VK switched off nothing is asked of it.
+func PrepareCalls(backupJSON, server, roomDir string) (string, error) {
 	doc, settings, err := openBackup(backupJSON)
 	if err != nil {
 		return "", err
 	}
-	vk, dion, room := transports(settings, serverNamed(settings, server))
+	vk, dion, room, _ := transports(settings, serverNamed(settings, server), roomDir)
 	if !vk {
 		return edited(doc, "")
 	}
 	out, err := prepareCalls(doc, settings)
-	if err != nil && dion && room {
+	if err != nil && dion && room != "" {
 		log.Printf("app: going on through DION")
 		return edited(doc, "")
 	}

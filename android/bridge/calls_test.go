@@ -45,33 +45,33 @@ func TestPrepareCalls(t *testing.T) {
 	dead := errors.New("workspace step5 (vchat.joinConversationByLink): okcdn error 1")
 
 	n := fakeCalls(t, nil)
-	out, err := PrepareCalls(withLinks("https://vk.com/call/join/AbCdEfGhIjKlMnOp"), "") // an upgrade: the VK link goes
+	out, err := PrepareCalls(withLinks("https://vk.com/call/join/AbCdEfGhIjKlMnOp"), "", "") // an upgrade: the VK link goes
 	if err != nil || len(links(t, out)) != keptCalls || *n != keptCalls {
 		t.Fatalf("fresh: %v %s", err, out)
 	}
 
-	out, err = PrepareCalls(withLinks(ws(1), ws(2), ws(3)), "") // nothing to do
+	out, err = PrepareCalls(withLinks(ws(1), ws(2), ws(3)), "", "") // nothing to do
 	if err != nil || strings.Join(links(t, out), " ") != ws(1)+" "+ws(2)+" "+ws(3) || *n != keptCalls {
 		t.Fatalf("kept: %v %s", err, out)
 	}
 
 	fakeCalls(t, map[string]error{ws(1): dead, ws(2): dead}) // the spare takes over, two are made
-	out, err = PrepareCalls(withLinks(ws(1), ws(2), ws(3)), "")
+	out, err = PrepareCalls(withLinks(ws(1), ws(2), ws(3)), "", "")
 	if err != nil || strings.Join(links(t, out), " ") != ws(3)+" "+ws(101)+" "+ws(102) {
 		t.Fatalf("dead: %v %s", err, out)
 	}
 
 	fakeCalls(t, map[string]error{ws(1): fmt.Errorf("step1: %w", proxy.ErrWorkspaceCaptcha)}) // not the call's fault
-	if _, err = PrepareCalls(withLinks(ws(1)), ""); err == nil {
+	if _, err = PrepareCalls(withLinks(ws(1)), "", ""); err == nil {
 		t.Fatal("a captcha dropped the call")
 	}
 
 	fakeCalls(t, map[string]error{ws(1): dead})
 	createCall = func() (string, error) { return "", dead }
-	if _, err = PrepareCalls(withLinks(ws(1)), ""); err == nil {
+	if _, err = PrepareCalls(withLinks(ws(1)), "", ""); err == nil {
 		t.Fatal("no call at all and no error")
 	}
-	if out, err = PrepareCalls(withLinks(ws(2)), ""); err != nil || len(links(t, out)) != 1 { // one good call is enough to start
+	if out, err = PrepareCalls(withLinks(ws(2)), "", ""); err != nil || len(links(t, out)) != 1 { // one good call is enough to start
 		t.Fatalf("one left: %v %s", err, out)
 	}
 }

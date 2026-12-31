@@ -97,9 +97,9 @@ class SettingsActivity : AppCompatActivity() {
         val known = servers.isNotEmpty() // the numbers are the chosen server's
         body.addView(option("VK", if (known) "Соединений: ${ways.getInt("vkConns")}" else "Через звонки VK. Настраивать ничего не нужно.", ways.getBoolean("vk"),
             if (known) ({ askConns("vk", "VK", ways.getInt("vkConns"), "От 1 до 120, обычно 30") }) else null) { store.setTransport("vk", it, ::render) })
-        body.addView(option("DION", if (room) "Соединений: ${ways.getInt("dionConns")}" else "Не настроен для этого сервера, поэтому не работает.", ways.getBoolean("dion"),
+        body.addView(option("DION", if (room) "Соединений: ${ways.getInt("dionConns")}" else "Сервер не настроен под DION.", ways.getBoolean("dion"),
             if (room) ({ askConns("dion", "DION", ways.getInt("dionConns"), "От 1 до 32, обычно 8") }) else null) { store.setTransport("dion", it, ::render) })
-        body.addView(note("Включённые пути работают одновременно: данные идут там, где быстрее. Карандаш меняет число соединений у выбранного сервера. DION обычно настроен владельцем сервера. Свою комнату DION можно вписать в настройках сервера."))
+        body.addView(note("Включённые пути работают одновременно: данные идут там, где быстрее. Карандаш меняет число соединений у выбранного сервера. DION настраивает владелец сервера, приложение получает настройку само."))
 
         body.addView(header("Главный экран"))
         body.addView(option("Расширенный режим", "Пути VK и DION видны на главном экране, там же их можно выключить.", store.advanced) { store.advanced = it })

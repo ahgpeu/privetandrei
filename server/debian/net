@@ -25,11 +25,13 @@ up)
 	if command -v iptables >/dev/null; then
 		iptables -I FORWARD -i "$2" -j ACCEPT
 		iptables -I FORWARD -o "$2" -j ACCEPT
+		iptables -I INPUT -i "$2" -p udp --dport 56001 -j ACCEPT # the apps ask for the DION room there
 	fi ;;
 down)
 	nft delete table ip $table 2>/dev/null || true
 	if command -v iptables >/dev/null; then
 		iptables -D FORWARD -i "$2" -j ACCEPT 2>/dev/null || true
 		iptables -D FORWARD -o "$2" -j ACCEPT 2>/dev/null || true
+		iptables -D INPUT -i "$2" -p udp --dport 56001 -j ACCEPT 2>/dev/null || true
 	fi ;;
 esac

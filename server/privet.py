@@ -666,7 +666,7 @@ def setup(a):
     elif f"{host}:{port}" != SERVER_ADDR:
         print("Адрес сменился: клиентам нужны новые ссылки, sudo privet link ИМЯ")
     elif dion != DION_LINK:
-        print("Комната DION теперь будет в ссылках клиентов." if dion else "Комнаты DION в ссылках больше не будет.", "Тем, кто уже подключён, пришлите ссылку ещё раз: privet link ИМЯ")
+        print("Комната DION сохранена." if dion else "Комната DION убрана.", "Приложения узнают об этом сами при следующем подключении.")
 
 
 def lan(on):

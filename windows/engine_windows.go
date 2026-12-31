@@ -283,7 +283,7 @@ func (e *engine) prepareCalls(server string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	raw, err := bridge.PrepareCalls(old, server)
+	raw, err := bridge.PrepareCalls(old, server, e.dir)
 	if err != nil {
 		return "", err
 	}
@@ -319,7 +319,7 @@ func (e *engine) servers() (names []string) {
 	return names
 }
 
-// ways: the two switches, whether the server has a DION room and the server's connections over each.
+// ways: the two switches, Room is false when the server has no DION, and the server's connections over each.
 type ways struct {
 	VK, DION           bool
 	Room               bool
@@ -328,7 +328,7 @@ type ways struct {
 
 func (e *engine) transports(server string) (w ways) {
 	backup, _ := e.load()
-	raw, err := bridge.Transports(backup, server)
+	raw, err := bridge.Transports(backup, server, e.dir)
 	if err != nil {
 		log.Printf("app: %v", err)
 	}

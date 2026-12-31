@@ -178,6 +178,10 @@ func main() {
 			"file is opened in append mode (O_APPEND|O_CREATE) so logs from "+
 			"multiple restarts accumulate. Both the standard log.* calls and "+
 			"the startup banner go through the same writer.")
+	roomListen := flag.String("room-listen", "",
+		"ip:port inside the VPN where the apps are told the DION room of "+
+			"their second way here (the link is in the environment, DION_LINK; "+
+			"without one they are told there is none). Empty = nobody is told.")
 	flag.Parse()
 	reorderStatsEnabled = *reorderStats
 	uplinkReseqHold = *reseqHold
@@ -312,6 +316,10 @@ func main() {
 			"This is CORRECT ONLY while exactly ONE such client is connected — "+
 			"clients new enough to send a hello are grouped properly and do not "+
 			"need it.", *connect)
+	}
+
+	if *roomListen != "" {
+		go serveRoom(ctx, *roomListen, os.Getenv("DION_LINK"))
 	}
 
 	switch {

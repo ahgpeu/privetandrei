@@ -99,8 +99,8 @@ func (r *pathRestart) pathUp() int64 {
 // announces the new group; the restart of the old sessions is debounced.
 func (p *Proxy) OnPathUp() {
 	p.rotateGroupHello()
-	if p.side != nil {
-		p.side.OnPathUp() // behind the rotation: its sessions announce the new group
+	if s := p.side.Load(); s != nil {
+		s.OnPathUp() // behind the rotation: its sessions announce the new group
 	}
 	// Before the first session ever came up there is nothing to move to a
 	// new group — and the tunnel's OWN start report can land here: NWPath-

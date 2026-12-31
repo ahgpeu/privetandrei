@@ -163,6 +163,10 @@ type Config struct {
 	// they are good for twelve hours, also where the service itself is out of
 	// reach.
 	DIONLink string
+	// DIONRoomDir is where the room the server names is kept (room.go); it goes
+	// before DIONLink. "" = DION is off or the caller does not ask the server.
+	DIONRoomDir string
+	dionGiven   string // DIONLink as the caller gave it
 	// DIONConns is how many connections go through DION; 0 = the default (dion.go).
 	DIONConns     int
 	DIONCachePath string
@@ -203,10 +207,12 @@ type Proxy struct {
 	peer   *net.UDPAddr
 	linkID string
 
-	side      *Proxy       // the connections through DION, beside VK's (dion.go); nil = none
-	main      *Proxy       // set on a side: whose it is
-	dionError atomic.Value // string
-	asides    *asideBoard  // which connections do not answer, one for both transports (aside.go)
+	side      atomic.Pointer[Proxy] // the connections through DION, beside VK's (dion.go); nil = none
+	sideMu    sync.Mutex            // room.go changes the side while the tunnel runs
+	sideRoom  string                // the side's room; under sideMu
+	main      *Proxy                // set on a side: whose it is
+	dionError atomic.Value          // string
+	asides    *asideBoard           // which connections do not answer, one for both transports (aside.go)
 
 	// Per-instance test overrides set before starting sessions. Zero uses the default.
 	dtlsHandshakeTimeout time.Duration
@@ -596,6 +602,10 @@ func NewProxy(cfg Config) *Proxy {
 	if cfg.NumConns <= 0 {
 		cfg.NumConns = 1
 	}
+	if cfg.DIONRoomDir != "" && cfg.UseSrtp && !cfg.dion {
+		cfg.dionGiven = cfg.DIONLink
+		cfg.DIONLink, _ = ServersDIONRoom(cfg.DIONRoomDir, cfg.PeerAddr, cfg.dionGiven)
+	}
 	if cfg.DIONLink != "" && !cfg.UseSrtp {
 		log.Printf("proxy: DION goes with SRTP only — not used")
 		cfg.DIONLink = ""
@@ -752,8 +762,20 @@ func NewProxy(cfg Config) *Proxy {
 			log.Printf("NewProxy: SeededTURN address %q is not host:port (%v) — ignoring", cfg.SeededTURN.Address, err)
 		}
 	}
-	if cfg.DIONLink != "" && !cfg.dion {
-		p.addDION(cfg)
+	if !cfg.dion && (cfg.DIONLink != "" || cfg.DIONRoomDir != "") {
+		if p.sideRoom = cfg.DIONLink; p.sideRoom != "" {
+			p.addDION(cfg)
+		}
+		p.wg.Add(1)
+		go func() {
+			defer p.wg.Done()
+			<-p.ctx.Done()
+			p.sideMu.Lock()
+			defer p.sideMu.Unlock()
+			if s := p.side.Load(); s != nil {
+				s.Stop()
+			}
+		}()
 	}
 
 	return p
@@ -837,8 +859,8 @@ func (p *Proxy) Start() error {
 		return wrapped
 	}
 	p.peer = peer
-	if p.side != nil {
-		go p.side.Start() // says its own failure in the log; its watchdog retries
+	if s := p.side.Load(); s != nil {
+		go s.Start() // says its own failure in the log; its watchdog retries
 	}
 
 	// Start watchdog goroutine to detect dead tunnels after iOS freeze/thaw.
@@ -1772,8 +1794,8 @@ func (p *Proxy) waitCaptchaAndRestart() {
 
 // Pause gracefully stops all connections (for sleep).
 func (p *Proxy) Pause() {
-	if p.side != nil {
-		p.side.Pause()
+	if s := p.side.Load(); s != nil {
+		s.Pause()
 	}
 	p.sessMu.Lock()
 	if p.sessCancel != nil {
@@ -1791,8 +1813,8 @@ func (p *Proxy) Pause() {
 // Always cancels the old session first — iOS may call wake() without sleep(),
 // or the process may have been frozen without any lifecycle callback.
 func (p *Proxy) Resume() {
-	if p.side != nil {
-		p.side.Resume()
+	if s := p.side.Load(); s != nil {
+		s.Resume()
 	}
 	// If captcha is pending, don't start new connections — there's already a
 	// waitCaptchaAndRestart goroutine that will handle it when the user solves
@@ -1900,8 +1922,8 @@ func (p *Proxy) ForceReconnect() {
 // recovery only completed at 12:26:08 via Condition 2 — a 6+ minute
 // outage observable to the user as "internet just doesn't work."
 func (p *Proxy) WakeHealthCheck() {
-	if p.side != nil {
-		p.side.WakeHealthCheck()
+	if s := p.side.Load(); s != nil {
+		s.WakeHealthCheck()
 	}
 	// Don't interfere with an in-progress captcha flow.
 	if v := p.captchaImageURL.Load(); v != nil {
@@ -2409,14 +2431,14 @@ func (p *Proxy) GetStats() Stats {
 	quotaRefusals, mintPaused := p.credPool.quotaSnapshot()
 	var overDION, sideTotal int32
 	on := p
-	if p.side != nil {
-		on = p.side
+	if s := p.side.Load(); s != nil {
+		on = s
 		overDION, sideTotal = on.activeConns.Load(), on.totalConns.Load()
 	} else if p.config.dion {
 		overDION = p.activeConns.Load()
 	}
 	active := p.activeConns.Load()
-	if p.side != nil {
+	if on != p {
 		active += overDION
 	}
 	dionError, _ := on.dionError.Load().(string)
@@ -2633,8 +2655,8 @@ func (p *Proxy) TURNServerIP() string {
 	if v := p.turnServerIP.Load(); v != nil {
 		return v.(string)
 	}
-	if p.side != nil {
-		return p.side.TURNServerIP()
+	if s := p.side.Load(); s != nil {
+		return s.TURNServerIP()
 	}
 	return ""
 }
@@ -5200,8 +5222,8 @@ func (p *Proxy) OnPathChange() {
 	// The VK client's pooled connections may be bound to the interface this
 	// event took away — replace the client before anything mints.
 	RotateVKSessionClient()
-	if p.side != nil {
-		p.side.OnPathChange()
+	if s := p.side.Load(); s != nil {
+		s.OnPathChange()
 	}
 	if p.credPool != nil {
 		p.credPool.MarkInUseSlotsForPathChange()
@@ -5222,8 +5244,8 @@ func (p *Proxy) OnPathChange() {
 // See credPool.ExtendPauseAcquireForTransition for the empirical rationale
 // (vpn.over24h.log 2026-05-13 15:26 outage).
 func (p *Proxy) OnPathTransition() {
-	if p.side != nil {
-		p.side.OnPathTransition()
+	if s := p.side.Load(); s != nil {
+		s.OnPathTransition()
 	}
 	if p.credPool != nil {
 		// 5 seconds covers observed worst-case iface=other window of ~3.3s

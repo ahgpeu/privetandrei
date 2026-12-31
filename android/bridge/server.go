@@ -61,8 +61,6 @@ type editorFields struct {
 	UseUDP             bool   `json:"useUDP"`
 	UseWrapA           bool   `json:"useWrapA"`      // the server mints the WireGuard side itself
 	WrapAPassword      string `json:"wrapAPassword"` // WRAP-A only
-	DIONLink           string `json:"dionLink"`      // a new DION room; "" keeps the one there is, which is never shown
-	DIONSet            bool   `json:"dionSet"`       // there is one
 }
 
 // GetServer returns the named server's editor fields as JSON with the app's
@@ -83,7 +81,6 @@ func GetServer(backupJSON, name string) (string, error) {
 					NumConnections: or(s.NumConnections, f.NumConnections), TurnServerOverride: or(s.TurnServerOverride, ""),
 					UseUDP:   or(s.UseUDP, false),
 					UseWrapA: s.mode() == "SRTP-WRAP-A", WrapAPassword: or(s.WrapAPassword, ""),
-					DIONSet: or(s.DIONLink, "") != "",
 				}
 			}
 		}
@@ -101,7 +98,7 @@ func SaveServer(backupJSON, original, fieldsJSON string) (string, error) {
 	if err := json.Unmarshal([]byte(fieldsJSON), &f); err != nil {
 		return "", err
 	}
-	for _, p := range []*string{&f.ServerName, &f.PeerAddress, &f.PrivateKey, &f.PeerPublicKey, &f.PresharedKey, &f.TunnelAddress, &f.TurnServerOverride, &f.WrapAPassword, &f.DIONLink} {
+	for _, p := range []*string{&f.ServerName, &f.PeerAddress, &f.PrivateKey, &f.PeerPublicKey, &f.PresharedKey, &f.TunnelAddress, &f.TurnServerOverride, &f.WrapAPassword} {
 		*p = strings.TrimSpace(stripControl(*p))
 	}
 	f.DNSServers = strings.TrimSpace(stripControl(f.DNSServers))
@@ -147,11 +144,6 @@ func SaveServer(backupJSON, original, fieldsJSON string) (string, error) {
 	raw, _ := json.Marshal(f)
 	var fields map[string]any
 	_ = json.Unmarshal(raw, &fields)
-	delete(fields, "dionSet")
-	delete(fields, "dionLink")
-	if f.DIONLink != "" {
-		fields["dionLink"], _ = roomLink(f.DIONLink) // check has read it
-	}
 	for k, v := range fields {
 		srv[k] = v
 	}
@@ -205,9 +197,6 @@ func (f editorFields) problems() []problem {
 		if ip, _, err := net.ParseCIDR(f.TunnelAddress); err != nil || ip.To4() == nil {
 			add("tunnelAddress", "IPv4 с маской, например 10.66.66.3/24")
 		}
-		if _, err := roomLink(f.DIONLink); f.DIONLink != "" && err != nil {
-			add("dionLink", err.Error())
-		}
 		if len(splitDNS(f.DNSServers)) == 0 {
 			add("dnsServers", "нужен хотя бы один DNS-сервер (IP-адрес)")
 		}
@@ -237,7 +226,7 @@ func CheckServer(fieldsJSON string) (string, error) {
 	if err := json.Unmarshal([]byte(fieldsJSON), &f); err != nil {
 		return "", err
 	}
-	for _, p := range []*string{&f.ServerName, &f.PeerAddress, &f.PrivateKey, &f.PeerPublicKey, &f.PresharedKey, &f.TunnelAddress, &f.TurnServerOverride, &f.WrapAPassword, &f.DIONLink} {
+	for _, p := range []*string{&f.ServerName, &f.PeerAddress, &f.PrivateKey, &f.PeerPublicKey, &f.PresharedKey, &f.TunnelAddress, &f.TurnServerOverride, &f.WrapAPassword} {
 		*p = strings.TrimSpace(*p)
 	}
 	m := map[string]string{}

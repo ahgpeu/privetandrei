@@ -40,11 +40,11 @@ class Store(private val ctx: Context) {
         get() = servers().let { all -> all.firstOrNull { it.name == prefs.getString("server", null) }?.name ?: all.firstOrNull()?.name }
         set(v) = prefs.edit().putString("server", v).apply()
 
-    /** The two ways to the server and whether each is on; whether the chosen server has a DION room; the chosen server's connections over each. */
-    fun transports() = JSONObject(Bridge.transports(backup(), selected ?: ""))
+    /** The two ways to the server and whether each is on; "room" is false when the chosen server has no DION; the chosen server's connections over each. */
+    fun transports() = JSONObject(Bridge.transports(backup(), selected ?: "", ctx.filesDir.path))
 
     /** Switches "vk" or "dion"; a tunnel that is up reconnects with the new choice. */
-    fun setTransport(name: String, on: Boolean, done: () -> Unit) = change(done) { Bridge.setTransport(backup(), selected ?: "", name, if (on) "on" else "off") }
+    fun setTransport(name: String, on: Boolean, done: () -> Unit) = change(done) { Bridge.setTransport(backup(), selected ?: "", name, if (on) "on" else "off", ctx.filesDir.path) }
 
     /** How many connections the chosen server opens over "vk" or "dion". */
     fun setConns(name: String, count: String, done: () -> Unit) = change(done) { Bridge.setConns(backup(), selected ?: "", name, count) }
@@ -109,6 +109,6 @@ class Store(private val ctx: Context) {
             .setNegativeButton("Отмена", null).show()
     }
 
-    /** A privetandrei:// link with a server, or a DION room's. */
+    /** A privetandrei:// link with a server. */
     fun applyLink(link: String, done: () -> Unit = {}) = edit(ask = true, done = done) { Bridge.applyLink(backup(), link) }
 }

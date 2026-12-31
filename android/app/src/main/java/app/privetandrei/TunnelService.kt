@@ -140,7 +140,7 @@ class TunnelService : VpnService() {
     private fun prepareCalls(server: String): String {
         val file = backupFile(filesDir)
         val old = file.readText()
-        val new = JSONObject(Bridge.prepareCalls(old, server)).getString("backup")
+        val new = JSONObject(Bridge.prepareCalls(old, server, filesDir.path)).getString("backup")
         if (new != old && file.readText() == old) file.writeText(new) // settings edited meanwhile win: calls are cheap to make again
         return new
     }

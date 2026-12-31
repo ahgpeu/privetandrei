@@ -40,12 +40,12 @@ func dispatch(method, argsJSON string) (string, error) {
 		"saveServer":   {3, func() (string, error) { return SaveServer(a[0], a[1], a[2]) }},
 		"deleteServer": {2, func() (string, error) { return DeleteServer(a[0], a[1]) }},
 		"applyLink":    {2, func() (string, error) { return ApplyLink(a[0], a[1]) }},
-		"transports":   {2, func() (string, error) { return Transports(a[0], a[1]) }},
+		"transports":   {3, func() (string, error) { return Transports(a[0], a[1], a[2]) }},
 		"setConns":     {4, func() (string, error) { return SetConns(a[0], a[1], a[2], a[3]) }},
-		"setTransport": {4, func() (string, error) { return SetTransport(a[0], a[1], a[2], a[3]) }},
+		"setTransport": {5, func() (string, error) { return SetTransport(a[0], a[1], a[2], a[3], a[4]) }},
 		"publicKey":    {1, func() (string, error) { return PublicKey(a[0]) }},
-		"prepareCalls": {2, func() (string, error) { return PrepareCalls(a[0], a[1]) }},
-		"tunnelConfig": {3, func() (string, error) { return TunnelConfig(a[0], a[1], a[2]) }},
+		"prepareCalls": {3, func() (string, error) { return PrepareCalls(a[0], a[1], a[2]) }},
+		"tunnelConfig": {4, func() (string, error) { return TunnelConfig(a[0], a[1], a[2], a[3]) }},
 	}[method]
 	if !ok {
 		return "", fmt.Errorf("unknown method %q", method)
@@ -58,19 +58,21 @@ func dispatch(method, argsJSON string) (string, error) {
 
 // TunnelConfig is what the iOS tunnel extension starts the named server with:
 // the providerConfiguration PacketTunnelProvider.startTunnel reads, as JSON.
-// The same settings as Start; dataDir keeps this install's WRAP-A device id.
-func TunnelConfig(backupJSON, serverName, dataDir string) (string, error) {
+// The same settings as Start; dataDir keeps this install's WRAP-A device id,
+// roomDir is the one the extension keeps the servers' DION rooms in.
+func TunnelConfig(backupJSON, serverName, dataDir, roomDir string) (string, error) {
 	b, err := parseBackup(backupJSON)
 	if err != nil {
 		return "", err
 	}
-	st, err := b.selectSettings(serverName)
+	st, err := b.selectSettings(serverName, roomDir)
 	if err != nil {
 		return "", err
 	}
 	// The keys are WireGuardBridge's ProxyConfig; call_test.go holds the two together.
 	core := map[string]any{
 		"vk_link":                    st.vkLink(),
+		"dion":                       st.DIONOn,
 		"dion_link":                  st.DIONLink,
 		"dion_num_conns":             st.DIONConns,
 		"peer_addr":                  st.PeerAddress,

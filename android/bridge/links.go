@@ -55,7 +55,7 @@ func openBackup(backupJSON string) (doc, settings map[string]any, err error) {
 // "connection" adds a server, or renews the one it is about. Returns {"backup","summary"} as JSON.
 func ApplyLink(backupJSON, link string) (string, error) {
 	if s := strings.TrimSpace(link); strings.HasPrefix(strings.ToLower(s), "https://dion.vc/") {
-		return "", errors.New("это ссылка на комнату DION. Её вставляют в настройках сервера, в поле «Своя комната DION»")
+		return "", errors.New("это ссылка на комнату DION, а нужна ссылка для подключения к серверу. Комнату приложение получает от сервера само")
 	}
 	payload, err := linkPayload(link)
 	if err != nil {

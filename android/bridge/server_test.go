@@ -113,12 +113,12 @@ func TestFreshInstallPath(t *testing.T) {
 		t.Fatalf("started without a call: %v", err)
 	}
 	fakeCalls(t, nil)
-	if out, err = PrepareCalls(r.Backup, ""); err != nil {
+	if out, err = PrepareCalls(r.Backup, "", ""); err != nil {
 		t.Fatal(err)
 	}
 	_ = json.Unmarshal([]byte(out), &r)
 	b, _ := parseBackup(r.Backup)
-	st, err := b.selectSettings("")
+	st, err := b.selectSettings("", "")
 	if err != nil || !st.UseWrapA || st.ServerName != "Друг" || len(st.VKLinks) != keptCalls {
 		t.Fatalf("ready to start: %+v %v", st, err)
 	}

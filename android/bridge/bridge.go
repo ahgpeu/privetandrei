@@ -81,7 +81,7 @@ func Start(backupJSON, serverName, dataDir string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	st, err := b.selectSettings(serverName)
+	st, err := b.selectSettings(serverName, dataDir)
 	if err != nil {
 		return "", err
 	}
@@ -96,11 +96,16 @@ func Start(backupJSON, serverName, dataDir string) (string, error) {
 	if st.UseWrapA && st.DeviceID == "" {
 		st.DeviceID = installID(dataDir) // GETCONF binds the server's config to it: stable across starts
 	}
+	roomDir := ""
+	if st.DIONOn {
+		roomDir = dataDir
+	}
 	p := proxy.NewProxy(proxy.Config{
 		PeerAddr:         st.PeerAddress,
 		TurnServers:      st.TurnServers,
 		VKLink:           st.vkLink(),
 		DIONLink:         st.DIONLink,
+		DIONRoomDir:      roomDir,
 		DIONConns:        st.DIONConns,
 		DIONCachePath:    filepath.Join(dataDir, "dion-pass.json"), // good for 12 hours, also where DION's site does not open
 		UseDTLS:          true,
@@ -119,7 +124,7 @@ func Start(backupJSON, serverName, dataDir string) (string, error) {
 	cur = &tunnel{st: st, p: p}
 	netUp = true
 	log.Printf("app: server %q at %s, %d connections over %s, %d call(s), DION %v", st.ServerName, st.PeerAddress, st.NumConns,
-		map[bool]string{true: "udp", false: "tcp"}[st.UseUDP], len(st.VKLinks), st.DIONLink != "")
+		map[bool]string{true: "udp", false: "tcp"}[st.UseUDP], len(st.VKLinks), st.dionRoom != "")
 	go func() {
 		if err := p.Start(); err != nil {
 			log.Printf("proxy: %v", err)
@@ -252,7 +257,7 @@ func attach(open func() (tun.Device, error)) error {
 		Verbosef: device.DiscardLogf,
 		Errorf:   func(f string, a ...any) { log.Printf("(wireguard) ERROR: "+f, a...) },
 	}
-	dev := device.NewDevice(proxy.WrapTUNForStats(tdev), turnbind.NewTURNBind(cur.p), logger)
+	dev := device.NewDevice(cur.p.WrapTUN(tdev), turnbind.NewTURNBind(cur.p), logger)
 	if err := dev.IpcSet(uapi); err != nil {
 		dev.Close()
 		return fmt.Errorf("wireguard: %v", err)

@@ -154,7 +154,8 @@ func decodeWrapKey(useWrap bool, hexStr string) ([]byte, error) {
 // ProxyConfig is the JSON config passed from Swift.
 type ProxyConfig struct {
 	VKLink      string   `json:"vk_link"`
-	DIONLink    string   `json:"dion_link,omitempty"`      // the second transport's room (proxy.Config.DIONLink)
+	DION        bool     `json:"dion,omitempty"`           // the second transport is on: the server is asked for its room (proxy.Config.DIONRoomDir)
+	DIONLink    string   `json:"dion_link,omitempty"`      // the room the settings link gave (proxy.Config.DIONLink)
 	DIONConns   int      `json:"dion_num_conns,omitempty"` // 0 = the default
 	PeerAddr    string   `json:"peer_addr"`
 	TurnServer  string   `json:"turn_server,omitempty"`
@@ -373,10 +374,13 @@ func wgStartVKBootstrap(proxyConfigJSON *C.char) C.int32_t {
 	// App Group container). Same directory, fixed filename. If logging
 	// wasn't configured (logFilePath == ""), persistence is silently
 	// disabled — credPool will treat empty path as "no persist".
-	var credCachePath, dionCachePath string
+	var credCachePath, dionCachePath, dionRoomDir string
 	if dir := logDir(); dir != "" {
 		credCachePath = filepath.Join(dir, "creds-pool.json")
 		dionCachePath = filepath.Join(dir, "dion-pass.json")
+		if pcfg.DION {
+			dionRoomDir = dir
+		}
 	}
 
 	if pcfg.UseWrapS {
@@ -399,6 +403,7 @@ func wgStartVKBootstrap(proxyConfigJSON *C.char) C.int32_t {
 		DIONLink:         pcfg.DIONLink,
 		DIONConns:        pcfg.DIONConns,
 		DIONCachePath:    dionCachePath,
+		DIONRoomDir:      dionRoomDir,
 		UseDTLS:          pcfg.UseDTLS,
 		UseUDP:           pcfg.UseUDP,
 		UseWrap:          pcfg.UseWrap,
@@ -579,7 +584,8 @@ func wgAttachWireGuardImpl(id int32, goSettings string, tunFd int) int32 {
 	// wrapper: only Read is intercepted, and only to measure where the loop's
 	// time goes. It answers "is wireguard-go starved or slow?", which is the
 	// one question left about the ~22 Mbit/s upload ceiling.
-	tunDev = proxy.WrapTUNForStats(tunDev)
+	// The proxy also asks the server for its DION room there (pkg/proxy/room.go).
+	tunDev = entry.proxy.WrapTUN(tunDev)
 	// And let the inner traffic line see every packet where it passes the TUN,
 	// both ways — see pkg/proxy/innertraffic.go. Transparent too; with the line
 	// off (the default) a packet costs one atomic load.

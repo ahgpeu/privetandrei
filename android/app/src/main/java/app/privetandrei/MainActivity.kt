@@ -310,7 +310,7 @@ class MainActivity : AppCompatActivity() {
         val viaDion = s.optInt("dion_conns")
         vk.show(advanced, t.getBoolean("vk"), running, s.optInt("active_conns") - viaDion, "")
         dion.show(advanced, t.getBoolean("dion"), running, viaDion, when {
-            !t.getBoolean("room") -> "Не настроен для этого сервера"
+            !t.getBoolean("room") -> "Сервер не настроен под DION"
             on && s.optString("dion_error").isNotEmpty() -> "Не отвечает"
             else -> ""
         })

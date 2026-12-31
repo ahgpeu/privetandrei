@@ -4,9 +4,10 @@ package bridge
 
 // The two ways to the server, both on by default and used at once: VK's calls,
 // and a DION room (pkg/proxy/dion.go). In the backup's settings: "vkOff" and
-// "dionOff"; in a server, the room's link, "dionLink", without which DION is not
-// used there. The room is somebody's own, so the link never goes to the screen
-// or the log: the apps learn only that there is one.
+// "dionOff". The room is the server's: it names it to the apps that connect, and
+// they keep it (pkg/proxy/room.go) in roomDir, the same directory in every call
+// here; until then there may be one from the settings link, the server's
+// "dionLink". The room never goes to the screen or the log.
 
 import (
 	"encoding/json"
@@ -22,37 +23,57 @@ import (
 const vkConns, dionConns = 30, 8
 
 // Transports returns {"vk":bool,"dion":bool,"room":bool,"vkConns":n,"dionConns":n}
-// as JSON: the two switches, whether the named server has a DION room, and how
-// many connections it opens over each.
-func Transports(backupJSON, server string) (string, error) {
+// as JSON: the two switches, "room":false when the named server has no DION,
+// and how many connections it opens over each.
+func Transports(backupJSON, server, roomDir string) (string, error) {
 	_, settings, err := openBackup(backupJSON)
 	if err != nil {
 		return "", err
 	}
 	srv := serverNamed(settings, server)
-	vk, dion, room := transports(settings, srv)
+	vk, dion, _, none := transports(settings, srv, roomDir)
 	conns := func(key string, usual int) int {
 		if n, ok := srv[key].(float64); ok {
 			return int(n)
 		}
 		return usual
 	}
-	raw, _ := json.Marshal(map[string]any{"vk": vk, "dion": dion, "room": room, "vkConns": conns("numConnections", vkConns), "dionConns": conns("dionConnections", dionConns)})
+	raw, _ := json.Marshal(map[string]any{"vk": vk, "dion": dion, "room": !none, "vkConns": conns("numConnections", vkConns), "dionConns": conns("dionConnections", dionConns)})
 	return string(raw), nil
 }
 
-func transports(settings, srv map[string]any) (vk, dion, room bool) {
+// transports: the switches, the server's room as far as it is known, and
+// whether it is known that there is none.
+func transports(settings, srv map[string]any, roomDir string) (vk, dion bool, room string, none bool) {
 	vkOff, _ := settings["vkOff"].(bool)
 	dionOff, _ := settings["dionOff"].(bool)
 	link, _ := srv["dionLink"].(string)
-	wrapA, _ := srv["useWrapA"].(bool) // such a server knows VK's way alone
-	_, err := proxy.DIONRoom(link)
-	return !vkOff, !dionOff, err == nil && !wrapA
+	link, _ = roomLink(link)
+	peer, _ := srv["peerAddress"].(string)
+	if wrapA, _ := srv["useWrapA"].(bool); wrapA { // such a server knows VK's way alone
+		none = true
+	} else {
+		room, none = serversRoom(roomDir, peer, link)
+	}
+	return !vkOff, !dionOff, room, none
+}
+
+func serversRoom(roomDir, peer, given string) (room string, none bool) {
+	room, said := proxy.ServersDIONRoom(roomDir, strings.TrimSpace(peer), given)
+	return room, said && room == ""
+}
+
+// needsVK is why DION alone will not do.
+func needsVK(none bool) error {
+	if none {
+		return errors.New("сервер не настроен под DION, без VK он недоступен: оставьте VK включённым")
+	}
+	return errors.New("приложение ещё не получило от сервера настройку DION: включите VK и подключитесь один раз")
 }
 
 // SetTransport switches "vk" or "dion" ("on"/"off"); the last one that works
 // with the named server stays. Returns {"backup","summary"} as JSON.
-func SetTransport(backupJSON, server, name, state string) (string, error) {
+func SetTransport(backupJSON, server, name, state, roomDir string) (string, error) {
 	doc, settings, err := openBackup(backupJSON)
 	if err != nil {
 		return "", err
@@ -64,10 +85,10 @@ func SetTransport(backupJSON, server, name, state string) (string, error) {
 	delete(settings, key)
 	if state == "off" {
 		settings[key] = true
-		if vk, dion, room := transports(settings, serverNamed(settings, server)); !vk && !room {
-			return "", errors.New("у этого сервера нет комнаты DION: без неё остаётся только путь через VK")
-		} else if !vk && !dion {
+		if vk, dion, room, none := transports(settings, serverNamed(settings, server), roomDir); !vk && !dion {
 			return "", errors.New("один из путей должен остаться включённым")
+		} else if !vk && room == "" {
+			return "", needsVK(none)
 		}
 		return edited(doc, label+": выключено")
 	}
@@ -105,25 +126,6 @@ func SetConns(backupJSON, server, name, count string) (string, error) {
 	}
 	srv[key] = n
 	return edited(doc, fmt.Sprintf("%s: соединений %d", strings.ToUpper(name), n))
-}
-
-// SetRoom gives the server another DION room. Returns {"backup","summary"} as JSON.
-func SetRoom(backupJSON, server, link string) (string, error) {
-	doc, settings, err := openBackup(backupJSON)
-	if err != nil {
-		return "", err
-	}
-	srv := serverNamed(settings, server)
-	if srv == nil {
-		return "", fmt.Errorf("сервера %q нет", server)
-	}
-	if wrapA, _ := srv["useWrapA"].(bool); wrapA {
-		return "", errors.New("этот сервер работает только через VK")
-	}
-	if srv["dionLink"], err = roomLink(link); err != nil {
-		return "", err
-	}
-	return edited(doc, "Комната DION сохранена.")
 }
 
 func roomLink(link string) (string, error) {

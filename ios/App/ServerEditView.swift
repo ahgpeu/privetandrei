@@ -52,7 +52,7 @@ struct ServerEditView: View {
                 wireGuard(f, problems)
             }
             Header("Дополнительно")
-            labelled("numConnections", "Соединений", problems, help: "Больше соединений — выше скорость") {
+            labelled("numConnections", "Соединений через VK", problems, help: "Больше соединений — выше скорость") {
                 TextField("30", value: f.numConnections, format: .number.grouping(.never)).keyboardType(.numberPad)
                     .onChange(of: f.wrappedValue.numConnections) { _ in touched.insert("numConnections") }
             }

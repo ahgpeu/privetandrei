@@ -44,9 +44,12 @@ enum Core {
 
     static func fields(_ backup: String, _ name: String) throws -> ServerFields { try decode(ServerFields.self, call("getServer", backup, name)) }
 
-    /// The two ways to the server, whether each is on, and the DION room's name ("" = none).
-    struct Transports: Decodable, Equatable { var vk = true; var dion = true; var room = "" }
-    static func transports(_ backup: String) -> Transports { (try? decode(Transports.self, call("transports", backup))) ?? Transports() }
+    /// The two ways to the server, whether each is on, the DION room's name ("" = none) and the server's connections over each.
+    struct Transports: Decodable, Equatable { var vk = true; var dion = true; var room = ""; var vkConns = 30; var dionConns = 8 }
+    static func transports(_ backup: String, _ server: String) -> Transports { (try? decode(Transports.self, call("transports", backup, server))) ?? Transports() }
+    static func setConns(_ backup: String, _ server: String, _ name: String, _ count: String) throws -> Edit {
+        try decode(Edit.self, call("setConns", backup, server, name, count))
+    }
     static func setTransport(_ backup: String, _ name: String, _ on: Bool) throws -> Edit {
         try decode(Edit.self, call("setTransport", backup, name, on ? "on" : "off"))
     }

@@ -149,9 +149,9 @@ const (
 	PaceDefaultBurstKiB = 16
 
 	// paceMaxConns bounds the per-connection bucket table. The pool ceiling is
-	// 120 (the app's setting) and DION's eight are numbered behind it (dion.go);
+	// 120 (the app's setting) and DION's 32 at most are numbered behind it (dion.go);
 	// a fixed array so a writer never allocates on the hot path.
-	paceMaxConns = 128
+	paceMaxConns = 160
 )
 
 // paceState binds the rate, the burst and the selector into ONE value.

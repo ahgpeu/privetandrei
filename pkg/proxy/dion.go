@@ -39,6 +39,9 @@ import (
 
 const (
 	dionConns = 8
+	// DIONMaxConns is the most the user may ask for: 40 allocations on one
+	// credential were seen to work, and the pace table must seat them behind VK's.
+	DIONMaxConns = 32
 	// dionPaceKiB is one connection's pace each way, declared to the server for
 	// the downlink. Over TCP a connection carried 10 Mbit/s without loss and
 	// lost at 19 (2026-12-31); eight of these are 80 Mbit/s.
@@ -71,7 +74,11 @@ func DIONRoom(link string) (string, error) {
 // the pace table.
 func (cfg Config) overDION(base int) Config {
 	cfg.dion, cfg.connBase = true, base
-	cfg.NumConns, cfg.CredPoolSize = dionConns, 2 // one credential seats them all, one in reserve
+	cfg.NumConns = dionConns
+	if cfg.DIONConns > 0 {
+		cfg.NumConns = min(cfg.DIONConns, DIONMaxConns)
+	}
+	cfg.CredPoolSize = 2 // one credential seats them all, one in reserve
 	cfg.VKLink, cfg.CredCachePath, cfg.SeededTURN = "", cfg.DIONCachePath, nil
 	cfg.TurnServer, cfg.TurnPort, cfg.TurnServers = "", "", nil
 	return cfg

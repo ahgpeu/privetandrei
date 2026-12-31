@@ -46,6 +46,7 @@ type backupServer struct {
 	PeerAddress             *string `json:"peerAddress"`
 	DNSServers              *string `json:"dnsServers"`
 	NumConnections          *int    `json:"numConnections"`
+	DIONConnections         *int    `json:"dionConnections"`
 	CredPoolCooldownSeconds *int    `json:"credPoolCooldownSeconds"`
 	TurnServerOverride      *string `json:"turnServerOverride"`
 	UseUDP                  *bool   `json:"useUDP"`
@@ -113,6 +114,7 @@ type settings struct {
 	TunnelAddress, PeerAddress              string
 	DNSServers                              []string
 	NumConns                                int
+	DIONConns                               int
 	CredPoolCooldown                        time.Duration
 	TurnServers                             []string
 	UseUDP                                  bool
@@ -158,7 +160,8 @@ func (b *backupFile) selectSettings(name string) (settings, error) {
 		TunnelAddress:      strings.TrimSpace(or(s.TunnelAddress, "192.168.102.3/24")),
 		PeerAddress:        strings.TrimSpace(or(s.PeerAddress, "")),
 		DNSServers:         splitDNS(or(s.DNSServers, "1.1.1.1")),
-		NumConns:           or(s.NumConnections, 30),
+		NumConns:           or(s.NumConnections, vkConns),
+		DIONConns:          or(s.DIONConnections, dionConns),
 		CredPoolCooldown:   time.Duration(or(s.CredPoolCooldownSeconds, 150)) * time.Second,
 		UseUDP:             or(s.UseUDP, false),
 		VKLinks:            splitLinks(b.Settings.VKLink),
@@ -248,6 +251,9 @@ func (st settings) validate() error {
 func (st settings) validateCommon() error {
 	if _, _, err := net.SplitHostPort(st.PeerAddress); err != nil || strings.ContainsAny(st.PeerAddress, "\n\r=") {
 		return fmt.Errorf("сервер %q: адрес сервера — не адрес:порт", st.ServerName)
+	}
+	if st.DIONLink != "" && (st.DIONConns < 1 || st.DIONConns > proxy.DIONMaxConns) {
+		return fmt.Errorf("соединений через DION %d: допустимо от 1 до %d", st.DIONConns, proxy.DIONMaxConns)
 	}
 	if st.NumConns < 1 || st.NumConns > 120 {
 		return fmt.Errorf("соединений %d: допустимо от 1 до 120", st.NumConns)

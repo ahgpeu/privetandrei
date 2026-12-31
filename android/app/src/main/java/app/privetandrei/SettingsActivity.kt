@@ -9,6 +9,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
+import android.widget.FrameLayout
+import android.text.InputType
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -21,6 +23,8 @@ import com.google.android.material.R as M
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import app.privetandrei.bridge.Bridge
 import com.google.zxing.client.android.Intents
 import com.journeyapps.barcodescanner.ScanContract
@@ -90,9 +94,12 @@ class SettingsActivity : AppCompatActivity() {
         val ways = store.transports()
         val room = ways.getString("room")
         body.addView(header("Пути к серверу"))
-        body.addView(option("VK", "Через звонки VK. Настраивать ничего не нужно.", ways.getBoolean("vk")) { store.setTransport("vk", it, ::render) })
-        body.addView(option("DION", if (room.isEmpty()) "Комната не добавлена, поэтому пока не работает." else "Через комнату «$room».", ways.getBoolean("dion")) { store.setTransport("dion", it, ::render) })
-        body.addView(note("Включённые пути работают одновременно: данные идут там, где быстрее. Чтобы добавить или сменить комнату DION, скопируйте её ссылку https://dion.vc/event/… и вставьте ниже, в разделе «Импорт»."))
+        val known = servers.isNotEmpty() // the numbers are the chosen server's
+        body.addView(option("VK", if (known) "Соединений: ${ways.getInt("vkConns")}" else "Через звонки VK. Настраивать ничего не нужно.", ways.getBoolean("vk"),
+            if (known) ({ askConns("vk", "VK", ways.getInt("vkConns"), "От 1 до 120, обычно 30") }) else null) { store.setTransport("vk", it, ::render) })
+        body.addView(option("DION", if (room.isEmpty()) "Комната не добавлена, поэтому пока не работает." else "Комната «$room»" + if (known) ". Соединений: ${ways.getInt("dionConns")}" else "", ways.getBoolean("dion"),
+            if (known && room.isNotEmpty()) ({ askConns("dion", "DION", ways.getInt("dionConns"), "От 1 до 32, обычно 8") }) else null) { store.setTransport("dion", it, ::render) })
+        body.addView(note("Включённые пути работают одновременно: данные идут там, где быстрее. Карандаш меняет число соединений у выбранного сервера. Чтобы добавить или сменить комнату DION, скопируйте её ссылку https://dion.vc/event/… и вставьте ниже, в разделе «Импорт»."))
 
         body.addView(header("Главный экран"))
         body.addView(option("Расширенный режим", "Пути VK и DION видны на главном экране, там же их можно выключить.", store.advanced) { store.advanced = it })
@@ -134,19 +141,33 @@ class SettingsActivity : AppCompatActivity() {
         if (running) body.addView(note("Туннель подключён: изменения начнут действовать после переподключения."))
     }
 
-    private fun option(title: String, what: String, on: Boolean, change: (Boolean) -> Unit) = card(LinearLayout(this).apply {
+    private fun option(title: String, what: String, on: Boolean, edit: (() -> Unit)? = null, change: (Boolean) -> Unit) = card(LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(16), dp(10), dp(12), dp(10))
         addView(vertical().apply {
             addView(text(title, M.attr.textAppearanceTitleMedium))
             addView(text(what, M.attr.textAppearanceBodySmall, M.attr.colorOnSurfaceVariant))
         }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        if (edit != null) addView(MaterialButton(context, null, M.attr.materialIconButtonStyle).apply {
+            setIconResource(R.drawable.ic_edit)
+            contentDescription = "Число соединений через $title"
+            setOnClickListener { edit() }
+        })
         addView(MaterialSwitch(context).apply {
             isChecked = on
             contentDescription = title
             setOnCheckedChangeListener { _, now -> change(now) }
         })
     })
+
+    private fun askConns(name: String, title: String, now: Int, limits: String) {
+        val box = TextInputLayout(this, null, M.attr.textInputOutlinedStyle).apply { hint = "Соединений"; helperText = limits }
+        val edit = TextInputEditText(box.context).apply { setText("$now"); inputType = InputType.TYPE_CLASS_NUMBER; selectAll() }
+        box.addView(edit)
+        MaterialAlertDialogBuilder(this).setTitle("Соединения через $title").setView(FrameLayout(this).apply { setPadding(dp(24), dp(8), dp(24), 0); addView(box) })
+            .setPositiveButton("Сохранить") { _, _ -> store.setConns(name, edit.text.toString(), ::render) }
+            .setNegativeButton("Отмена", null).show()
+    }
 
     /** Android 13 and newer offers the tile itself; before that only the user can put it there. */
     private fun addTile() {

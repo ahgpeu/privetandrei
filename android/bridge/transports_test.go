@@ -37,7 +37,7 @@ func TestTransports(t *testing.T) {
 	b := `{"version":1,"settings":{"vkLink":"https://calls.myteam.mail.ru/join/x","servers":[{"serverName":"S","peerAddress":"203.0.113.6:1","privateKey":"` + key + `","peerPublicKey":"` + key + `"}]}}`
 
 	// Both are on from the start; without a room there is one way only, and it stays.
-	if s, err := Transports(b); err != nil || s != `{"dion":true,"room":"","vk":true}` {
+	if s, err := Transports(b, "S"); err != nil || s != `{"dion":true,"dionConns":8,"room":"","vk":true,"vkConns":30}` {
 		t.Fatal(s, err)
 	}
 	if st, err := start(t, b); err != nil || st.vkLink() == "" || st.DIONLink != "" {
@@ -117,5 +117,30 @@ func TestPrepareCallsWithDION(t *testing.T) {
 	backupOf(t, raw, err)
 	if asked != 0 {
 		t.Error("VK is off and was asked")
+	}
+}
+
+// Each way has its own number of connections, kept with the server and through
+// an edit of it by hand.
+func TestSetConns(t *testing.T) {
+	key := strings.Repeat("A", 43) + "="
+	b := `{"version":1,"settings":{"vkLink":"https://calls.myteam.mail.ru/join/x","dionLink":"` + testRoom + `","servers":[{"serverName":"S","peerAddress":"203.0.113.6:1","privateKey":"` + key + `","peerPublicKey":"` + key + `","useSrtp":true}]}}`
+	raw, err := SetConns(b, "S", "vk", "45")
+	b = backupOf(t, raw, err)
+	raw, err = SetConns(b, "S", "dion", " 12 ")
+	b = backupOf(t, raw, err)
+	fields, err := GetServer(b, "S")
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err = SaveServer(b, "S", fields)
+	b = backupOf(t, raw, err)
+	if st, err := start(t, b); err != nil || st.NumConns != 45 || st.DIONConns != 12 {
+		t.Fatalf("%d + %d, %v", st.NumConns, st.DIONConns, err)
+	}
+	for _, c := range [][3]string{{"S", "vk", "121"}, {"S", "vk", "0"}, {"S", "dion", "33"}, {"S", "dion", ""}, {"no such", "vk", "5"}} {
+		if _, err := SetConns(b, c[0], c[1], c[2]); err == nil {
+			t.Errorf("%v was taken", c)
+		}
 	}
 }

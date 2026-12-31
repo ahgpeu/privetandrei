@@ -9,20 +9,33 @@ package bridge
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/cacggghp/vk-turn-proxy/pkg/proxy"
 )
 
-// Transports returns {"vk":bool,"dion":bool,"room":"…"} as JSON: the two
-// switches, and the DION room's name ("" = none given yet).
-func Transports(backupJSON string) (string, error) {
+// The connections of a server that does not say how many it wants.
+const vkConns, dionConns = 30, 8
+
+// Transports returns {"vk":bool,"dion":bool,"room":"…","vkConns":n,"dionConns":n}
+// as JSON: the two switches, the DION room's name ("" = none given yet), and how
+// many connections the named server opens over each.
+func Transports(backupJSON, server string) (string, error) {
 	_, settings, err := openBackup(backupJSON)
 	if err != nil {
 		return "", err
 	}
 	vk, dion, room := transports(settings)
-	raw, _ := json.Marshal(map[string]any{"vk": vk, "dion": dion, "room": room})
+	srv := serverNamed(settings, server)
+	conns := func(key string, usual int) int {
+		if n, ok := srv[key].(float64); ok {
+			return int(n)
+		}
+		return usual
+	}
+	raw, _ := json.Marshal(map[string]any{"vk": vk, "dion": dion, "room": room, "vkConns": conns("numConnections", vkConns), "dionConns": conns("dionConnections", dionConns)})
 	return string(raw), nil
 }
 
@@ -56,6 +69,39 @@ func SetTransport(backupJSON, name, state string) (string, error) {
 		return edited(doc, label+": выключено")
 	}
 	return edited(doc, label+": включено")
+}
+
+func serverNamed(settings map[string]any, name string) map[string]any {
+	list, _ := settings["servers"].([]any)
+	for _, s := range list {
+		if m, _ := s.(map[string]any); m != nil && m["serverName"] == name {
+			return m
+		}
+	}
+	return nil
+}
+
+// SetConns sets how many connections the server opens over "vk" or "dion".
+// Returns {"backup","summary"} as JSON.
+func SetConns(backupJSON, server, name, count string) (string, error) {
+	doc, settings, err := openBackup(backupJSON)
+	if err != nil {
+		return "", err
+	}
+	srv := serverNamed(settings, server)
+	if srv == nil {
+		return "", fmt.Errorf("сервера %q нет", server)
+	}
+	key, most := "numConnections", 120
+	if name == "dion" {
+		key, most = "dionConnections", proxy.DIONMaxConns
+	}
+	n, err := strconv.Atoi(strings.TrimSpace(count))
+	if err != nil || n < 1 || n > most {
+		return "", fmt.Errorf("нужно число от 1 до %d", most)
+	}
+	srv[key] = n
+	return edited(doc, fmt.Sprintf("%s: соединений %d", strings.ToUpper(name), n))
 }
 
 // setRoom keeps a DION room's link; false when link is not one.

@@ -40,7 +40,8 @@ func dispatch(method, argsJSON string) (string, error) {
 		"saveServer":   {3, func() (string, error) { return SaveServer(a[0], a[1], a[2]) }},
 		"deleteServer": {2, func() (string, error) { return DeleteServer(a[0], a[1]) }},
 		"applyLink":    {2, func() (string, error) { return ApplyLink(a[0], a[1]) }},
-		"transports":   {1, func() (string, error) { return Transports(a[0]) }},
+		"transports":   {2, func() (string, error) { return Transports(a[0], a[1]) }},
+		"setConns":     {4, func() (string, error) { return SetConns(a[0], a[1], a[2], a[3]) }},
 		"setTransport": {3, func() (string, error) { return SetTransport(a[0], a[1], a[2]) }},
 		"publicKey":    {1, func() (string, error) { return PublicKey(a[0]) }},
 		"prepareCalls": {1, func() (string, error) { return PrepareCalls(a[0]) }},
@@ -71,6 +72,7 @@ func TunnelConfig(backupJSON, serverName, dataDir string) (string, error) {
 	core := map[string]any{
 		"vk_link":                    st.vkLink(),
 		"dion_link":                  st.DIONLink,
+		"dion_num_conns":             st.DIONConns,
 		"peer_addr":                  st.PeerAddress,
 		"turn_servers":               st.TurnServers,
 		"use_dtls":                   true,

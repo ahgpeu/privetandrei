@@ -101,6 +101,7 @@ func Start(backupJSON, serverName, dataDir string) (string, error) {
 		TurnServers:      st.TurnServers,
 		VKLink:           st.vkLink(),
 		DIONLink:         st.DIONLink,
+		DIONConns:        st.DIONConns,
 		DIONCachePath:    filepath.Join(dataDir, "dion-pass.json"), // good for 12 hours, also where DION's site does not open
 		UseDTLS:          true,
 		UseSrtp:          !st.UseWrapA,

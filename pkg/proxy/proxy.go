@@ -162,7 +162,9 @@ type Config struct {
 	// DIONCachePath is where its credentials outlive the process ("" = nowhere):
 	// they are good for twelve hours, also where the service itself is out of
 	// reach.
-	DIONLink      string
+	DIONLink string
+	// DIONConns is how many connections go through DION; 0 = the default (dion.go).
+	DIONConns     int
 	DIONCachePath string
 	dion          bool // this Proxy runs on DION
 	connBase      int  // the number of its first connection

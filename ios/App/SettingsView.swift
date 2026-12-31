@@ -11,6 +11,8 @@ struct SettingsView: View {
     @State private var scanned: String?
     @State private var failure: String?
     @AppStorage("advanced") private var advanced = false
+    @State private var counting: String? // the way whose number of connections is asked
+    @State private var count = ""
 
     var body: some View {
         ScrollView {
@@ -24,9 +26,11 @@ struct SettingsView: View {
                 if !store.servers.isEmpty { Note("Нажмите на сервер, чтобы подключаться через него. Карандаш — изменить, корзина — удалить.") }
 
                 Header("Пути к серверу")
-                option("VK", "Через звонки VK. Настраивать ничего не нужно.", way("vk", ways.vk))
-                option("DION", ways.room.isEmpty ? "Комната не добавлена, поэтому пока не работает." : "Через комнату «\(ways.room)».", way("dion", ways.dion))
-                Note("Включённые пути работают одновременно: данные идут там, где быстрее. Чтобы добавить или сменить комнату DION, скопируйте её ссылку https://dion.vc/event/… и вставьте ниже, в разделе «Импорт».")
+                option("VK", known ? "Соединений: \(ways.vkConns)" : "Через звонки VK. Настраивать ничего не нужно.", way("vk", ways.vk),
+                       edit: known ? { askConns("vk", ways.vkConns) } : nil)
+                option("DION", ways.room.isEmpty ? "Комната не добавлена, поэтому пока не работает." : "Комната «\(ways.room)»" + (known ? ". Соединений: \(ways.dionConns)" : ""),
+                       way("dion", ways.dion), edit: known && !ways.room.isEmpty ? { askConns("dion", ways.dionConns) } : nil)
+                Note("Включённые пути работают одновременно: данные идут там, где быстрее. Карандаш меняет число соединений у выбранного сервера. Чтобы добавить или сменить комнату DION, скопируйте её ссылку https://dion.vc/event/… и вставьте ниже, в разделе «Импорт».")
 
                 Header("Главный экран")
                 option("Расширенный режим", "Пути VK и DION видны на главном экране, там же их можно выключить.", $advanced)
@@ -46,6 +50,11 @@ struct SettingsView: View {
         .sheet(isPresented: $scanning, onDismiss: { if let text = scanned { scanned = nil; apply(text) } }) { // an alert waits until the sheet is gone
             ScannerView { scanned = $0; scanning = false }
         }
+        .alert("Соединения через \((counting ?? "").uppercased())", isPresented: Binding(get: { counting != nil }, set: { if !$0 { counting = nil } }), presenting: counting) { way in
+            TextField("Соединений", text: $count).keyboardType(.numberPad)
+            Button("Сохранить") { do { try tunnel.setConns(way, count) } catch { failure = error.localizedDescription } }
+            Button("Отмена", role: .cancel) {}
+        } message: { way in Text(way == "dion" ? "От 1 до 32, обычно 8" : "От 1 до 120, обычно 30") }
         .linkPrompt($link, failure: $failure)
         .deletePrompt($deleting, failure: $failure)
     }
@@ -79,7 +88,7 @@ struct SettingsView: View {
         .card()
     }
 
-    private var ways: Core.Transports { Core.transports(store.backup) }
+    private var ways: Core.Transports { Core.transports(store.backup, store.selected?.name ?? "") }
 
     private func way(_ name: String, _ on: Bool) -> Binding<Bool> {
         Binding(get: { on }, set: { now in
@@ -87,11 +96,19 @@ struct SettingsView: View {
         })
     }
 
-    private func option(_ title: String, _ what: String, _ on: Binding<Bool>) -> some View {
+    private var known: Bool { store.selected != nil } // the numbers are the chosen server's
+
+    private func askConns(_ name: String, _ now: Int) { count = "\(now)"; counting = name }
+
+    private func option(_ title: String, _ what: String, _ on: Binding<Bool>, edit: (() -> Void)? = nil) -> some View {
         Toggle(isOn: on) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(what).font(.footnote).foregroundStyle(Palette.colorOnSurfaceVariant)
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.headline)
+                    Text(what).font(.footnote).foregroundStyle(Palette.colorOnSurfaceVariant)
+                }
+                Spacer(minLength: 0)
+                if let edit { Button(action: edit) { icon("pencil").accessibilityLabel("Число соединений через \(title)") }.buttonStyle(.plain) }
             }
         }
         .tint(Palette.colorPrimary)

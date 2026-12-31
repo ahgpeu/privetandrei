@@ -104,7 +104,7 @@ struct StatusView: View {
 
     /// The numbers while the VPN is on. Simple: a tap opens the two ways' counts; advanced: the ways are always there, with switches.
     private var numbers: some View {
-        let ways = Core.transports(store.backup), dion = tunnel.stats.dionConns ?? 0
+        let ways = Core.transports(store.backup, shown?.name ?? ""), dion = tunnel.stats.dionConns ?? 0
         return VStack(spacing: 14) {
             if tunnel.running { grid }
             if advanced || expanded {

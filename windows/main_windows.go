@@ -6,6 +6,7 @@ package main
 import (
 	"bytes"
 	_ "embed"
+	"encoding/json"
 	"fmt"
 	"image/color"
 	"io"
@@ -425,6 +426,7 @@ func (u *ui) pickServer() {
 			label, on := strings.CutPrefix(u.wayLabel(name), "✓ ")
 			add("Путь "+label, on, true, func() { u.switchWay(strings.ToLower(name)) })
 		}
+		add("Число соединений…", false, true, u.askConns)
 		add("Пути VK и DION на главном экране", u.advanced(), true, u.setAdvanced)
 	}
 	u.server.SetContextMenu(menu)
@@ -455,16 +457,15 @@ func (u *ui) setAdvanced() {
 
 // wayLabel is one way to the server on its button: is it on, and how many connections go through it.
 func (u *ui) wayLabel(name string) string {
-	vk, dion, room := u.e.transports()
-	c := stats()
-	on, n := vk, c.Active-c.DION
+	w, c := u.e.transports(u.current()), stats()
+	on, n := w.VK, c.Active-c.DION
 	if name == "DION" {
-		on, n = dion, c.DION
+		on, n = w.DION, c.DION
 	}
 	switch {
 	case !on:
 		return name + ": выключен"
-	case name == "DION" && room == "":
+	case name == "DION" && w.Room == "":
 		return "DION: нет комнаты"
 	case u.e.state().Connected:
 		return fmt.Sprintf("✓ %s: %d", name, n)
@@ -472,22 +473,64 @@ func (u *ui) wayLabel(name string) string {
 	return "✓ " + name
 }
 
-// switchWay turns a way on or off; a VPN that is on reconnects with the new choice.
+// switchWay turns a way on or off.
 func (u *ui) switchWay(name string) {
 	if u.closing || u.switching {
 		return
 	}
-	vk, dion, room := u.e.transports()
-	on := vk
+	w := u.e.transports(u.current())
+	on := w.VK
 	if name == "dion" {
-		on = dion
-		if on && room == "" {
+		on = w.DION
+		if on && w.Room == "" {
 			u.tell("Скопируйте ссылку на комнату DION, https://dion.vc/event/…, нажмите на кнопку сервера вверху и выберите «Вставить ссылку из буфера».", walk.MsgBoxIconInformation)
 			return
 		}
 	}
 	state := map[bool]string{true: "off", false: "on"}[on]
-	if _, err := u.e.edit(func(b string) (string, error) { return bridge.SetTransport(b, name, state) }); err != nil {
+	u.change(func(b string) (string, error) { return bridge.SetTransport(b, name, state) })
+}
+
+// askConns asks how many connections the server opens over each way.
+func (u *ui) askConns() {
+	server := u.current()
+	w := u.e.transports(server)
+	var d *walk.Dialog
+	var ok, cancel *walk.PushButton
+	var vk, dion *walk.NumberEdit
+	var nVK, nDION int // read while the window is there
+	res, err := Dialog{
+		AssignTo: &d, Title: "Число соединений", DefaultButton: &ok, CancelButton: &cancel,
+		Font: Font{Family: "Segoe UI", PointSize: 10}, MinSize: Size{Width: 340, Height: 170}, Layout: Grid{Columns: 2},
+		Children: []Widget{
+			Label{Text: "Через VK, от 1 до 120 (обычно 30)"}, NumberEdit{AssignTo: &vk, Value: float64(w.VKConns), MinValue: 1, MaxValue: 120},
+			Label{Text: "Через DION, от 1 до 32 (обычно 8)"}, NumberEdit{AssignTo: &dion, Value: float64(w.DIONConns), MinValue: 1, MaxValue: 32},
+			PushButton{AssignTo: &ok, Text: "Сохранить", OnClicked: func() { nVK, nDION = int(vk.Value()), int(dion.Value()); d.Accept() }},
+			PushButton{AssignTo: &cancel, Text: "Отмена", OnClicked: func() { d.Cancel() }},
+		},
+	}.Run(u.w)
+	if err != nil {
+		log.Printf("app: %v", err)
+	}
+	if res != walk.DlgCmdOK || u.closing || u.switching {
+		return
+	}
+	u.change(func(b string) (string, error) {
+		raw, err := bridge.SetConns(b, server, "vk", fmt.Sprint(nVK))
+		if err != nil {
+			return "", err
+		}
+		var out struct{ Backup string }
+		if err := json.Unmarshal([]byte(raw), &out); err != nil {
+			return "", err
+		}
+		return bridge.SetConns(out.Backup, server, "dion", fmt.Sprint(nDION))
+	})
+}
+
+// change edits what the VPN reads at its start; one that is on reconnects.
+func (u *ui) change(f func(string) (string, error)) {
+	if _, err := u.e.edit(f); err != nil {
 		u.tell(sentence(err.Error())+".", walk.MsgBoxIconWarning)
 		return
 	}

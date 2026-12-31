@@ -154,7 +154,8 @@ func decodeWrapKey(useWrap bool, hexStr string) ([]byte, error) {
 // ProxyConfig is the JSON config passed from Swift.
 type ProxyConfig struct {
 	VKLink      string   `json:"vk_link"`
-	DIONLink    string   `json:"dion_link,omitempty"` // the second transport's room (proxy.Config.DIONLink)
+	DIONLink    string   `json:"dion_link,omitempty"`      // the second transport's room (proxy.Config.DIONLink)
+	DIONConns   int      `json:"dion_num_conns,omitempty"` // 0 = the default
 	PeerAddr    string   `json:"peer_addr"`
 	TurnServer  string   `json:"turn_server,omitempty"`
 	TurnPort    string   `json:"turn_port,omitempty"`
@@ -396,6 +397,7 @@ func wgStartVKBootstrap(proxyConfigJSON *C.char) C.int32_t {
 		TurnServers:      pcfg.TurnServers,
 		VKLink:           pcfg.VKLink,
 		DIONLink:         pcfg.DIONLink,
+		DIONConns:        pcfg.DIONConns,
 		DIONCachePath:    dionCachePath,
 		UseDTLS:          pcfg.UseDTLS,
 		UseUDP:           pcfg.UseUDP,

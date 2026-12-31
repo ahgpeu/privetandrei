@@ -319,19 +319,21 @@ func (e *engine) servers() (names []string) {
 	return names
 }
 
-// transports: the two ways' switches and the DION room ("" = none).
-func (e *engine) transports() (vk, dion bool, room string) {
+// ways: the two switches, the DION room ("" = none) and the server's connections over each.
+type ways struct {
+	VK, DION           bool
+	Room               string
+	VKConns, DIONConns int
+}
+
+func (e *engine) transports(server string) (w ways) {
 	backup, _ := e.load()
-	raw, err := bridge.Transports(backup)
+	raw, err := bridge.Transports(backup, server)
 	if err != nil {
 		log.Printf("app: %v", err)
 	}
-	var t struct {
-		VK, DION bool
-		Room     string
-	}
-	_ = json.Unmarshal([]byte(raw), &t)
-	return t.VK, t.DION, t.Room
+	_ = json.Unmarshal([]byte(raw), &w)
+	return w
 }
 
 func firstCall(backup string) string {

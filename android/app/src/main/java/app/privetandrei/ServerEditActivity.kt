@@ -92,7 +92,7 @@ class ServerEditActivity : AppCompatActivity() {
             field("dnsServers", "DNS в туннеле", hint = "1.1.1.1, 8.8.8.8")
         }
         form.addView(header("Дополнительно"))
-        field("numConnections", "Соединений", "Больше соединений — выше скорость", number = true)
+        field("numConnections", "Соединений через VK", "Больше соединений — выше скорость", number = true)
         field("turnServerOverride", "Свои TURN-релеи (необязательно)", "host:port[,host:port] или \$vkurls")
         udp = MaterialCheckBox(this).apply { text = "UDP до релея (обычно TCP)"; isChecked = cur.optBoolean("useUDP") }.also { form.addView(it) }
         form.addView(MaterialButton(this).apply {

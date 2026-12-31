@@ -90,6 +90,12 @@ final class Tunnel: ObservableObject {
         restart()
     }
 
+    /// How many connections the chosen server opens over "vk" or "dion".
+    func setConns(_ name: String, _ count: String) throws {
+        try store.save(Core.setConns(store.backup, store.selected?.name ?? "", name, count).backup)
+        restart()
+    }
+
     /// A setting the tunnel reads at its start has changed: one that is up starts again.
     func restart() {
         guard running else { return }

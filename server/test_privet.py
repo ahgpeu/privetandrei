@@ -214,6 +214,15 @@ class Terminal(unittest.TestCase):
         s = w.plain(w.line({"name": "a", "ip": "10.0.0.2", "pub": "k", "note": "A & <B>", "off": True}, None))
         self.assertEqual(s, "заблокирован a 10.0.0.2 — A & <B>")
 
+    def test_link_brings_the_dion_room(self):
+        settings = lambda: json.loads(base64.urlsafe_b64decode(w.build_link("v", "k", "10.66.66.2", "s").partition("data=")[2] + "=="))["settings"]
+        self.assertNotIn("dionLink", settings())
+        old, w.DION_LINK = w.DION_LINK, "https://dion.vc/event/room"
+        try:
+            self.assertEqual(settings()["dionLink"], "https://dion.vc/event/room")
+        finally:
+            w.DION_LINK = old
+
     def test_env_roundtrip(self):
         import privet as w
         with tempfile.TemporaryDirectory() as d:

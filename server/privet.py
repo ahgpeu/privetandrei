@@ -54,6 +54,7 @@ SUBNET = os.environ.get("WG_SUBNET_BASE", "10.66.66")
 SERVER_ADDR = os.environ.get("SERVER_ADDR", "")  # vk-turn-proxy, not WG's own port
 SERVER_NAME = os.environ.get("SERVER_NAME", "privet")
 DNS = os.environ.get("DEFAULT_DNS", "1.1.1.1")
+DION_LINK = os.environ.get("DION_LINK", "")  # the room of the apps' second way to the server
 CONNECTIONS = int(os.environ.get("NUM_CONNECTIONS", "30"))
 OFF = "#off# "
 NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,32}$")  # wg-manager's rule: it names the key files
@@ -188,6 +189,8 @@ def build_link(name, priv, ip, server_pub, psk="", short=False):
     }
     if psk:
         s["presharedKey"] = psk
+    if DION_LINK:
+        s["dionLink"] = DION_LINK
     if short:
         for k in ("useUDP", "useWrap", "useWrapA", "useWrapS", "obfProfile"):
             del s[k]
@@ -605,6 +608,9 @@ def setup(a):
         raise ValueError(f"порт {port}: нужен от 1 до 65535")
     if port != int(old_port or 0) and not udp_port_free(port):
         raise ValueError(f"UDP-порт {port} занят: выберите другой, --port")
+    dion = DION_LINK if a.dion is None else a.dion.strip()
+    if dion and not re.fullmatch(r"https://dion\.vc/event/[\w-]+/?", dion, re.A):
+        raise ValueError("комната DION — ссылка вида https://dion.vc/event/…")
     name = a.name or os.environ.get("SERVER_NAME") or ask("Имя сервера в приложении", "privet")
 
     if first:
@@ -627,7 +633,8 @@ def setup(a):
     os.makedirs(ETC, exist_ok=True)
     write_env("server.env", {
         "SERVER_ADDR": f"{host}:{port}", "SERVER_NAME": name, "LISTEN_PORT": port, "WG_PORT": wg_port,
-        "WG_IFACE": iface, "WG_SUBNET_BASE": base, "CLIENTS_DIR": f"{WG_DIR}/{iface}"})
+        "WG_IFACE": iface, "WG_SUBNET_BASE": base, "CLIENTS_DIR": f"{WG_DIR}/{iface}",
+        **({"DION_LINK": dion} if dion else {})})
     if shutil.which("ufw") and "Status: active" in sh("ufw", "status"):
         sh("ufw", "allow", f"{port}/udp")
     systemctl("enable", "--quiet", "--now", f"wg-quick@{iface}")
@@ -639,6 +646,8 @@ def setup(a):
         print("Первый клиент:  sudo privet add ИМЯ")
     elif f"{host}:{port}" != SERVER_ADDR:
         print("Адрес сменился: клиентам нужны новые ссылки, sudo privet link ИМЯ")
+    elif dion != DION_LINK:
+        print("Комната DION теперь в новых ссылках клиентов. На телефоне её можно добавить и отдельно: скопировать ссылку на комнату и вставить в приложении.")
 
 
 def lan(on):
@@ -702,6 +711,7 @@ def cli(argv):
     q = cmd("setup", "настроить сервер (повторный запуск меняет адрес, порт и имя)")
     q.add_argument("--addr", help="публичный IP или домен"), q.add_argument("--port", type=int, help="UDP-порт, по умолчанию 56000")
     q.add_argument("--name", help="имя сервера в приложении"), q.add_argument("--subnet", help="первые три числа сети клиентов, по умолчанию 10.66.66")
+    q.add_argument("--dion", metavar="ССЫЛКА", help="комната DION, второй путь к серверу рядом с VK; пустая строка убирает её")
     cmd("status", "работает ли сервер")
     cmd("list", "все клиенты")
     cmd("add", "новый клиент и ссылка для него", "client", "note", note={"nargs": "*"}).add_argument("--qr", action="store_true", help="показать и QR-код")

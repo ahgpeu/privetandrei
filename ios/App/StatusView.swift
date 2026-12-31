@@ -100,11 +100,16 @@ struct StatusView: View {
 
     private var numbers: some View {
         Grid(horizontalSpacing: 12, verticalSpacing: 16) {
-            GridRow { number("Соединения", "\(tunnel.stats.activeConns)"); number("Время", tunnel.connected ? formatDuration(tunnel.stats.uptime) : "—") }
+            GridRow { connections; number("Время", tunnel.connected ? formatDuration(tunnel.stats.uptime) : "—") }
             GridRow { number("Отправлено", formatBytes(tunnel.stats.txBytes)); number("Получено", formatBytes(tunnel.stats.rxBytes)) }
         }
         .padding(16)
         .card()
+    }
+
+    private var connections: some View {
+        let dion = tunnel.stats.dionConns ?? 0, vk = tunnel.stats.activeConns - dion
+        return dion > 0 ? number("Соединения VK + DION", "\(vk) + \(dion)") : number("Соединения", "\(vk)")
     }
 
     private func number(_ title: String, _ value: String) -> some View {

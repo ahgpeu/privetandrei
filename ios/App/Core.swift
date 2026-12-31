@@ -44,6 +44,13 @@ enum Core {
 
     static func fields(_ backup: String, _ name: String) throws -> ServerFields { try decode(ServerFields.self, call("getServer", backup, name)) }
 
+    /// The two ways to the server, whether each is on, and the DION room's name ("" = none).
+    struct Transports: Decodable, Equatable { var vk = true; var dion = true; var room = "" }
+    static func transports(_ backup: String) -> Transports { (try? decode(Transports.self, call("transports", backup))) ?? Transports() }
+    static func setTransport(_ backup: String, _ name: String, _ on: Bool) throws -> Edit {
+        try decode(Edit.self, call("setTransport", backup, name, on ? "on" : "off"))
+    }
+
     /// What is wrong with the editor's fields: field name -> words; empty when they would save.
     static func problems(_ fields: ServerFields) -> [String: String] {
         (try? decode([String: String].self, call("checkServer", fields.json()))) ?? [:]
@@ -110,13 +117,14 @@ struct ServerFields: Codable, Equatable {
 
 /// The part of the core's statistics the screen shows (proxy.Stats).
 struct TunnelStats: Decodable, Equatable {
-    var activeConns = 0
+    var activeConns = 0 // DION's among them
+    var dionConns: Int?
     var txBytes: Int64 = 0
     var rxBytes: Int64 = 0
     var uptime: Int64 = 0
 
     enum CodingKeys: String, CodingKey {
-        case activeConns = "active_conns", txBytes = "tx_bytes", rxBytes = "rx_bytes", uptime = "tunnel_uptime_sec"
+        case activeConns = "active_conns", dionConns = "dion_conns", txBytes = "tx_bytes", rxBytes = "rx_bytes", uptime = "tunnel_uptime_sec"
     }
 }
 

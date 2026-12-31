@@ -703,6 +703,7 @@ type turnOverride struct {
 	paces      map[string]int // address -> its configured pace in KiB/s (parseTURNEntry); 0 = no pacer; absent = the default of each direction
 	raw        []string       // the list as configured — names and the quota and pace fields included — for a later resolution (reresolveOverride)
 	host, port string
+	everyPace  int // KiB/s; > 0: every relay, whatever its address, has no quota and this pace (dion.go)
 }
 
 // hasName: an entry of the list whose host is not an IP literal.
@@ -929,18 +930,21 @@ func (o *turnOverride) setServers(list []string) {
 // quota: the relay's configured limit, when the list gives one (0 = none).
 func (o turnOverride) quota(addr string) (int, bool) {
 	q, ok := o.quotas[addr]
-	return q, ok
+	return q, ok || o.everyPace > 0
 }
 
 // unlimited: the list says this relay has no quota.
 func (o turnOverride) unlimited(addr string) bool {
-	q, ok := o.quotas[addr]
+	q, ok := o.quota(addr)
 	return ok && q == 0
 }
 
 // pace: the relay's configured pace in KiB/s, when the list gives one (0 =
 // no pacer); ok false = the direction's default applies.
 func (o turnOverride) pace(addr string) (int, bool) {
+	if o.everyPace > 0 {
+		return o.everyPace, true
+	}
 	p, ok := o.paces[addr]
 	return p, ok
 }

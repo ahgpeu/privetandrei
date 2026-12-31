@@ -99,7 +99,9 @@ func Start(backupJSON, serverName, dataDir string) (string, error) {
 	p := proxy.NewProxy(proxy.Config{
 		PeerAddr:         st.PeerAddress,
 		TurnServers:      st.TurnServers,
-		VKLink:           st.VKLinks[0],
+		VKLink:           st.vkLink(),
+		DIONLink:         st.DIONLink,
+		DIONCachePath:    filepath.Join(dataDir, "dion-pass.json"), // good for 12 hours, also where DION's site does not open
 		UseDTLS:          true,
 		UseSrtp:          !st.UseWrapA,
 		UseWrapA:         st.UseWrapA,
@@ -115,8 +117,8 @@ func Start(backupJSON, serverName, dataDir string) (string, error) {
 	})
 	cur = &tunnel{st: st, p: p}
 	netUp = true
-	log.Printf("app: server %q at %s, %d connections over %s, %d call(s)", st.ServerName, st.PeerAddress, st.NumConns,
-		map[bool]string{true: "udp", false: "tcp"}[st.UseUDP], len(st.VKLinks))
+	log.Printf("app: server %q at %s, %d connections over %s, %d call(s), DION %v", st.ServerName, st.PeerAddress, st.NumConns,
+		map[bool]string{true: "udp", false: "tcp"}[st.UseUDP], len(st.VKLinks), st.DIONLink != "")
 	go func() {
 		if err := p.Start(); err != nil {
 			log.Printf("proxy: %v", err)

@@ -317,7 +317,11 @@ func (u *ui) refresh() {
 	setText(u.action, action)
 	line := " "
 	if st.Connected {
-		line = fmt.Sprintf("Соединений %d  ·  %s  ·  ↑ %s  ↓ %s", c.Active, duration(time.Since(st.Since)), size(c.Tx), size(c.Rx))
+		conns := fmt.Sprintf("Соединений %d", c.Active)
+		if c.DION > 0 {
+			conns = fmt.Sprintf("VK %d + DION %d", c.Active-c.DION, c.DION)
+		}
+		line = fmt.Sprintf("%s  ·  %s  ·  ↑ %s  ↓ %s", conns, duration(time.Since(st.Since)), size(c.Tx), size(c.Rx))
 	}
 	setText(u.stat, line)
 	_ = u.power.Invalidate()
@@ -400,11 +404,26 @@ func (u *ui) pickServer() {
 	if cur != "" {
 		add("Удалить «"+cur+"»…", false, idle, func() { u.remove(cur) })
 	}
+	_ = menu.Actions().Add(walk.NewSeparatorAction())
+	vk, dion, room := u.e.transports()
+	add("Путь через VK", vk, idle, func() { u.setTransport("vk", !vk) })
+	if room == "" {
+		add("Путь через DION: сначала вставьте ссылку на комнату", false, false, func() {})
+	} else {
+		add("Путь через DION, комната «"+room+"»", dion, idle, func() { u.setTransport("dion", !dion) })
+	}
 	u.server.SetContextMenu(menu)
 	var r win.RECT
 	win.GetWindowRect(u.server.Handle(), &r)
 	win.SendMessage(u.server.Handle(), win.WM_CONTEXTMENU, uintptr(u.server.Handle()), uintptr(win.MAKELONG(uint16(r.Left), uint16(r.Bottom))))
 	u.server.SetContextMenu(nil)
+}
+
+func (u *ui) setTransport(name string, on bool) {
+	state := map[bool]string{true: "on", false: "off"}[on]
+	if _, err := u.e.edit(func(b string) (string, error) { return bridge.SetTransport(b, name, state) }); err != nil {
+		u.tell(sentence(err.Error())+".", walk.MsgBoxIconWarning)
+	}
 }
 
 func (u *ui) paste() {
@@ -413,12 +432,13 @@ func (u *ui) paste() {
 		u.tell("В буфере нет ссылки. Скопируйте ссылку, которая начинается с privetandrei://, и нажмите ещё раз.", walk.MsgBoxIconWarning)
 		return
 	}
+	before := len(u.e.servers())
 	summary, err := u.e.edit(func(b string) (string, error) { return bridge.ApplyLink(b, link) })
 	if err != nil {
 		u.tell("Ссылка не подошла: "+err.Error()+".", walk.MsgBoxIconWarning)
 		return
 	}
-	if all := u.e.servers(); len(all) > 0 {
+	if all := u.e.servers(); len(all) > before { // a DION room's link adds no server
 		u.choose(all[len(all)-1])
 	}
 	u.tell(summary, walk.MsgBoxIconInformation)

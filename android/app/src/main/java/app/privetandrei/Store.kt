@@ -40,6 +40,22 @@ class Store(private val ctx: Context) {
         get() = servers().let { all -> all.firstOrNull { it.name == prefs.getString("server", null) }?.name ?: all.firstOrNull()?.name }
         set(v) = prefs.edit().putString("server", v).apply()
 
+    /** The two ways to the server and whether each is on; the DION room's name, "" when there is none. */
+    fun transports() = JSONObject(Bridge.transports(backup()))
+
+    /** Switches "vk" or "dion"; a tunnel that is up reconnects with the new choice. */
+    fun setTransport(name: String, on: Boolean, done: () -> Unit) {
+        val result = try { JSONObject(Bridge.setTransport(backup(), name, if (on) "on" else "off")) } catch (e: Exception) {
+            ctx.alert("Не получилось", e.message); done(); return
+        }
+        save(result.getString("backup"))
+        if (TunnelService.running) {
+            Toast.makeText(ctx, "Переподключаемся", Toast.LENGTH_SHORT).show()
+            TunnelService.switchTo(ctx, TunnelService.server)
+        }
+        done()
+    }
+
     /** The user's pick: remembered, and a running tunnel moves to it. */
     fun use(s: Server) {
         if (!s.supported) { Toast.makeText(ctx, "${modeLabel(s.mode)}: к «${s.name}» подключиться нельзя", Toast.LENGTH_LONG).show(); return }
@@ -83,6 +99,6 @@ class Store(private val ctx: Context) {
             .setNegativeButton("Отмена", null).show()
     }
 
-    /** A privetandrei:// link with a server. */
+    /** A privetandrei:// link with a server, or a DION room's. */
     fun applyLink(link: String, done: () -> Unit = {}) = edit(ask = true, done = done) { Bridge.applyLink(backup(), link) }
 }

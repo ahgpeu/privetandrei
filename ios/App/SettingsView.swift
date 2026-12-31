@@ -22,9 +22,14 @@ struct SettingsView: View {
                 NavigationLink { ServerEditView(original: "") } label: { Label("Добавить сервер", systemImage: "plus") }.buttonStyle(AppButton(kind: .tonal))
                 if !store.servers.isEmpty { Note("Нажмите на сервер, чтобы подключаться через него. Карандаш — изменить, корзина — удалить.") }
 
+                Header("Пути к серверу")
+                way("vk", "VK", "Через звонки VK. Настраивать ничего не нужно.", ways.vk)
+                way("dion", "DION", ways.room.isEmpty ? "Комната не добавлена, поэтому пока не работает." : "Через комнату «\(ways.room)».", ways.dion)
+                Note("Включённые пути работают одновременно: данные идут там, где быстрее. Чтобы добавить или сменить комнату DION, скопируйте её ссылку https://dion.vc/event/… и вставьте ниже, в разделе «Импорт».")
+
                 Header("Импорт")
                 Button("Сканировать QR-код", action: scan).buttonStyle(AppButton())
-                Button("Вставить ссылку из буфера\nprivetandrei:// или vkturnproxy://", action: paste).buttonStyle(AppButton())
+                Button("Вставить ссылку из буфера\nprivetandrei:// или https://dion.vc/", action: paste).buttonStyle(AppButton())
 
                 Header("О приложении")
                 Note("privet@ndrei \(Self.version). Свободная программа, GPL-3.0, на основе vk-turn-proxy-ios (anton48) и vk-turn-proxy (cacggghp).")
@@ -67,6 +72,25 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain)
         .padding(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 4))
+        .card()
+    }
+
+    private var ways: Core.Transports { Core.transports(store.backup) }
+
+    private func way(_ name: String, _ title: String, _ what: String, _ on: Bool) -> some View {
+        Toggle(isOn: Binding(get: { on }, set: { now in
+            do {
+                try store.save(Core.setTransport(store.backup, name, now).backup)
+                tunnel.restart()
+            } catch { failure = error.localizedDescription }
+        })) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.headline)
+                Text(what).font(.footnote).foregroundStyle(Palette.colorOnSurfaceVariant)
+            }
+        }
+        .tint(Palette.colorPrimary)
+        .padding(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
         .card()
     }
 

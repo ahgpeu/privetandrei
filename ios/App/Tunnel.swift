@@ -89,6 +89,16 @@ final class Tunnel: ObservableObject {
         }
     }
 
+    /// A setting the tunnel reads at its start has changed: one that is up starts again.
+    func restart() {
+        guard running else { return }
+        work?.cancel()
+        run {
+            try await self.stopAndWait()
+            try await self.start()
+        }
+    }
+
     /// One piece of work at a time; the next one waits for the cancelled one to leave.
     private func run(_ body: @escaping () async throws -> Void) {
         let previous = work

@@ -198,7 +198,7 @@ func (e *engine) session(ctx context.Context, server string) (again bool, err er
 	return e.watchCall(ctx, firstCall(backup)), nil
 }
 
-// watchCall: no connection left for 90 s with the network there. When the call itself is
+// watchCall: no connection through VK for 90 s with the network there. When the call itself is
 // dead, it is time to reconnect through a fresh one (true).
 func (e *engine) watchCall(ctx context.Context, call string) bool {
 	t := time.NewTicker(15 * time.Second)
@@ -209,7 +209,7 @@ func (e *engine) watchCall(ctx context.Context, call string) bool {
 			return false
 		case <-t.C:
 		}
-		if e.state().NetworkDown || stats().Active > 0 {
+		if c := stats(); e.state().NetworkDown || c.Active > c.DION {
 			idle = 0
 			continue
 		}
@@ -226,6 +226,7 @@ func (e *engine) watchCall(ctx context.Context, call string) bool {
 
 type counters struct {
 	Active int   `json:"active_conns"`
+	DION   int   `json:"dion_conns"` // of Active
 	Tx     int64 `json:"tx_bytes"`
 	Rx     int64 `json:"rx_bytes"`
 }
@@ -316,6 +317,21 @@ func (e *engine) servers() (names []string) {
 		names = append(names, s.Name)
 	}
 	return names
+}
+
+// transports: the two ways' switches and the DION room ("" = none).
+func (e *engine) transports() (vk, dion bool, room string) {
+	backup, _ := e.load()
+	raw, err := bridge.Transports(backup)
+	if err != nil {
+		log.Printf("app: %v", err)
+	}
+	var t struct {
+		VK, DION bool
+		Room     string
+	}
+	_ = json.Unmarshal([]byte(raw), &t)
+	return t.VK, t.DION, t.Room
 }
 
 func firstCall(backup string) string {

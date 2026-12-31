@@ -138,20 +138,21 @@ class TunnelService : VpnService() {
         return new
     }
 
-    private fun firstCall(backup: String) = JSONObject(backup).getJSONObject("settings").getString("vkLink").substringBefore('\n')
+    private fun firstCall(backup: String) = JSONObject(backup).getJSONObject("settings").optString("vkLink").substringBefore('\n')
 
-    /** No connection left for 90 s with the network there: when the call itself is dead, reconnect through a fresh one. */
+    /** No connection through VK for 90 s with the network there: when the call itself is dead, reconnect through a fresh one. */
     private fun watchCall(call: String) = Thread {
         var idle = 0
         var lost = false // what the notification says
         while (!stopping) {
             try { Thread.sleep(15_000) } catch (e: InterruptedException) { return@Thread }
-            val active = runCatching { JSONObject(Bridge.stats()).optInt("active_conns") }.getOrDefault(0)
+            val s = runCatching { JSONObject(Bridge.stats()) }.getOrDefault(JSONObject())
+            val active = s.optInt("active_conns")
             if (!stopping && lost != (networkDown || active == 0)) {
                 lost = !lost
                 notify(if (lost) "Связи нет: $server" else "Подключено: $server")
             }
-            idle = if (networkDown || active > 0) 0 else idle + 1
+            idle = if (networkDown || active > s.optInt("dion_conns")) 0 else idle + 1
             if (stopping || idle < 6) continue
             idle = 0
             val fresh = runCatching { firstCall(prepareCalls()) }.getOrDefault(call) // no answer: the core keeps retrying

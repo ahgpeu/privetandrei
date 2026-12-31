@@ -156,6 +156,16 @@ type Config struct {
 	// a phone switches networks often. Cookie mode keeps its one slot per relay
 	// whatever this says: the relays are a finite set.
 	CredPoolSize int
+
+	// DIONLink is a DION room's link: the second transport (dion.go), beside
+	// VK's when VKLink is set and alone when it is not. SRTP only.
+	// DIONCachePath is where its credentials outlive the process ("" = nowhere):
+	// they are good for twelve hours, also where the service itself is out of
+	// reach.
+	DIONLink      string
+	DIONCachePath string
+	dion          bool // this Proxy runs on DION
+	connBase      int  // the number of its first connection
 }
 
 // Stats holds live tunnel statistics.
@@ -177,6 +187,8 @@ type Stats struct {
 	TunnelUptimeSec        int64   `json:"tunnel_uptime_sec"`           // seconds since the proxy instance was created — the iOS UI uses this to render Uptime independent of main-app lifecycle (resists jetsam-respawn of the main app while extension keeps running)
 	CaptchaImageURL        string  `json:"captcha_image_url,omitempty"` // non-empty when captcha is pending
 	CaptchaSID             string  `json:"captcha_sid,omitempty"`       // captcha_sid for the pending captcha
+	DIONConns              int32   `json:"dion_conns"`                  // of active_conns, how many go through DION (dion.go)
+	DIONError              string  `json:"dion_error,omitempty"`        // why the last entry into the DION room failed; empty after a good one
 	AuthError              string  `json:"auth_error,omitempty"`        // non-empty when cookie (VKAuth) auth hit an unrecoverable rejection — the iOS app shows it + stops the tunnel
 }
 
@@ -188,6 +200,10 @@ type Proxy struct {
 
 	peer   *net.UDPAddr
 	linkID string
+
+	side      *Proxy       // the connections through DION, beside VK's (dion.go); nil = none
+	main      *Proxy       // set on a side: whose it is
+	dionError atomic.Value // string
 
 	// Per-instance test overrides set before starting sessions. Zero uses the default.
 	dtlsHandshakeTimeout time.Duration
@@ -577,6 +593,14 @@ func NewProxy(cfg Config) *Proxy {
 	if cfg.NumConns <= 0 {
 		cfg.NumConns = 1
 	}
+	if cfg.DIONLink != "" && !cfg.UseSrtp {
+		log.Printf("proxy: DION goes with SRTP only — not used")
+		cfg.DIONLink = ""
+	}
+	if cfg.DIONLink != "" && cfg.VKLink == "" && !cfg.dion {
+		cfg = cfg.overDION(0)
+	}
+	conns := cfg.connBase + cfg.NumConns
 	if cfg.UseWrap {
 		// Catch wrong key length up front so the operator gets a clear
 		// error before any TURN allocation happens. Wrong key would
@@ -629,23 +653,23 @@ func NewProxy(cfg Config) *Proxy {
 		sessCancel:        sessCancel,
 		captchaCh:         make(chan string, 1),
 		bootstrapDoneCh:   make(chan error, 1),
-		lastPongTimes:     make([]atomic.Int64, cfg.NumConns),
-		lastPingSeq:       make([]atomic.Uint64, cfg.NumConns),
-		lastPongSeq:       make([]atomic.Uint64, cfg.NumConns),
-		firstPingAt:       make([]atomic.Int64, cfg.NumConns),
-		firstPongAt:       make([]atomic.Int64, cfg.NumConns),
-		lastActiveProbeAt: make([]atomic.Int64, cfg.NumConns),
-		connTxBytes:       make([]atomic.Int64, cfg.NumConns),
-		connRxBytes:       make([]atomic.Int64, cfg.NumConns),
-		lastTxAt:          make([]atomic.Int64, cfg.NumConns),
-		lastRxAt:          make([]atomic.Int64, cfg.NumConns),
-		relayHeardAt:      make([]atomic.Int64, cfg.NumConns),
-		connLocalIPs:      make([]atomic.Value, cfg.NumConns),
-		connEpoch:         make([]int64, cfg.NumConns),
-		connRelay:         make([]string, cfg.NumConns),
-		connRelaySeq:      make([]uint64, cfg.NumConns),
-		connSerial:        make([]uint64, cfg.NumConns),
-		connCancel:        make([]func(), cfg.NumConns),
+		lastPongTimes:     make([]atomic.Int64, conns),
+		lastPingSeq:       make([]atomic.Uint64, conns),
+		lastPongSeq:       make([]atomic.Uint64, conns),
+		firstPingAt:       make([]atomic.Int64, conns),
+		firstPongAt:       make([]atomic.Int64, conns),
+		lastActiveProbeAt: make([]atomic.Int64, conns),
+		connTxBytes:       make([]atomic.Int64, conns),
+		connRxBytes:       make([]atomic.Int64, conns),
+		lastTxAt:          make([]atomic.Int64, conns),
+		lastRxAt:          make([]atomic.Int64, conns),
+		relayHeardAt:      make([]atomic.Int64, conns),
+		connLocalIPs:      make([]atomic.Value, conns),
+		connEpoch:         make([]int64, conns),
+		connRelay:         make([]string, conns),
+		connRelaySeq:      make([]uint64, conns),
+		connSerial:        make([]uint64, conns),
+		connCancel:        make([]func(), conns),
 		wakeCh:            make(chan struct{}),
 		startedAt:         time.Now(),
 	}
@@ -681,7 +705,11 @@ func NewProxy(cfg Config) *Proxy {
 			poolSize = 2 * n
 		}
 	}
-	p.credPool = newCredPool(ctx, poolSize, cfg.CredPoolCooldown, cfg.CredCachePath, p.fetchFreshCreds, withControlTCP(!cfg.UseUDP))
+	fetch := p.fetchFreshCreds
+	if cfg.dion {
+		fetch = p.fetchDION
+	}
+	p.credPool = newCredPool(ctx, poolSize, cfg.CredPoolCooldown, cfg.CredCachePath, fetch, withControlTCP(!cfg.UseUDP))
 	p.credPool.setColdStartTarget(cfg.NumConns)
 	// A relay the pool marks UNREACHABLE ends the sessions still on it
 	// (relaymarkend.go); the pool calls this outside its lock.
@@ -696,6 +724,9 @@ func NewProxy(cfg Config) *Proxy {
 	// A DNS name in the list is resolved HERE, before the pool keys anything on
 	// it (issue #105) — from the app's pre-resolved map first.
 	p.credPool.setOverride(turnOverride{servers: ResolveTURNServers(ctx, cfg.TurnServers, resolvedVKHostIPs), raw: cfg.TurnServers, host: cfg.TurnServer, port: cfg.TurnPort})
+	if cfg.dion {
+		p.credPool.setOverride(turnOverride{everyPace: dionPaceKiB})
+	}
 
 	p.initGroupHello(cfg)
 
@@ -716,6 +747,9 @@ func NewProxy(cfg Config) *Proxy {
 		} else {
 			log.Printf("NewProxy: SeededTURN address %q is not host:port (%v) — ignoring", cfg.SeededTURN.Address, err)
 		}
+	}
+	if cfg.DIONLink != "" && !cfg.dion {
+		p.addDION(cfg)
 	}
 
 	return p
@@ -741,6 +775,9 @@ func applyGOMAXPROCS(n int) {
 func (p *Proxy) signalBootstrapDone(err error) {
 	if err == nil {
 		p.firstSessionUp.Store(true)
+		if p.main != nil { // the tunnel is up, whichever transport came first
+			p.main.bootstrapDoneOnce.Do(func() { p.main.bootstrapDoneCh <- nil })
+		}
 	}
 	p.bootstrapDoneOnce.Do(func() {
 		p.bootstrapDoneCh <- err
@@ -796,6 +833,9 @@ func (p *Proxy) Start() error {
 		return wrapped
 	}
 	p.peer = peer
+	if p.side != nil {
+		go p.side.Start() // says its own failure in the log; its watchdog retries
+	}
 
 	// Start watchdog goroutine to detect dead tunnels after iOS freeze/thaw.
 	// This is the primary self-healing mechanism — it doesn't rely on iOS
@@ -812,7 +852,9 @@ func (p *Proxy) Start() error {
 	//
 	// Time-bounded so a long-lived production session doesn't accumulate
 	// thousands of heartbeat lines. Investigating build-119 38s-death.
-	go p.runDiagnosticHeartbeat(p.ctx, 2*time.Minute, 5*time.Second)
+	if p.main == nil {
+		go p.runDiagnosticHeartbeat(p.ctx, 2*time.Minute, 5*time.Second)
+	}
 
 	// Background cred-pool grower: fills empty slots over time without
 	// blocking conn startup. Conn 0 still does an inline fetch (needs at
@@ -838,7 +880,9 @@ func (p *Proxy) Start() error {
 	// Linear growth in Sys identifies a leak; flat-but-high Sys says
 	// the limit is structurally tight at NumConns=50 and we should
 	// consider proactive self-restart or a smaller pool.
-	go p.logMemStatsLoop(p.ctx)
+	if p.main == nil {
+		go p.logMemStatsLoop(p.ctx)
+	}
 
 	// Path-stats dump goroutine. Runs every 60s and emits one line
 	// reporting (a) the OS default-route source IP right now, sampled
@@ -851,12 +895,16 @@ func (p *Proxy) Start() error {
 	// that the conns were already on a doomed source IP. The level-
 	// triggered snapshot complements the existing edge-triggered
 	// [PathMonitor] log lines.
-	go p.logPathStatsLoop(p.ctx)
+	if p.main == nil {
+		go p.logPathStatsLoop(p.ctx)
+	}
 
 	// Paced synthetic uplink — returns immediately unless UplinkSynthMbit is
 	// set, in which case it waits for the pool and runs once. Diagnostic only;
 	// see synth.go.
-	go p.runUplinkSynthLoop(p.ctx)
+	if p.main == nil {
+		go p.runUplinkSynthLoop(p.ctx)
+	}
 
 	err = p.startConnections()
 	if err != nil {
@@ -972,7 +1020,7 @@ func (p *Proxy) startConnections() error {
 		p.wg.Add(1)
 		go func() {
 			defer p.wg.Done()
-			err := p.runConnection(sessCtx, p.linkID, readyCh, 0)
+			err := p.runConnection(sessCtx, p.linkID, readyCh, p.config.connBase)
 			if err != nil {
 				select {
 				case errCh <- err:
@@ -1104,7 +1152,7 @@ attempts:
 		// the relay the SLOT dials first, the connection dials the one its
 		// cursor names (lookForWaiter) — with a seat in hand the long wait
 		// for a bench's end is the wrong one.
-		seatNow, mintNow := p.credPool.lookForWaiter(0)
+		seatNow, mintNow := p.credPool.lookForWaiter(p.config.connBase)
 		canWaitForCooldown := total > 0 && available == 0 && !seatNow && longest > 0
 
 		// ONE wait for both cases (bootstrapWait): to its end, cut short by the
@@ -1220,7 +1268,7 @@ attempts:
 	// when none is ready yet.
 	for i := 1; i < p.config.NumConns; i++ {
 		p.wg.Add(1)
-		connIdx := i
+		connIdx := p.config.connBase + i
 		go func() {
 			defer p.wg.Done()
 			delay := connStartDelay(connIdx)
@@ -1441,7 +1489,7 @@ func (p *Proxy) bootstrapWait(w bootWait, spawn func() error) (bootWaitEnd, erro
 			// alternate to say — a seat, an ask of the relay now, or the
 			// moment of its next ask. Look at once, on a channel taken anew,
 			// and listen on; the relay that failed is no seat meanwhile.
-			if p.credPool.peerProbeReserved(0) {
+			if p.credPool.peerProbeReserved(p.config.connBase) {
 				again, forProbe = true, true
 			}
 		}
@@ -1464,7 +1512,7 @@ func (p *Proxy) bootstrapWait(w bootWait, spawn func() error) (bootWaitEnd, erro
 		// the state behind it: whatever is broadcast from here on closes this
 		// channel, and the next turn asks the state again.
 		slotCh = p.wakeChannelFor(nil)
-		look := p.credPool.lookOfWaiter(0)
+		look := p.credPool.lookOfWaiter(p.config.connBase)
 		seatOn, mint := look.on, look.mint
 		if silent[seatOn] {
 			// What the pool has for conn 0 is the relay that did not answer
@@ -1617,7 +1665,7 @@ func (p *Proxy) bootAttemptLeft(err error) (bootLeft, string) {
 	case !isNetworkClassFailure(err):
 		return bootLeftAnswer, ""
 	}
-	if relay, unanswered := p.credPool.relayLeftUnanswered(0); unanswered {
+	if relay, unanswered := p.credPool.relayLeftUnanswered(p.config.connBase); unanswered {
 		return bootLeftSilentRelay, relay
 	}
 	return bootLeftNothing, ""
@@ -1631,7 +1679,7 @@ func (p *Proxy) holdUnderBootFloor(w bootWait, end time.Time) (passed bool, err 
 	if !w.floored {
 		return true, nil
 	}
-	woke, err := p.waitRetry(p.ctx, 0, time.Until(end), closedWakeCh, w.floor, true)
+	woke, err := p.waitRetry(p.ctx, p.config.connBase, time.Until(end), closedWakeCh, w.floor, true)
 	return woke == retryWakeSignal, err
 }
 
@@ -1720,13 +1768,18 @@ func (p *Proxy) waitCaptchaAndRestart() {
 
 // Pause gracefully stops all connections (for sleep).
 func (p *Proxy) Pause() {
+	if p.side != nil {
+		p.side.Pause()
+	}
 	p.sessMu.Lock()
 	if p.sessCancel != nil {
 		p.sessCancel()
 	}
 	p.sessMu.Unlock()
 	// Invalidate creds so Resume fetches fresh ones
-	p.credPool.invalidate()
+	if !p.config.dion { // DION's outlive the sleep, and its room may be out of reach
+		p.credPool.invalidate()
+	}
 	log.Printf("proxy: Pause — all connections cancelled")
 }
 
@@ -1734,6 +1787,9 @@ func (p *Proxy) Pause() {
 // Always cancels the old session first — iOS may call wake() without sleep(),
 // or the process may have been frozen without any lifecycle callback.
 func (p *Proxy) Resume() {
+	if p.side != nil {
+		p.side.Resume()
+	}
 	// If captcha is pending, don't start new connections — there's already a
 	// waitCaptchaAndRestart goroutine that will handle it when the user solves
 	// the captcha. Starting new connections would just pile up goroutines that
@@ -1757,7 +1813,9 @@ func (p *Proxy) Resume() {
 	p.sessCtx, p.sessCancel = context.WithCancel(p.ctx)
 	p.sessMu.Unlock()
 	// Invalidate creds — after sleep, TURN allocations expired
-	p.credPool.invalidate()
+	if !p.config.dion {
+		p.credPool.invalidate()
+	}
 	log.Printf("proxy: Resume — cancelled old session, starting fresh connections")
 	go p.startConnections()
 }
@@ -1838,6 +1896,9 @@ func (p *Proxy) ForceReconnect() {
 // recovery only completed at 12:26:08 via Condition 2 — a 6+ minute
 // outage observable to the user as "internet just doesn't work."
 func (p *Proxy) WakeHealthCheck() {
+	if p.side != nil {
+		p.side.WakeHealthCheck()
+	}
 	// Don't interfere with an in-progress captcha flow.
 	if v := p.captchaImageURL.Load(); v != nil {
 		if url, _ := v.(string); url != "" {
@@ -1985,7 +2046,16 @@ func (p *Proxy) runDiagnosticHeartbeat(ctx context.Context, window, interval tim
 // established" behind a handshake the SERVER answered through the relay (DTLS,
 // SRTP, WRAP-A's getconf) — not by the direct transport, whose "established"
 // is the relay's answer alone.
-func (p *Proxy) noteServerAnswered() { p.lastRecvTime.Store(time.Now().Unix()) }
+func (p *Proxy) noteServerAnswered() { p.noteHeard(time.Now()) }
+
+// noteHeard: the server was heard — on a side, by the whole tunnel, which
+// must not take VK's silence for its own.
+func (p *Proxy) noteHeard(at time.Time) {
+	p.lastRecvTime.Store(at.Unix())
+	if p.main != nil {
+		p.main.lastRecvTime.Store(at.Unix())
+	}
+}
 
 func (p *Proxy) runWatchdog() {
 	ticker := time.NewTicker(30 * time.Second)
@@ -2333,11 +2403,26 @@ func (p *Proxy) GetStats() Stats {
 	poolFresh, poolWithCreds, poolSize := p.credPool.snapshotSize()
 	distinctRelays := p.credPool.distinctRelays()
 	quotaRefusals, mintPaused := p.credPool.quotaSnapshot()
+	var overDION, sideTotal int32
+	on := p
+	if p.side != nil {
+		on = p.side
+		overDION, sideTotal = on.activeConns.Load(), on.totalConns.Load()
+	} else if p.config.dion {
+		overDION = p.activeConns.Load()
+	}
+	active := p.activeConns.Load()
+	if p.side != nil {
+		active += overDION
+	}
+	dionError, _ := on.dionError.Load().(string)
 	return Stats{
+		DIONConns:              overDION,
+		DIONError:              dionError,
 		TxBytes:                p.txBytes.Load(),
 		RxBytes:                p.rxBytes.Load(),
-		ActiveConns:            p.activeConns.Load(),
-		TotalConns:             p.totalConns.Load(),
+		ActiveConns:            active,
+		TotalConns:             p.totalConns.Load() + sideTotal,
 		TurnRTTms:              float64(p.turnRTTns.Load()) / 1e6,
 		DTLSHandshakeMs:        float64(p.dtlsHSns.Load()) / 1e6,
 		Reconnects:             p.reconnects.Load(),
@@ -2543,6 +2628,9 @@ func extractNestedString(m map[string]interface{}, keys ...string) (string, bool
 func (p *Proxy) TURNServerIP() string {
 	if v := p.turnServerIP.Load(); v != nil {
 		return v.(string)
+	}
+	if p.side != nil {
+		return p.side.TURNServerIP()
 	}
 	return ""
 }
@@ -4567,14 +4655,15 @@ func (p *Proxy) dumpConnStats(prevTx, prevRx []int64, prevTime time.Time, label 
 		tx, rx       int64 // delta in interval
 		txCum, rxCum int64
 	}
-	rows := make([]row, n)
+	base := p.config.connBase // a side's table starts behind VK's numbers (dion.go)
+	rows := make([]row, n-base)
 	idle := 0
-	for i := 0; i < n; i++ {
+	for i := base; i < n; i++ {
 		txCum := p.connTxBytes[i].Load()
 		rxCum := p.connRxBytes[i].Load()
 		dTx := txCum - prevTx[i]
 		dRx := rxCum - prevRx[i]
-		rows[i] = row{idx: i, tx: dTx, rx: dRx, txCum: txCum, rxCum: rxCum}
+		rows[i-base] = row{idx: i, tx: dTx, rx: dRx, txCum: txCum, rxCum: rxCum}
 		if dTx+dRx < 1024 {
 			idle++
 		}
@@ -4589,7 +4678,7 @@ func (p *Proxy) dumpConnStats(prevTx, prevRx []int64, prevTime time.Time, label 
 	// most of a 50-conn block when buffered into a single Write. The
 	// underlying async file writer (logChan, buffered 512) handles 50+
 	// rapid writes per tick without back-pressure.
-	log.Printf("proxy: conn-stats %s over %.1fs (NumConns=%d):", label, dur, n)
+	log.Printf("proxy: conn-stats %s over %.1fs (NumConns=%d):", label, dur, n-base)
 	for _, r := range rows {
 		log.Printf("  conn %2d:  TX %s/s (%s cum)  RX %s/s (%s cum)",
 			r.idx,
@@ -5107,6 +5196,9 @@ func (p *Proxy) OnPathChange() {
 	// The VK client's pooled connections may be bound to the interface this
 	// event took away — replace the client before anything mints.
 	RotateVKSessionClient()
+	if p.side != nil {
+		p.side.OnPathChange()
+	}
 	if p.credPool != nil {
 		p.credPool.MarkInUseSlotsForPathChange()
 	}
@@ -5126,6 +5218,9 @@ func (p *Proxy) OnPathChange() {
 // See credPool.ExtendPauseAcquireForTransition for the empirical rationale
 // (vpn.over24h.log 2026-05-13 15:26 outage).
 func (p *Proxy) OnPathTransition() {
+	if p.side != nil {
+		p.side.OnPathTransition()
+	}
 	if p.credPool != nil {
 		// 5 seconds covers observed worst-case iface=other window of ~3.3s
 		// (vpn.over24h.log 15:26:08 -> 15:26:11) with comfortable margin.
@@ -5680,7 +5775,7 @@ func (p *Proxy) supersedeBytes() []byte {
 // never read. A failed random draw also disables it — the server then keeps
 // every conn on its own socket, which is the pre-M3 behaviour: correct, slower.
 func (p *Proxy) initGroupHello(cfg Config) {
-	if cfg.UseWrapA || cfg.UseWrapS {
+	if cfg.UseWrapA || cfg.UseWrapS || cfg.connBase > 0 { // a side's group is its main's (sendGroupHello)
 		return
 	}
 	id, err := uuid.NewRandom()
@@ -5716,6 +5811,9 @@ func (p *Proxy) groupHelloBytes() []byte {
 // connection on its own socket, or reaps at the backstop; a hello that never
 // left announces nothing.
 func (p *Proxy) sendGroupHello(w io.Writer, connIdx int, gen uint64) {
+	if p.main != nil {
+		p = p.main // one client, one group
+	}
 	g := p.groupHello.Load()
 	if g == nil {
 		return
@@ -6297,7 +6395,7 @@ func (p *Proxy) runSRTPSession(sessCtx context.Context, linkID string, readyCh c
 				return
 			}
 			heard := time.Now()
-			p.lastRecvTime.Store(heard.Unix())
+			p.noteHeard(heard)
 			// Whatever the relay delivered — a pong too, which never reaches
 			// lastRxAt below: the relay's voice on this session.
 			if connIdx >= 0 && connIdx < len(p.relayHeardAt) {

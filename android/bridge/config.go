@@ -27,6 +27,9 @@ type backupFile struct {
 
 type backupSettings struct {
 	VKLink             string         `json:"vkLink"`
+	VKOff              bool           `json:"vkOff"`
+	DIONLink           string         `json:"dionLink"`
+	DIONOff            bool           `json:"dionOff"`
 	Servers            []backupServer `json:"servers"`
 	UplinkPaceKiB      *int           `json:"uplinkPaceKiB"`
 	TunnelMTU          *int           `json:"tunnelMTU"`
@@ -113,7 +116,8 @@ type settings struct {
 	CredPoolCooldown                        time.Duration
 	TurnServers                             []string
 	UseUDP                                  bool
-	VKLinks                                 []string // PrepareCalls; [0] is the one minted from
+	VKLinks                                 []string // PrepareCalls; [0] is the one minted from; none = VK is off, or has no call for now
+	DIONLink                                string   // "" = DION is off or has no room
 	UplinkPaceKiB                           int
 	MTU                                     int
 	MTUExplicit                             bool // the user set it: it outranks a WRAP-A server's
@@ -169,7 +173,23 @@ func (b *backupFile) selectSettings(name string) (settings, error) {
 	if list, err := proxy.ParseTURNServers(or(s.TurnServerOverride, "")); err == nil {
 		st.TurnServers = list
 	}
+	if b.Settings.VKOff {
+		st.VKLinks = nil
+	}
+	if _, err := proxy.DIONRoom(b.Settings.DIONLink); err == nil && !b.Settings.DIONOff && !st.UseWrapA {
+		st.DIONLink = b.Settings.DIONLink
+	}
+	if b.Settings.VKOff && st.DIONLink == "" {
+		return st, fmt.Errorf("сервер %q подключается только через VK: включите VK в настройках", st.ServerName)
+	}
 	return st, st.validate()
+}
+
+func (st settings) vkLink() string {
+	if len(st.VKLinks) == 0 {
+		return ""
+	}
+	return st.VKLinks[0]
 }
 
 // resolveMTU is TunnelMTU.swift: 0 is automatic = 1280, else 1000…1400.
@@ -232,7 +252,7 @@ func (st settings) validateCommon() error {
 	if st.NumConns < 1 || st.NumConns > 120 {
 		return fmt.Errorf("соединений %d: допустимо от 1 до 120", st.NumConns)
 	}
-	if len(st.VKLinks) == 0 {
+	if len(st.VKLinks) == 0 && st.DIONLink == "" {
 		return errors.New("звонок не подготовлен (call link): переподключитесь")
 	}
 	return nil

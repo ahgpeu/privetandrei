@@ -154,6 +154,7 @@ func decodeWrapKey(useWrap bool, hexStr string) ([]byte, error) {
 // ProxyConfig is the JSON config passed from Swift.
 type ProxyConfig struct {
 	VKLink      string   `json:"vk_link"`
+	DIONLink    string   `json:"dion_link,omitempty"` // the second transport's room (proxy.Config.DIONLink)
 	PeerAddr    string   `json:"peer_addr"`
 	TurnServer  string   `json:"turn_server,omitempty"`
 	TurnPort    string   `json:"turn_port,omitempty"`
@@ -371,9 +372,10 @@ func wgStartVKBootstrap(proxyConfigJSON *C.char) C.int32_t {
 	// App Group container). Same directory, fixed filename. If logging
 	// wasn't configured (logFilePath == ""), persistence is silently
 	// disabled — credPool will treat empty path as "no persist".
-	var credCachePath string
+	var credCachePath, dionCachePath string
 	if dir := logDir(); dir != "" {
 		credCachePath = filepath.Join(dir, "creds-pool.json")
+		dionCachePath = filepath.Join(dir, "dion-pass.json")
 	}
 
 	if pcfg.UseWrapS {
@@ -393,6 +395,8 @@ func wgStartVKBootstrap(proxyConfigJSON *C.char) C.int32_t {
 		TurnPort:         pcfg.TurnPort,
 		TurnServers:      pcfg.TurnServers,
 		VKLink:           pcfg.VKLink,
+		DIONLink:         pcfg.DIONLink,
+		DIONCachePath:    dionCachePath,
 		UseDTLS:          pcfg.UseDTLS,
 		UseUDP:           pcfg.UseUDP,
 		UseWrap:          pcfg.UseWrap,

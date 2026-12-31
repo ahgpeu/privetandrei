@@ -40,6 +40,8 @@ func dispatch(method, argsJSON string) (string, error) {
 		"saveServer":   {3, func() (string, error) { return SaveServer(a[0], a[1], a[2]) }},
 		"deleteServer": {2, func() (string, error) { return DeleteServer(a[0], a[1]) }},
 		"applyLink":    {2, func() (string, error) { return ApplyLink(a[0], a[1]) }},
+		"transports":   {1, func() (string, error) { return Transports(a[0]) }},
+		"setTransport": {3, func() (string, error) { return SetTransport(a[0], a[1], a[2]) }},
 		"publicKey":    {1, func() (string, error) { return PublicKey(a[0]) }},
 		"prepareCalls": {1, func() (string, error) { return PrepareCalls(a[0]) }},
 		"tunnelConfig": {3, func() (string, error) { return TunnelConfig(a[0], a[1], a[2]) }},
@@ -67,7 +69,8 @@ func TunnelConfig(backupJSON, serverName, dataDir string) (string, error) {
 	}
 	// The keys are WireGuardBridge's ProxyConfig; call_test.go holds the two together.
 	core := map[string]any{
-		"vk_link":                    st.VKLinks[0],
+		"vk_link":                    st.vkLink(),
+		"dion_link":                  st.DIONLink,
 		"peer_addr":                  st.PeerAddress,
 		"turn_servers":               st.TurnServers,
 		"use_dtls":                   true,

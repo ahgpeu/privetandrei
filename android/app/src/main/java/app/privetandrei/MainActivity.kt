@@ -46,6 +46,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var headline: TextView
     private lateinit var detail: TextView
     private lateinit var stats: View
+    private val statTitles = mutableListOf<TextView>()
     private val statValues = mutableListOf<TextView>()
     private lateinit var update: View
     private lateinit var updateTitle: TextView
@@ -163,7 +164,7 @@ class MainActivity : AppCompatActivity() {
         listOf("Соединения" to "Время", "Отправлено" to "Получено").forEach { (a, b) ->
             grid.addView(LinearLayout(this).apply {
                 for (title in listOf(a, b)) addView(vertical(4).apply {
-                    addView(text(title, M.attr.textAppearanceLabelMedium, M.attr.colorOnSurfaceVariant).apply { gravity = Gravity.CENTER })
+                    addView(text(title, M.attr.textAppearanceLabelMedium, M.attr.colorOnSurfaceVariant).also { it.gravity = Gravity.CENTER; statTitles += it })
                     addView(text("—", M.attr.textAppearanceTitleLarge).also { it.gravity = Gravity.CENTER; it.fontFeatureSettings = "tnum"; statValues += it }) // digits of one width: no jitter as they count
                 }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             })
@@ -262,7 +263,9 @@ class MainActivity : AppCompatActivity() {
 
         stats.visibility = if (running) View.VISIBLE else View.GONE
         if (running) {
-            statValues[0].text = "${s.optInt("active_conns")}" // total_conns counts every one opened so far, not the goal
+            val dion = s.optInt("dion_conns")
+            statValues[0].text = "${s.optInt("active_conns") - dion}" + if (dion > 0) " + $dion" else "" // total_conns counts every one opened so far, not the goal
+            statTitles[0].text = if (dion > 0) "Соединения VK + DION" else "Соединения"
             statValues[1].text = if (on) duration((now - TunnelService.since) / 1000) else "—"
             statValues[2].text = bytes(s.optLong("tx_bytes"))
             statValues[3].text = bytes(s.optLong("rx_bytes"))

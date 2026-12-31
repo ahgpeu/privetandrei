@@ -20,6 +20,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.R as M
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.materialswitch.MaterialSwitch
 import app.privetandrei.bridge.Bridge
 import com.google.zxing.client.android.Intents
 import com.journeyapps.barcodescanner.ScanContract
@@ -86,6 +87,13 @@ class SettingsActivity : AppCompatActivity() {
         body.addView(button("Добавить сервер", tonal = true) { editServer("") }.apply { setIconResource(R.drawable.ic_add) })
         if (servers.isNotEmpty()) body.addView(note("Нажмите на сервер, чтобы подключаться через него. Карандаш — изменить, корзина — удалить."))
 
+        val ways = store.transports()
+        val room = ways.getString("room")
+        body.addView(header("Пути к серверу"))
+        body.addView(way("vk", "VK", "Через звонки VK. Настраивать ничего не нужно.", ways.getBoolean("vk")))
+        body.addView(way("dion", "DION", if (room.isEmpty()) "Комната не добавлена, поэтому пока не работает." else "Через комнату «$room».", ways.getBoolean("dion")))
+        body.addView(note("Включённые пути работают одновременно: данные идут там, где быстрее. Чтобы добавить или сменить комнату DION, скопируйте её ссылку https://dion.vc/event/… и вставьте ниже, в разделе «Импорт»."))
+
         body.addView(header("Приложения"))
         val bypass = store.bypass.count { runCatching { packageManager.getApplicationInfo(it, 0) }.isSuccess } // without the uninstalled
         body.addView(button("Приложения мимо VPN: " + if (bypass == 0) "нет" else "$bypass") { startActivity(Intent(this, AppsActivity::class.java)) })
@@ -97,7 +105,7 @@ class SettingsActivity : AppCompatActivity() {
         body.addView(button("Сканировать QR-код") {
             scan.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Наведите камеру на QR-код").setBeepEnabled(false).setOrientationLocked(false))
         })
-        body.addView(button("Вставить ссылку из буфера\nprivetandrei:// или vkturnproxy://") {
+        body.addView(button("Вставить ссылку из буфера\nprivetandrei:// или https://dion.vc/") {
             val clip = getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
             if (clip.isNullOrBlank()) Toast.makeText(this, "В буфере обмена ничего нет", Toast.LENGTH_SHORT).show() else store.applyLink(clip, ::render)
         })
@@ -122,6 +130,20 @@ class SettingsActivity : AppCompatActivity() {
         })
         if (running) body.addView(note("Туннель подключён: изменения начнут действовать после переподключения."))
     }
+
+    private fun way(name: String, title: String, what: String, on: Boolean) = card(LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(16), dp(10), dp(12), dp(10))
+        addView(vertical().apply {
+            addView(text(title, M.attr.textAppearanceTitleMedium))
+            addView(text(what, M.attr.textAppearanceBodySmall, M.attr.colorOnSurfaceVariant))
+        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        addView(MaterialSwitch(context).apply {
+            isChecked = on
+            contentDescription = title
+            setOnCheckedChangeListener { _, now -> store.setTransport(name, now, ::render) }
+        })
+    })
 
     /** Android 13 and newer offers the tile itself; before that only the user can put it there. */
     private fun addTile() {

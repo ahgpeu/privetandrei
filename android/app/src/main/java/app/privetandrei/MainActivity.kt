@@ -156,11 +156,11 @@ class MainActivity : AppCompatActivity() {
             contentDescription = "Подключить"
             setOnClickListener { onPower() }
         }
-        col.addView(power, LinearLayout.LayoutParams(dp(160), dp(160)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(24) })
+        col.addView(power, LinearLayout.LayoutParams(dp(160), dp(160)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(12) })
         powerLabel = text("", M.attr.textAppearanceLabelLarge).apply { gravity = Gravity.CENTER; setPadding(0, dp(8), 0, 0) }
         col.addView(powerLabel)
 
-        headline = text("", M.attr.textAppearanceHeadlineSmall).apply { gravity = Gravity.CENTER; setPadding(0, dp(20), 0, 0) }
+        headline = text("", M.attr.textAppearanceHeadlineSmall).apply { gravity = Gravity.CENTER; setPadding(0, dp(12), 0, 0) }
         detail = text("", M.attr.textAppearanceBodyMedium, M.attr.colorOnSurfaceVariant).apply { gravity = Gravity.CENTER; setPadding(dp(8), dp(4), dp(8), dp(12)) }
         col.addView(headline); col.addView(detail)
 
@@ -179,7 +179,7 @@ class MainActivity : AppCompatActivity() {
         dion = Way("dion", "DION")
         ways = card(vertical().apply { addView(stats); addView(vk.row); addView(dion.row) })
             .apply { setOnClickListener { expanded = !expanded; showStatus() } }
-            .also { col.addView(it); (it.layoutParams as LinearLayout.LayoutParams).topMargin = dp(16) }
+            .also { col.addView(it); (it.layoutParams as LinearLayout.LayoutParams).topMargin = dp(4) }
 
         // what is missing before it can connect
         hintText = text("", M.attr.textAppearanceBodyMedium)
@@ -204,7 +204,7 @@ class MainActivity : AppCompatActivity() {
         }
         val row = LinearLayout(this@MainActivity).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(2), dp(16), dp(2))
+            setPadding(dp(16), 0, dp(16), 0)
             addView(vertical().apply {
                 addView(text(name, M.attr.textAppearanceTitleMedium)); addView(trouble)
             }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))

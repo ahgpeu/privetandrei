@@ -421,8 +421,10 @@ func (u *ui) pickServer() {
 	if cur != "" {
 		add("Удалить «"+cur+"»…", false, idle, func() { u.remove(cur) })
 		_ = menu.Actions().Add(walk.NewSeparatorAction())
-		add(u.wayLabel("VK"), false, true, func() { u.switchWay("vk") })
-		add(u.wayLabel("DION"), false, true, func() { u.switchWay("dion") })
+		for _, name := range []string{"VK", "DION"} {
+			label, on := strings.CutPrefix(u.wayLabel(name), "✓ ")
+			add("Путь "+label, on, true, func() { u.switchWay(strings.ToLower(name)) })
+		}
 		add("Пути VK и DION на главном экране", u.advanced(), true, u.setAdvanced)
 	}
 	u.server.SetContextMenu(menu)

@@ -1,0 +1,101 @@
+=== config.go ===
+@@ -178,6 +178,21 @@
+ 	// This have implication on DoS attack resistance.
+ 	InsecureSkipVerifyHello bool
+ 
++	// HelloVerifiedSequence, when above zero on a server, says that the caller
++	// has exchanged cookies with the client itself, without state (RFC 6347,
++	// 4.2.1), and that the ClientHello it hands on carries this message
++	// sequence number: no HelloVerifyRequest is sent, and the handshake's
++	// messages are numbered from there, as the client expects behind that
++	// many cookie exchanges.
++	HelloVerifiedSequence int
++
++	// HelloVerifiedRecord is the record sequence number that ClientHello came
++	// in: the server's first answer takes it (RFC 6347, 4.2.1 — "the server
++	// MUST use the record sequence number in the ClientHello as the record
++	// sequence number in its initial ServerHello") and its records count on
++	// from there. Read only where HelloVerifiedSequence is above zero.
++	HelloVerifiedRecord uint64
++
+ 	// ConnectionIDGenerator generates connection identifiers that should be
+ 	// sent by the remote party if it supports the DTLS Connection Identifier
+ 	// extension, as determined during the handshake. Generated connection
+
+=== conn.go ===
+@@ -197,6 +197,7 @@
+ 		localGetCertificate:           config.GetCertificate,
+ 		localGetClientCertificate:     config.GetClientCertificate,
+ 		insecureSkipHelloVerify:       config.InsecureSkipVerifyHello,
++		helloVerifiedSequence:         config.HelloVerifiedSequence,
+ 		connectionIDGenerator:         config.ConnectionIDGenerator,
+ 		helloRandomBytesGenerator:     config.HelloRandomBytesGenerator,
+ 		clientHelloMessageHook:        config.ClientHelloMessageHook,
+@@ -236,6 +237,12 @@
+ 	conn.setRemoteEpoch(0)
+ 	conn.setLocalEpoch(0)
+ 
++	if seq := config.HelloVerifiedSequence; seq > 0 {
++		conn.fragmentBuffer.currentMessageSequenceNumber = uint16(seq) //nolint:gosec // G115
++		conn.state.handshakeSendSequence = seq
++		conn.state.localSequenceNumber = []uint64{config.HelloVerifiedRecord}
++	}
++
+ 	return conn, nil
+ }
+ 
+@@ -1238,15 +1245,20 @@
+ 	cancelHandshakeReader := c.cancelHandshakeReader
+ 	c.closeLock.Unlock()
+ 
+-	cancelHandshaker()
+-	cancelHandshakeReader()
+-
++	// The goodbye goes out BEFORE the reader is stopped (the fork's second
++	// divergence, FORK.md): a stopped reader closes the connection for its own
++	// part, the socket's wrapper refuses every write from then on, and the
++	// goodbye — its error discarded just below — was never sent when it lost
++	// that race.
+ 	if c.isHandshakeCompletedSuccessfully() && byUser {
+ 		// Discard error from notify() to return non-error on the first user call of Close()
+ 		// even if the underlying connection is already closed.
+ 		_ = c.notify(context.Background(), alert.Warning, alert.CloseNotify)
+ 	}
+ 
++	cancelHandshaker()
++	cancelHandshakeReader()
++
+ 	c.closeLock.Lock()
+ 	// Don't return ErrConnClosed at the first time of the call from user.
+ 	closedByUser := c.connectionClosedByUser
+
+=== flight0handler.go ===
+@@ -26,7 +26,7 @@
+ 	cache *handshakeCache,
+ 	cfg *handshakeConfig,
+ ) (flightVal, *alert.Alert, error) {
+-	seq, msgs, ok := cache.fullPullMap(0, state.cipherSuite,
++	seq, msgs, ok := cache.fullPullMap(cfg.helloVerifiedSequence, state.cipherSuite,
+ 		handshakeCachePullRule{handshake.TypeClientHello, cfg.initialEpoch, true, false},
+ 	)
+ 	if !ok {
+@@ -123,7 +123,7 @@
+ 
+ 	nextFlight := flight2
+ 
+-	if cfg.insecureSkipHelloVerify {
++	if cfg.insecureSkipHelloVerify || cfg.helloVerifiedSequence > 0 {
+ 		nextFlight = flight4
+ 	}
+ 
+
+=== handshaker.go ===
+@@ -116,6 +116,7 @@
+ 	customCipherSuites           func() []CipherSuite
+ 	ellipticCurves               []elliptic.Curve
+ 	insecureSkipHelloVerify      bool
++	helloVerifiedSequence        int
+ 	connectionIDGenerator        func() []byte
+ 	helloRandomBytesGenerator    func() [handshake.RandomBytesLength]byte
+ 
+

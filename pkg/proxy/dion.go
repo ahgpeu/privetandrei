@@ -87,7 +87,7 @@ func (cfg Config) overDION(base int) Config {
 // addDION gives p its second transport.
 func (p *Proxy) addDION(cfg Config) {
 	s := NewProxy(cfg.overDION(cfg.NumConns))
-	s.main, s.sendCh, s.recvCh = p, p.sendCh, p.recvCh
+	s.main, s.sendCh, s.recvCh, s.asides = p, p.sendCh, p.recvCh, p.asides
 	p.side = s
 	p.wg.Add(1)
 	go func() {

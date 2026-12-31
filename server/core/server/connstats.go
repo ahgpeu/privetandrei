@@ -59,7 +59,8 @@ type connStat struct {
 	reaped     atomic.Int64
 	// The client's pace declaration for this connection (pacedecl.go).
 	paceDeclState
-	hearing // stall.go
+	hearing     // stall.go
+	asideMember // aside.go
 }
 
 type connRegistry struct {
@@ -87,7 +88,7 @@ func (r *connRegistry) add(remote string) *connStat {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.nextID++
-	c := &connStat{id: r.nextID, remote: remote}
+	c := &connStat{id: r.nextID, remote: remote, asideMember: asideMember{kick: make(chan struct{}, 1)}}
 	r.conns[c.id] = c
 	return c
 }

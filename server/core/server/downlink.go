@@ -195,8 +195,9 @@ type downlinkHub struct {
 	// member of the wake's burst, and from a switch.
 	clock      atomic.Pointer[groupClock]
 	superseded atomic.Bool
-	upPkts     atomic.Int64 // packets heard from all members (stall.go)
-	serving    atomic.Int64 // members with a writer
+	upPkts     atomic.Int64                // packets heard from all members (stall.go)
+	serving    atomic.Int64                // members with a writer
+	asideNow   atomic.Pointer[asideNotice] // aside.go
 }
 
 // groupClock is the group's inbound clock: both stamps in one immutable value,
@@ -372,7 +373,7 @@ func (h *downlinkHub) serveConn(ctx context.Context, conn net.Conn, st *connStat
 	st.heardPkt.Store(h.upPkts.Load()) // a member is not deaf before its first turn
 	st.heardNs.Store(time.Now().UnixNano())
 	for {
-		if !h.waitHeard(ctx, st) {
+		if !h.waitHeard(ctx, st) || !h.waitAside(ctx, st) {
 			return
 		}
 		if st.paceGen.Load() != paceSeen {
@@ -403,6 +404,7 @@ func (h *downlinkHub) serveConn(ctx context.Context, conn net.Conn, st *connStat
 						pc.refund(pacerMaxCost)
 					}
 					return
+				case <-st.kick:
 				case p = <-h.smallCh:
 				case p = <-h.ch:
 				}
@@ -414,8 +416,15 @@ func (h *downlinkHub) serveConn(ctx context.Context, conn net.Conn, st *connStat
 					pc.refund(pacerMaxCost)
 				}
 				return
+			case <-st.kick:
 			case p = <-h.ch:
 			}
+		}
+		if p.buf == nil { // kicked: look again whether this connection is to serve
+			if pc != nil {
+				pc.refund(pacerMaxCost)
+			}
+			continue
 		}
 		{
 			n := p.n

@@ -107,6 +107,7 @@ func (h *downlinkHub) claim(idx uint16, gen uint64, st *connStat, cancel func())
 		return nil, false
 	}
 	h.members[idx] = hubMember{st: st, cancel: cancel, gen: gen}
+	st.asideMember.idx.Store(int32(idx) + 1)
 	h.maxGen[idx] = gen
 	h.membersMu.Unlock()
 	if !had {

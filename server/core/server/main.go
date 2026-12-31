@@ -699,6 +699,14 @@ func pumpBidirectional(ctx context.Context, conn net.Conn, connect string, singl
 				}
 				continue
 			}
+			// Which of its connections do not answer the client (aside.go).
+			// Consumed, never forwarded.
+			if isAsideNotice(buf[:n]) {
+				if b := bind.Load(); b.hub != nil && joined.Load() {
+					b.hub.noteAside(buf[:n])
+				}
+				continue
+			}
 			// Probe-echo: the iOS client sends a 12-byte sentinel
 			// (0xff 'P' 'N' 'G' + 8-byte BE seq) on each conn at
 			// probeInterval to detect zombie conns. Echo it back

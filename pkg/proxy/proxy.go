@@ -206,6 +206,7 @@ type Proxy struct {
 	side      *Proxy       // the connections through DION, beside VK's (dion.go); nil = none
 	main      *Proxy       // set on a side: whose it is
 	dionError atomic.Value // string
+	asides    *asideBoard  // which connections do not answer, one for both transports (aside.go)
 
 	// Per-instance test overrides set before starting sessions. Zero uses the default.
 	dtlsHandshakeTimeout time.Duration
@@ -673,6 +674,7 @@ func NewProxy(cfg Config) *Proxy {
 		connSerial:        make([]uint64, conns),
 		connCancel:        make([]func(), conns),
 		wakeCh:            make(chan struct{}),
+		asides:            newAsideBoard(),
 		startedAt:         time.Now(),
 	}
 	p.pathRestart.fire = func(olderThan int64) { p.restartSessionsOlderThan(olderThan, "path change") }
@@ -6208,6 +6210,8 @@ func (p *Proxy) runSRTPSession(sessCtx context.Context, linkID string, readyCh c
 	// active-probe-on-wake. Mostly verbatim from runDTLSSession; the
 	// only structural difference is writing through srtpConn instead of
 	// dtlsConn. Joined by the session before it returns, as the DTLS one is.
+	me := p.asides.join(connIdx)
+	defer p.asides.leave(me)
 	pingDone := make(chan struct{})
 	go func() {
 		defer close(pingDone)
@@ -6219,7 +6223,16 @@ func (p *Proxy) runSRTPSession(sessCtx context.Context, linkID string, readyCh c
 		copy(pingPkt[0:len(probePingMagic)], probePingMagic)
 		// sendPing writes one ping — the periodic tick's and the wake probe's alike
 		// (the bookkeeping as in the DTLS session's).
+		again := time.NewTimer(time.Hour) // the next ping of a connection that owes an answer — aside.go
+		again.Stop()
+		defer again.Stop()
 		sendPing := func(s uint64, now time.Time) error {
+			if p.asides.pinging(me, now) {
+				log.Printf("proxy: [conn %d on slot %d] SRTP %d pings unanswered while others are heard, killing", connIdx, credSlot, asideGiveUp)
+				connCancel()
+				return context.Canceled
+			}
+			again.Reset(asideAfter)
 			binary.BigEndian.PutUint64(pingPkt[len(probePingMagic):], s)
 			_ = srtpConn.SetWriteDeadline(now.Add(5 * time.Second))
 			if _, err := srtpConn.Write(pingPkt); err != nil {
@@ -6237,6 +6250,7 @@ func (p *Proxy) runSRTPSession(sessCtx context.Context, linkID string, readyCh c
 		// downlink at the start of every tunnel. Re-sent on every tick so a
 		// lost hello heals by repetition and a restarted server re-groups us.
 		p.sendGroupHello(srtpConn, connIdx, sessGen)
+		_ = p.numberedPing(&seq, &lastPingAt, time.Now(), sendPing) // its echo says that silence means something here — aside.go
 		lastTickAt := time.Now()
 		wake := p.newWakeWatch()
 		for {
@@ -6248,6 +6262,15 @@ func (p *Proxy) runSRTPSession(sessCtx context.Context, linkID string, readyCh c
 				wakeCh = closedWakeCh
 			}
 			select {
+			case <-me.tell:
+				_ = srtpConn.SetWriteDeadline(time.Now().Add(5 * time.Second))
+				_, _ = srtpConn.Write(p.asides.notice())
+			case <-me.ask:
+				_ = p.numberedPing(&seq, &lastPingAt, time.Now(), sendPing)
+			case <-again.C:
+				if p.asides.owes(me) {
+					_ = p.numberedPing(&seq, &lastPingAt, time.Now(), sendPing)
+				}
 			case <-ticker.C:
 				now := time.Now()
 				gap := now.Sub(lastTickAt)
@@ -6335,9 +6358,20 @@ func (p *Proxy) runSRTPSession(sessCtx context.Context, linkID string, readyCh c
 			return werr
 		}
 		for {
+			if p.asides.aside(me) {
+				select {
+				case <-connCtx.Done():
+					return
+				case <-me.kick:
+				case <-time.After(asideAfter):
+				}
+				continue
+			}
 			// RESERVE BEFORE THE DEQUEUE — see uplinkpace.go.
 			ticket := p.paceReserve(connIdx)
 			select {
+			case <-me.kick:
+				p.paceSettle(ticket, 0)
 			case <-connCtx.Done():
 				p.paceSettle(ticket, 0)
 				log.Printf("proxy: [conn %d] SRTP send goroutine: ctx cancelled", connIdx)
@@ -6354,6 +6388,7 @@ func (p *Proxy) runSRTPSession(sessCtx context.Context, linkID string, readyCh c
 					log.Printf("proxy: [conn %d] SRTP send error: %v", connIdx, err)
 					return
 				}
+				p.asides.sent(me, time.Now())
 			}
 		}
 	}()
@@ -6398,6 +6433,7 @@ func (p *Proxy) runSRTPSession(sessCtx context.Context, linkID string, readyCh c
 			}
 			heard := time.Now()
 			p.noteHeard(heard)
+			p.asides.heard(me, heard)
 			// Whatever the relay delivered — a pong too, which never reaches
 			// lastRxAt below: the relay's voice on this session.
 			if connIdx >= 0 && connIdx < len(p.relayHeardAt) {
@@ -6412,6 +6448,7 @@ func (p *Proxy) runSRTPSession(sessCtx context.Context, linkID string, readyCh c
 			// machinery has identical observability to DTLS.
 			if isProbePacket(buf[:n]) {
 				p.serverProbeable.Store(true)
+				p.asides.probeable.Store(true)
 				if connIdx >= 0 && connIdx < len(p.lastPongTimes) {
 					now := time.Now()
 					nowUnix := now.Unix()

@@ -447,6 +447,21 @@ func pingStamp(wokeInside bool, started, finished time.Time) time.Time {
 	return finished
 }
 
+// numberedPing is the tick's ping without its declarations, and the ping
+// between two ticks to a connection that owes an answer (aside.go). There a
+// failed write is not judged: it counts as unanswered, and the tick, the writer
+// and the reader meet a connection that is gone.
+func (p *Proxy) numberedPing(seq *uint64, lastPingAt *time.Time, now time.Time, send func(seq uint64, now time.Time) error) error {
+	*seq++
+	*lastPingAt = time.Time{} // seq names a ping that is not sent yet: the stamp of the one before says nothing about it
+	epoch := p.wakeEpoch.Load()
+	if err := send(*seq, now); err != nil {
+		return err
+	}
+	*lastPingAt = pingStamp(p.wakeEpoch.Load() != epoch, now, wakeProbeClock())
+	return nil
+}
+
 // tickPing is the periodic tick's ping — ONE body for both session kinds (build
 // 427). Up to 426 each kind's tick stamped lastPingAt behind a guard of its own
 // and, when the guard refused, left the stamp of the ping BEFORE standing while
@@ -457,13 +472,9 @@ func pingStamp(wokeInside bool, started, finished time.Time) time.Time {
 // seq moves, and says afterwards what pingStamp allows — here and in the probe's
 // own ping alike; nobody else writes either of the two.
 func (p *Proxy) tickPing(seq *uint64, lastPingAt *time.Time, now time.Time, send func(seq uint64, now time.Time) error, conn io.Writer, connIdx int, gen uint64) error {
-	*seq++
-	*lastPingAt = time.Time{} // seq names a ping that is not sent yet: the stamp of the one before says nothing about it
-	epoch := p.wakeEpoch.Load()
-	if err := send(*seq, now); err != nil {
+	if err := p.numberedPing(seq, lastPingAt, now, send); err != nil {
 		return err
 	}
-	*lastPingAt = pingStamp(p.wakeEpoch.Load() != epoch, now, wakeProbeClock())
 	// The relay's pace declared AGAIN behind every tick's ping (the user's
 	// review of 9d58dda): the one copy behind the hello is a UDP datagram on
 	// the relay -> server leg whatever the leg to the relay, and a lost copy

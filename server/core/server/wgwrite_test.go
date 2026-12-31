@@ -1,4 +1,4 @@
-package main
+package server
 
 import (
 	"bytes"
@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cacggghp/vk-turn-proxy/server/srtpwrap"
+	"github.com/cacggghp/vk-turn-proxy/server/core/server/srtpwrap"
 )
 
 // Each of these was SEEN to fail under a sabotage that still COMPILES; the

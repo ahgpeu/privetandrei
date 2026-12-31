@@ -1,4 +1,4 @@
-package main
+package server
 
 import (
 	"context"
@@ -10,19 +10,21 @@ import (
 	"log"
 	"net"
 	"os"
-	"os/signal"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"time"
 
 	"github.com/pion/dtls/v3"
 	"github.com/pion/dtls/v3/pkg/crypto/selfsign"
 
-	"github.com/cacggghp/vk-turn-proxy/server/srtpwrap"
+	"github.com/cacggghp/vk-turn-proxy/server/core/server/srtpwrap"
 )
 
-func main() {
+// Run is the server with the command line args. pc, if not nil, is the socket
+// it listens on in place of -listen's (-srtp only): a PC at home writes through
+// it too (home/).
+func Run(ctx context.Context, pc net.PacketConn, args []string) {
+	flag := flag.NewFlagSet("server", flag.ExitOnError)
 	listen := flag.String("listen", "0.0.0.0:56000", "listen on ip:port")
 	connect := flag.String("connect", "", "connect to ip:port")
 	useSrtp := flag.Bool("srtp", false,
@@ -182,7 +184,7 @@ func main() {
 		"ip:port inside the VPN where the apps are told the DION room of "+
 			"their second way here (the link is in the environment, DION_LINK; "+
 			"without one they are told there is none). Empty = nobody is told.")
-	flag.Parse()
+	_ = flag.Parse(args) // ExitOnError
 	reorderStatsEnabled = *reorderStats
 	uplinkReseqHold = *reseqHold
 	keepaliveAfter, keepaliveEvery, reapZombieAfter, zombieAwakeFor = *kaAfter, *kaEvery, *reapZombie, *zombieAwake
@@ -219,18 +221,6 @@ func main() {
 	if err != nil {
 		log.Fatalf("server: %v", err)
 	}
-
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	signalChan := make(chan os.Signal, 1)
-	signal.Notify(signalChan, syscall.SIGTERM, syscall.SIGINT)
-	go func() {
-		<-signalChan
-		log.Printf("Terminating...\n")
-		cancel()
-		<-signalChan
-		log.Fatalf("Exit...\n")
-	}()
 
 	addr, err := net.ResolveUDPAddr("udp", *listen)
 	if err != nil {
@@ -324,7 +314,7 @@ func main() {
 
 	switch {
 	case *useSrtp:
-		runSRTPListener(ctx, addr, *connect, *singleClient)
+		runSRTPListener(ctx, addr, pc, *connect, *singleClient)
 	case *useWrapSrtp:
 		runWrapSRTPListener(ctx, addr, *connect, wrapKeyBytes, *singleClient)
 	default:
@@ -489,8 +479,14 @@ func runWrapSRTPListener(ctx context.Context, addr *net.UDPAddr, connect string,
 // decrypted RTP payload, each Write frames one outgoing payload as an
 // RTP+SRTP packet. Bidirectional pump then forwards the payload bytes
 // to/from -connect (typically local WireGuard).
-func runSRTPListener(ctx context.Context, addr *net.UDPAddr, connect string, singleClient bool) {
-	srv, err := srtpwrap.Listen(addr)
+func runSRTPListener(ctx context.Context, addr *net.UDPAddr, pc net.PacketConn, connect string, singleClient bool) {
+	var srv *srtpwrap.Server
+	var err error
+	if pc != nil {
+		srv, err = srtpwrap.ListenOn(pc)
+	} else {
+		srv, err = srtpwrap.Listen(addr)
+	}
 	if err != nil {
 		panic(err)
 	}

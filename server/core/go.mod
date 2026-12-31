@@ -1,4 +1,4 @@
-module github.com/cacggghp/vk-turn-proxy
+module github.com/cacggghp/vk-turn-proxy/server/core
 
 go 1.25.5
 

@@ -128,7 +128,7 @@ func addServer(doc, settings, ls map[string]any) (string, error) {
 	taken := map[string]bool{}
 	for _, s := range list {
 		if m, ok := s.(map[string]any); ok {
-			if k, _ := srv["privateKey"].(string); k != "" && m["privateKey"] == k && m["peerAddress"] == srv["peerAddress"] { // the same link given again, say with a room now
+			if k, _ := srv["privateKey"].(string); k != "" && m["privateKey"] == k && (m["peerAddress"] == srv["peerAddress"] || srv["homeCall"] != nil) { // the same link given again, say with a room now
 				delete(srv, "numConnections") // the user's own choice by now
 				maps.Copy(m, srv)
 				return edited(doc, fmt.Sprintf("Сервер %q обновлён, заработает со следующего подключения.", m["serverName"])+room)

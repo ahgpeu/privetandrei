@@ -5,7 +5,7 @@ set -e; umask 022
 cd "$(dirname "$0")"
 version=${1:?version, for example 1.0}; arch=${2:-amd64}
 root=build/$arch; rm -rf "$root"; mkdir -p "$root/DEBIAN"
-(cd core && CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -buildvcs=false -trimpath -ldflags "-s -w" -o "../$root/usr/lib/privetandrei/server" ./server)
+(cd core && CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -buildvcs=false -trimpath -ldflags "-s -w" -o "../$root/usr/lib/privetandrei/server" ./cmd/server)
 install -Dm755 privet.py "$root/usr/bin/privet"
 install -Dm755 debian/net "$root/usr/lib/privetandrei/net"
 install -Dm644 -t "$root/usr/lib/systemd/system" debian/*.service

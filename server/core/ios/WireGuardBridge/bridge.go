@@ -39,8 +39,8 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/cacggghp/vk-turn-proxy/pkg/proxy"
-	"github.com/cacggghp/vk-turn-proxy/pkg/turnbind"
+	"github.com/cacggghp/vk-turn-proxy/server/core/pkg/proxy"
+	"github.com/cacggghp/vk-turn-proxy/server/core/pkg/turnbind"
 
 	"golang.zx2c4.com/wireguard/device"
 	"golang.zx2c4.com/wireguard/tun"

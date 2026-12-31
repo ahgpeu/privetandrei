@@ -73,6 +73,7 @@ func TunnelConfig(backupJSON, serverName, dataDir, roomDir string) (string, erro
 	core := map[string]any{
 		"vk_link":                    st.vkLink(),
 		"dion":                       st.DIONOn,
+		"home_call":                  st.HomeCall,
 		"dion_link":                  st.DIONLink,
 		"dion_num_conns":             st.DIONConns,
 		"peer_addr":                  st.PeerAddress,

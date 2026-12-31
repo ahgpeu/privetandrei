@@ -6,7 +6,7 @@ import (
 	"net/netip"
 	"sync"
 
-	"github.com/cacggghp/vk-turn-proxy/pkg/proxy"
+	"github.com/cacggghp/vk-turn-proxy/server/core/pkg/proxy"
 	"golang.zx2c4.com/wireguard/conn"
 )
 

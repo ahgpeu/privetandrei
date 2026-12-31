@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-package main
+package server
 
 // Server-side SRTP-mimicry layer. Symmetric with the iOS client
 // pkg/proxy/wrap.go — same wire format, same cipher, same constants.

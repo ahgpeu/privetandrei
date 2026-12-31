@@ -1,4 +1,4 @@
-package main
+package server
 
 import (
 	"fmt"
@@ -6,7 +6,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/cacggghp/vk-turn-proxy/server/srtpwrap"
+	"github.com/cacggghp/vk-turn-proxy/server/core/server/srtpwrap"
 )
 
 // HOW LONG THE SERVER HOLDS A PACKET BETWEEN THE RELAY AND WIREGUARD.

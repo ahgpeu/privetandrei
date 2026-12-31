@@ -28,6 +28,7 @@ import androidx.appcompat.R as A
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.materialswitch.MaterialSwitch
 import app.privetandrei.bridge.Bridge
 import org.json.JSONObject
 import java.io.RandomAccessFile
@@ -46,7 +47,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var headline: TextView
     private lateinit var detail: TextView
     private lateinit var stats: View
-    private val statTitles = mutableListOf<TextView>()
+    private lateinit var ways: View
+    private lateinit var connsTitle: TextView
+    private var expanded = false // the simple mode's counts, opened by a tap
+    private lateinit var vk: Way
+    private lateinit var dion: Way
     private val statValues = mutableListOf<TextView>()
     private lateinit var update: View
     private lateinit var updateTitle: TextView
@@ -164,12 +169,17 @@ class MainActivity : AppCompatActivity() {
         listOf("Соединения" to "Время", "Отправлено" to "Получено").forEach { (a, b) ->
             grid.addView(LinearLayout(this).apply {
                 for (title in listOf(a, b)) addView(vertical(4).apply {
-                    addView(text(title, M.attr.textAppearanceLabelMedium, M.attr.colorOnSurfaceVariant).also { it.gravity = Gravity.CENTER; statTitles += it })
+                    addView(text(title, M.attr.textAppearanceLabelMedium, M.attr.colorOnSurfaceVariant).also { it.gravity = Gravity.CENTER; if (title == "Соединения") connsTitle = it })
                     addView(text("—", M.attr.textAppearanceTitleLarge).also { it.gravity = Gravity.CENTER; it.fontFeatureSettings = "tnum"; statValues += it }) // digits of one width: no jitter as they count
                 }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             })
         }
-        stats = card(grid).also { col.addView(it); (it.layoutParams as LinearLayout.LayoutParams).topMargin = dp(16) }
+        stats = grid
+        vk = Way("vk", "VK")
+        dion = Way("dion", "DION")
+        ways = card(vertical().apply { addView(stats); addView(vk.row); addView(dion.row) })
+            .apply { setOnClickListener { expanded = !expanded; showStatus() } }
+            .also { col.addView(it); (it.layoutParams as LinearLayout.LayoutParams).topMargin = dp(16) }
 
         // what is missing before it can connect
         hintText = text("", M.attr.textAppearanceBodyMedium)
@@ -181,6 +191,36 @@ class MainActivity : AppCompatActivity() {
             }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(8) })
         }).also { col.addView(it) }
         return ScrollView(this).apply { addView(col) }
+    }
+
+    /** One way to the server under the total: its name, how many connections go through it, its switch. */
+    private inner class Way(private val key: String, name: String) {
+        private val trouble = text("", M.attr.textAppearanceBodySmall, M.attr.colorOnSurfaceVariant)
+        private val count = text("", M.attr.textAppearanceTitleMedium).apply { fontFeatureSettings = "tnum" }
+        private val switch = MaterialSwitch(this@MainActivity).apply {
+            contentDescription = name
+            // a click, not a change: showStatus moves it too, back again when the last way was refused
+            setOnClickListener { store.setTransport(key, isChecked, ::showStatus) }
+        }
+        val row = LinearLayout(this@MainActivity).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(2), dp(16), dp(2))
+            addView(vertical().apply {
+                addView(text(name, M.attr.textAppearanceTitleMedium)); addView(trouble)
+            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(count)
+            addView(switch, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(16) })
+        }
+
+        fun show(advanced: Boolean, on: Boolean, running: Boolean, conns: Int, problem: String) {
+            row.visibility = if (advanced || expanded) View.VISIBLE else View.GONE
+            row.minimumHeight = dp(if (advanced) 0 else 40)
+            switch.visibility = if (advanced) View.VISIBLE else View.GONE
+            switch.isChecked = on
+            count.text = if (!on && !advanced) "выключен" else if (running && on) "$conns" else ""
+            trouble.text = problem
+            trouble.visibility = if (on && conns == 0 && problem.isNotEmpty()) View.VISIBLE else View.GONE
+        }
     }
 
     private fun buildLogPage(): View {
@@ -262,10 +302,20 @@ class MainActivity : AppCompatActivity() {
         detail.visibility = if (detail.text.isEmpty()) View.GONE else View.VISIBLE
 
         stats.visibility = if (running) View.VISIBLE else View.GONE
+        val advanced = store.advanced
+        ways.visibility = if (running || advanced && current != null) View.VISIBLE else View.GONE
+        ways.isClickable = !advanced
+        connsTitle.text = if (advanced) "Соединения" else if (expanded) "Соединения ▴" else "Соединения ▾"
+        val t = store.transports()
+        val viaDion = s.optInt("dion_conns")
+        vk.show(advanced, t.getBoolean("vk"), running, s.optInt("active_conns") - viaDion, "")
+        dion.show(advanced, t.getBoolean("dion"), running, viaDion, when {
+            t.getString("room").isEmpty() -> "Нужна ссылка на комнату. Как добавить: в настройках"
+            on && s.optString("dion_error").isNotEmpty() -> "Не отвечает"
+            else -> ""
+        })
         if (running) {
-            val dion = s.optInt("dion_conns")
-            statValues[0].text = "${s.optInt("active_conns") - dion}" + if (dion > 0) " + $dion" else "" // total_conns counts every one opened so far, not the goal
-            statTitles[0].text = if (dion > 0) "Соединения VK + DION" else "Соединения"
+            statValues[0].text = "${s.optInt("active_conns")}" // total_conns counts every one opened so far, not the goal
             statValues[1].text = if (on) duration((now - TunnelService.since) / 1000) else "—"
             statValues[2].text = bytes(s.optLong("tx_bytes"))
             statValues[3].text = bytes(s.optLong("rx_bytes"))
@@ -324,7 +374,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun onPower() {
         if (TunnelService.running) {
-            startService(Intent(this, TunnelService::class.java).setAction(TunnelService.ACTION_STOP))
+            TunnelService.stop(this)
             return
         }
         if (store.selected == null) { startActivity(Intent(this, SettingsActivity::class.java)); return }

@@ -66,6 +66,11 @@ class Store(private val ctx: Context) {
         }
     }
 
+    /** The main screen shows each way with its switch; otherwise the total alone, and a tap opens the counts. */
+    var advanced: Boolean
+        get() = prefs.getBoolean("advanced", false)
+        set(v) = prefs.edit().putBoolean("advanced", v).apply()
+
     /** Packages whose traffic goes around the VPN. In the prefs, not in the backup: the list is this phone's. */
     var bypass: Set<String>
         get() = prefs.getStringSet("bypass", null)?.toSet() ?: emptySet()

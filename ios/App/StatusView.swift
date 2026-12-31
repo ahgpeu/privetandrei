@@ -5,6 +5,9 @@ struct StatusView: View {
     @EnvironmentObject private var tunnel: Tunnel
     @State private var picking = false
     @State private var settings = false
+    @State private var failure: String?
+    @State private var expanded = false // the simple mode's counts, opened by a tap
+    @AppStorage("advanced") private var advanced = false
 
     private var shown: Server? { tunnel.running ? store.servers.first { $0.name == tunnel.server } ?? store.selected : store.selected }
 
@@ -15,7 +18,7 @@ struct StatusView: View {
                 powerButton.padding(.top, 24)
                 Text(headline).font(.title2).foregroundStyle(headlineColor).padding(.top, 20)
                 if let detail { Text(detail).font(.subheadline).foregroundStyle(Palette.colorOnSurfaceVariant).padding(.top, 4) }
-                if tunnel.running { numbers.padding(.top, 28) } else if store.servers.isEmpty { hint.padding(.top, 28) }
+                if store.servers.isEmpty { hint.padding(.top, 28) } else if tunnel.running || advanced { numbers.padding(.top, 28) }
             }
             .multilineTextAlignment(.center)
             .padding(16)
@@ -29,6 +32,7 @@ struct StatusView: View {
             ForEach(store.servers) { s in Button(s.name) { tunnel.use(s) } }
             Button("Отмена", role: .cancel) {}
         }
+        .alert("Не получилось", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {} message: { Text(failure ?? "") }
     }
 
     private var serverCard: some View {
@@ -98,18 +102,48 @@ struct StatusView: View {
             : "Если интернет есть, отключите и подключите снова."
     }
 
+    /// The numbers while the VPN is on. Simple: a tap opens the two ways' counts; advanced: the ways are always there, with switches.
     private var numbers: some View {
-        Grid(horizontalSpacing: 12, verticalSpacing: 16) {
-            GridRow { connections; number("Время", tunnel.connected ? formatDuration(tunnel.stats.uptime) : "—") }
-            GridRow { number("Отправлено", formatBytes(tunnel.stats.txBytes)); number("Получено", formatBytes(tunnel.stats.rxBytes)) }
+        let ways = Core.transports(store.backup), dion = tunnel.stats.dionConns ?? 0
+        return VStack(spacing: 14) {
+            if tunnel.running { grid }
+            if advanced || expanded {
+                way("vk", "VK", ways.vk, tunnel.stats.activeConns - dion)
+                way("dion", "DION", ways.dion, dion, ways.room.isEmpty ? "Нужна ссылка на комнату. Как добавить: в настройках"
+                    : tunnel.connected && tunnel.stats.dionError?.isEmpty == false ? "Не отвечает" : "")
+            }
         }
         .padding(16)
         .card()
+        .contentShape(Rectangle())
+        .onTapGesture { if !advanced { expanded.toggle() } }
+        .accessibilityAction(named: "Показать соединения по путям") { if !advanced { expanded.toggle() } }
     }
 
-    private var connections: some View {
-        let dion = tunnel.stats.dionConns ?? 0, vk = tunnel.stats.activeConns - dion
-        return dion > 0 ? number("Соединения VK + DION", "\(vk) + \(dion)") : number("Соединения", "\(vk)")
+    private var grid: some View {
+        Grid(horizontalSpacing: 12, verticalSpacing: 16) {
+            GridRow { number(advanced ? "Соединения" : expanded ? "Соединения ▴" : "Соединения ▾", "\(tunnel.stats.activeConns)"); number("Время", tunnel.connected ? formatDuration(tunnel.stats.uptime) : "—") }
+            GridRow { number("Отправлено", formatBytes(tunnel.stats.txBytes)); number("Получено", formatBytes(tunnel.stats.rxBytes)) }
+        }
+    }
+
+    /// One way to the server under the total: its name, how many connections go through it, its switch.
+    @ViewBuilder private func way(_ key: String, _ name: String, _ on: Bool, _ conns: Int, _ problem: String = "") -> some View {
+        let label = HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name).font(.headline)
+                    if on, conns == 0, !problem.isEmpty { Text(problem).font(.footnote).foregroundStyle(Palette.colorOnSurfaceVariant) }
+                }
+                .multilineTextAlignment(.leading)
+                Spacer()
+                if !on, !advanced { Text("выключен").font(.headline) }
+                if tunnel.running, on { Text("\(conns)").font(.headline).monospacedDigit().padding(.trailing, advanced ? 8 : 0) }
+            }
+        if advanced {
+            Toggle(isOn: Binding(get: { on }, set: { now in
+                do { try tunnel.setTransport(key, now) } catch { failure = error.localizedDescription }
+            })) { label }.tint(Palette.colorPrimary)
+        } else { label }
     }
 
     private func number(_ title: String, _ value: String) -> some View {

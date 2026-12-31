@@ -10,6 +10,7 @@ struct SettingsView: View {
     @State private var scanning = false
     @State private var scanned: String?
     @State private var failure: String?
+    @AppStorage("advanced") private var advanced = false
 
     var body: some View {
         ScrollView {
@@ -23,9 +24,12 @@ struct SettingsView: View {
                 if !store.servers.isEmpty { Note("Нажмите на сервер, чтобы подключаться через него. Карандаш — изменить, корзина — удалить.") }
 
                 Header("Пути к серверу")
-                way("vk", "VK", "Через звонки VK. Настраивать ничего не нужно.", ways.vk)
-                way("dion", "DION", ways.room.isEmpty ? "Комната не добавлена, поэтому пока не работает." : "Через комнату «\(ways.room)».", ways.dion)
+                option("VK", "Через звонки VK. Настраивать ничего не нужно.", way("vk", ways.vk))
+                option("DION", ways.room.isEmpty ? "Комната не добавлена, поэтому пока не работает." : "Через комнату «\(ways.room)».", way("dion", ways.dion))
                 Note("Включённые пути работают одновременно: данные идут там, где быстрее. Чтобы добавить или сменить комнату DION, скопируйте её ссылку https://dion.vc/event/… и вставьте ниже, в разделе «Импорт».")
+
+                Header("Главный экран")
+                option("Расширенный режим", "Пути VK и DION видны на главном экране, там же их можно выключить.", $advanced)
 
                 Header("Импорт")
                 Button("Сканировать QR-код", action: scan).buttonStyle(AppButton())
@@ -77,13 +81,14 @@ struct SettingsView: View {
 
     private var ways: Core.Transports { Core.transports(store.backup) }
 
-    private func way(_ name: String, _ title: String, _ what: String, _ on: Bool) -> some View {
-        Toggle(isOn: Binding(get: { on }, set: { now in
-            do {
-                try store.save(Core.setTransport(store.backup, name, now).backup)
-                tunnel.restart()
-            } catch { failure = error.localizedDescription }
-        })) {
+    private func way(_ name: String, _ on: Bool) -> Binding<Bool> {
+        Binding(get: { on }, set: { now in
+            do { try tunnel.setTransport(name, now) } catch { failure = error.localizedDescription }
+        })
+    }
+
+    private func option(_ title: String, _ what: String, _ on: Binding<Bool>) -> some View {
+        Toggle(isOn: on) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.headline)
                 Text(what).font(.footnote).foregroundStyle(Palette.colorOnSurfaceVariant)

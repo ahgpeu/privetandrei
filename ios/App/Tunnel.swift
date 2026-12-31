@@ -81,12 +81,13 @@ final class Tunnel: ObservableObject {
             return
         }
         store.select(picked.name)
-        guard running, server != picked.name else { return }
-        work?.cancel()
-        run {
-            try await self.stopAndWait()
-            try await self.start()
-        }
+        if server != picked.name { restart() }
+    }
+
+    /// Switches "vk" or "dion"; a tunnel that is up reconnects with the new choice.
+    func setTransport(_ name: String, _ on: Bool) throws {
+        try store.save(Core.setTransport(store.backup, name, on).backup)
+        restart()
     }
 
     /// A setting the tunnel reads at its start has changed: one that is up starts again.

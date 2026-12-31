@@ -21,7 +21,7 @@ class TunnelTile : TileService() {
 
     override fun onClick() {
         if (TunnelService.running) {
-            startService(Intent(this, TunnelService::class.java).setAction(TunnelService.ACTION_STOP))
+            TunnelService.stop(this)
             return
         }
         val server = Store(this).selected

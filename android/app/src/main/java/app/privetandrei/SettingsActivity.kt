@@ -90,9 +90,12 @@ class SettingsActivity : AppCompatActivity() {
         val ways = store.transports()
         val room = ways.getString("room")
         body.addView(header("Пути к серверу"))
-        body.addView(way("vk", "VK", "Через звонки VK. Настраивать ничего не нужно.", ways.getBoolean("vk")))
-        body.addView(way("dion", "DION", if (room.isEmpty()) "Комната не добавлена, поэтому пока не работает." else "Через комнату «$room».", ways.getBoolean("dion")))
+        body.addView(option("VK", "Через звонки VK. Настраивать ничего не нужно.", ways.getBoolean("vk")) { store.setTransport("vk", it, ::render) })
+        body.addView(option("DION", if (room.isEmpty()) "Комната не добавлена, поэтому пока не работает." else "Через комнату «$room».", ways.getBoolean("dion")) { store.setTransport("dion", it, ::render) })
         body.addView(note("Включённые пути работают одновременно: данные идут там, где быстрее. Чтобы добавить или сменить комнату DION, скопируйте её ссылку https://dion.vc/event/… и вставьте ниже, в разделе «Импорт»."))
+
+        body.addView(header("Главный экран"))
+        body.addView(option("Расширенный режим", "Пути VK и DION видны на главном экране, там же их можно выключить.", store.advanced) { store.advanced = it })
 
         body.addView(header("Приложения"))
         val bypass = store.bypass.count { runCatching { packageManager.getApplicationInfo(it, 0) }.isSuccess } // without the uninstalled
@@ -131,7 +134,7 @@ class SettingsActivity : AppCompatActivity() {
         if (running) body.addView(note("Туннель подключён: изменения начнут действовать после переподключения."))
     }
 
-    private fun way(name: String, title: String, what: String, on: Boolean) = card(LinearLayout(this).apply {
+    private fun option(title: String, what: String, on: Boolean, change: (Boolean) -> Unit) = card(LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(16), dp(10), dp(12), dp(10))
         addView(vertical().apply {
@@ -141,7 +144,7 @@ class SettingsActivity : AppCompatActivity() {
         addView(MaterialSwitch(context).apply {
             isChecked = on
             contentDescription = title
-            setOnCheckedChangeListener { _, now -> store.setTransport(name, now, ::render) }
+            setOnCheckedChangeListener { _, now -> change(now) }
         })
     })
 

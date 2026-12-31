@@ -48,13 +48,20 @@ class TunnelService : VpnService() {
             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
         }
 
-        /** Takes a running tunnel over to another server: a full stop, then a start once it is down. */
+        private val switching = Handler(Looper.getMainLooper())
+
+        /** The user's stop: a switch still waiting for its turn is dropped with it. */
+        fun stop(ctx: Context) {
+            switching.removeCallbacksAndMessages(null)
+            ctx.startService(Intent(ctx, TunnelService::class.java).setAction(ACTION_STOP))
+        }
+
+        /** Takes a running tunnel over to another server: a full stop, then a start once it is down. The last of several wins. */
         fun switchTo(ctx: Context, server: String) {
             val app = ctx.applicationContext
-            app.startService(Intent(app, TunnelService::class.java).setAction(ACTION_STOP))
-            val ui = Handler(Looper.getMainLooper())
-            ui.post(object : Runnable {
-                override fun run() { if (running) ui.postDelayed(this, 200) else start(app, server) }
+            stop(app)
+            switching.post(object : Runnable {
+                override fun run() { if (running) switching.postDelayed(this, 200) else start(app, server) }
             })
         }
     }

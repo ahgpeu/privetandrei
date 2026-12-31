@@ -119,12 +119,13 @@ struct ServerFields: Codable, Equatable {
 struct TunnelStats: Decodable, Equatable {
     var activeConns = 0 // DION's among them
     var dionConns: Int?
+    var dionError: String?
     var txBytes: Int64 = 0
     var rxBytes: Int64 = 0
     var uptime: Int64 = 0
 
     enum CodingKeys: String, CodingKey {
-        case activeConns = "active_conns", dionConns = "dion_conns", txBytes = "tx_bytes", rxBytes = "rx_bytes", uptime = "tunnel_uptime_sec"
+        case activeConns = "active_conns", dionConns = "dion_conns", dionError = "dion_error", txBytes = "tx_bytes", rxBytes = "rx_bytes", uptime = "tunnel_uptime_sec"
     }
 }
 

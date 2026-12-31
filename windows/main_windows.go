@@ -107,7 +107,8 @@ type ui struct {
 	log, chosen string
 
 	w                       *walk.MainWindow
-	server, power           *walk.CustomWidget
+	server, power, vk, dion *walk.CustomWidget
+	ways                    *walk.Composite
 	action, head, det, stat *walk.Label
 	text                    *walk.TextEdit
 	icon                    [3]*walk.Bitmap // off, connecting, on
@@ -116,6 +117,7 @@ type ui struct {
 	lastActive time.Time
 	closing    bool
 	redraw     bool
+	switching  bool // a way was switched: the VPN is stopping to start again
 }
 
 func (u *ui) run() error {
@@ -150,6 +152,14 @@ func (u *ui) run() error {
 			Label{AssignTo: &u.head, Text: "Отключено", TextAlignment: AlignCenter, TextColor: rgb(white), Background: brush(black), Font: Font{Family: "Segoe UI Semibold", PointSize: 18}},
 			Label{AssignTo: &u.det, Text: " \r\n \r\n ", TextAlignment: AlignCenter, TextColor: rgb(grey), Background: brush(black)},
 			Label{AssignTo: &u.stat, Text: " ", TextAlignment: AlignCenter, TextColor: rgb(grey), Background: brush(black)},
+			Composite{
+				AssignTo: &u.ways, Visible: false,
+				Background: brush(black), Layout: HBox{MarginsZero: true, Spacing: 8}, MaxSize: Size{Height: 36},
+				Children: []Widget{
+					u.way(&u.vk, "VK", "vk"),
+					u.way(&u.dion, "DION", "dion"),
+				},
+			},
 			Composite{
 				Background: brush(black), Layout: HBox{MarginsZero: true, Spacing: 8}, MaxSize: Size{Height: 30},
 				Children: []Widget{
@@ -209,6 +219,12 @@ func (u *ui) press(b walk.MouseButton, f func()) {
 	if b == walk.LeftButton {
 		f()
 	}
+}
+
+func (u *ui) way(assign **walk.CustomWidget, name, key string) Widget {
+	b := u.button(assign, func() string { return u.wayLabel(name) }, "Путь через "+name, 36, func() { u.switchWay(key) }).(CustomWidget)
+	b.MaxSize.Width = 0 // the two share the row
+	return b
 }
 
 // button is a flat dark button: Windows' own stay white on a dark window.
@@ -317,13 +333,14 @@ func (u *ui) refresh() {
 	setText(u.action, action)
 	line := " "
 	if st.Connected {
-		conns := fmt.Sprintf("Соединений %d", c.Active)
-		if c.DION > 0 {
-			conns = fmt.Sprintf("VK %d + DION %d", c.Active-c.DION, c.DION)
-		}
-		line = fmt.Sprintf("%s  ·  %s  ·  ↑ %s  ↓ %s", conns, duration(time.Since(st.Since)), size(c.Tx), size(c.Rx))
+		line = fmt.Sprintf("Соединений %d  ·  %s  ·  ↑ %s  ↓ %s", c.Active, duration(time.Since(st.Since)), size(c.Tx), size(c.Rx))
 	}
 	setText(u.stat, line)
+	if on := u.advanced(); on != u.ways.Visible() {
+		u.ways.SetVisible(on)
+	}
+	_ = u.vk.Invalidate()
+	_ = u.dion.Invalidate()
 	_ = u.power.Invalidate()
 	u.showLog()
 }
@@ -338,7 +355,7 @@ func setText(l *walk.Label, s string) {
 }
 
 func (u *ui) toggle() {
-	if u.closing {
+	if u.closing || u.switching {
 		return
 	}
 	if u.e.state().Running {
@@ -403,14 +420,10 @@ func (u *ui) pickServer() {
 	add("Вставить ссылку из буфера", false, idle, u.paste)
 	if cur != "" {
 		add("Удалить «"+cur+"»…", false, idle, func() { u.remove(cur) })
-	}
-	_ = menu.Actions().Add(walk.NewSeparatorAction())
-	vk, dion, room := u.e.transports()
-	add("Путь через VK", vk, idle, func() { u.setTransport("vk", !vk) })
-	if room == "" {
-		add("Путь через DION: сначала вставьте ссылку на комнату", false, false, func() {})
-	} else {
-		add("Путь через DION, комната «"+room+"»", dion, idle, func() { u.setTransport("dion", !dion) })
+		_ = menu.Actions().Add(walk.NewSeparatorAction())
+		add(u.wayLabel("VK"), false, true, func() { u.switchWay("vk") })
+		add(u.wayLabel("DION"), false, true, func() { u.switchWay("dion") })
+		add("Пути VK и DION на главном экране", u.advanced(), true, u.setAdvanced)
 	}
 	u.server.SetContextMenu(menu)
 	var r win.RECT
@@ -419,11 +432,76 @@ func (u *ui) pickServer() {
 	u.server.SetContextMenu(nil)
 }
 
-func (u *ui) setTransport(name string, on bool) {
-	state := map[bool]string{true: "on", false: "off"}[on]
+// advanced: the two ways are buttons on the main screen; otherwise they are in the server's menu only.
+func (u *ui) advanced() bool {
+	_, err := os.Stat(u.chosen + ".advanced")
+	return err == nil
+}
+
+func (u *ui) setAdvanced() {
+	var err error
+	if u.advanced() {
+		err = os.Remove(u.chosen + ".advanced")
+	} else {
+		err = os.WriteFile(u.chosen+".advanced", nil, 0o600)
+	}
+	if err != nil {
+		log.Printf("app: %v", err)
+	}
+	u.refresh()
+}
+
+// wayLabel is one way to the server on its button: is it on, and how many connections go through it.
+func (u *ui) wayLabel(name string) string {
+	vk, dion, room := u.e.transports()
+	c := stats()
+	on, n := vk, c.Active-c.DION
+	if name == "DION" {
+		on, n = dion, c.DION
+	}
+	switch {
+	case !on:
+		return name + ": выключен"
+	case name == "DION" && room == "":
+		return "DION: нет комнаты"
+	case u.e.state().Connected:
+		return fmt.Sprintf("✓ %s: %d", name, n)
+	}
+	return "✓ " + name
+}
+
+// switchWay turns a way on or off; a VPN that is on reconnects with the new choice.
+func (u *ui) switchWay(name string) {
+	if u.closing || u.switching {
+		return
+	}
+	vk, dion, room := u.e.transports()
+	on := vk
+	if name == "dion" {
+		on = dion
+		if on && room == "" {
+			u.tell("Скопируйте ссылку на комнату DION, https://dion.vc/event/…, нажмите на кнопку сервера вверху и выберите «Вставить ссылку из буфера».", walk.MsgBoxIconInformation)
+			return
+		}
+	}
+	state := map[bool]string{true: "off", false: "on"}[on]
 	if _, err := u.e.edit(func(b string) (string, error) { return bridge.SetTransport(b, name, state) }); err != nil {
 		u.tell(sentence(err.Error())+".", walk.MsgBoxIconWarning)
+		return
 	}
+	if u.e.state().Running {
+		u.switching = true
+		go func() {
+			u.e.stop()
+			u.w.Synchronize(func() {
+				u.switching = false
+				if !u.closing {
+					u.toggle()
+				}
+			})
+		}()
+	}
+	u.refresh()
 }
 
 func (u *ui) paste() {

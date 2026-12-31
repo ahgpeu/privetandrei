@@ -63,7 +63,7 @@ func ApplyLink(backupJSON, link string) (string, error) {
 		if !ok {
 			return "", errors.New("в ссылке DION нет комнаты: нужна ссылка вида https://dion.vc/event/…")
 		}
-		return edited(doc, fmt.Sprintf("Комната DION «%s» сохранена.", room))
+		return edited(doc, fmt.Sprintf("Комната DION «%s» сохранена. Заработает со следующего подключения.", room))
 	}
 	payload, err := linkPayload(link)
 	if err != nil {

@@ -195,6 +195,24 @@ class Lifecycle(unittest.TestCase):
         self.assertNotIn("vasya", open(w.DB).read())
         self.assertEqual(open(w.CONF).read().strip(), CONF.strip())
 
+    def test_delete_by_buttons(self):
+        w.add_client("vasya")
+        said = []
+        bot = w.Bot("t", {1}, "")
+        bot.say = lambda chat, text, buttons=None: said.append((text, [b["callback_data"] for row in buttons or [] for b in row]))
+        bot.command(1, "/del")  # a tap on the command sends it without a name
+        self.assertIn("del:vasya", said[-1][1])
+        self.assertIn("del:petya", said[-1][1])
+        bot.act(1, "del:vasya")
+        self.assertEqual(said[-1][1], ["del!:vasya", "cancel:"])
+        bot.act(1, "del!:vasya")
+        self.assertIn("удалён", said[-1][0])
+        self.assertNotIn("vasya", [c["name"] for c in w.clients()])
+        bot.command(1, "/unblock")
+        self.assertEqual(said[-1], ("Таких клиентов нет.", []))
+        bot.command(1, "/add")
+        self.assertIn("Не хватает имени", said[-1][0])
+
     def test_identify(self):
         c = w.find("10.66.66.2")
         self.assertEqual(c["name"], "")

@@ -399,6 +399,7 @@ HELP = """Клиенты WireGuard на {server}.
 /name <code>IP</code> <code>имя</code> [заметка] — назвать клиента без имени
 /note <code>имя</code> текст — заметка (кто это)
 
+Имя можно не писать: на /c, /link, /block, /unblock и /del бот покажет список, нажмите в нём на нужного.
 Имя — латиница, цифры, точка, _ и -. Заметка — что угодно, например «рабочий телефон»."""
 
 
@@ -445,6 +446,19 @@ class Bot:
         row.append({"text": "🗑 Удалить", "callback_data": f"del:{key}"})
         return [row]
 
+    def pick(self, chat, what):
+        """A command sent without a name, as a tap on it in the help or the menu does: the clients as buttons."""
+        ask = {"c": "Чью карточку показать?", "link": "Чью ссылку прислать?", "block": "Кого заблокировать?",
+               "unblock": "Кого разблокировать?", "del": "Кого удалить?"}.get(what)
+        if not ask:
+            return self.say(chat, "Не хватает имени. /help — список команд.")
+        all_ = [c for c in clients() if {"block": not c["off"], "unblock": c["off"], "link": bool(c["name"])}.get(what, True)]
+        if not all_:
+            return self.say(chat, "Таких клиентов нет.")
+        keys = [{"text": c["name"] or c["ip"], "callback_data": f"{what}:{c['name'] or c['ip']}"} for c in all_[:100]]  # Telegram's limit
+        more = "" if len(all_) <= 100 else f"\nЗдесь первые 100, остальных — командой /{what} <code>имя</code>."
+        self.say(chat, ask + more, [keys[i:i + 2] for i in range(0, len(keys), 2)])
+
     def show(self, chat, c):
         self.say(chat, card(c, live().get(c["pub"])), self.buttons(c))
 
@@ -468,7 +482,7 @@ class Bot:
             on = sum(1 for c in all_ if not c["off"] and st.get(c["pub"], {}).get("handshake", 0) > now - ONLINE_SEC)
             return self.say(chat, f"Клиентов: {len(all_)}, на связи: {on}\n\n{body}")
         if not args:
-            return self.say(chat, "Не хватает имени. /help — список команд.")
+            return self.pick(chat, cmd[1:])
         if cmd == "/add":
             c = add_client(args[0], " ".join(args[1:]))
             self.say(chat, f"Заведён клиент <b>{esc(c['name'])}</b>, адрес {c['ip']}.")
@@ -500,6 +514,8 @@ class Bot:
         if what == "cancel":
             return self.say(chat, "Отменено.")
         c = find(key)
+        if what == "c":
+            return self.show(chat, c)
         if what == "link":
             return self.send_link(chat, c)
         if what == "block":
@@ -546,7 +562,8 @@ class Bot:
     def run(self):
         self.call("setMyCommands", commands=[
             {"command": "list", "description": "все клиенты"}, {"command": "add", "description": "новый клиент: /add имя [заметка]"},
-            {"command": "c", "description": "карточка: /c имя"}, {"command": "help", "description": "справка"}])
+            {"command": "c", "description": "карточка клиента"}, {"command": "link", "description": "ссылка ещё раз"},
+            {"command": "del", "description": "удалить клиента"}, {"command": "help", "description": "справка"}])
         offset = 0
         while True:
             try:
@@ -609,6 +626,8 @@ def setup(a):
     if port != int(old_port or 0) and not udp_port_free(port):
         raise ValueError(f"UDP-порт {port} занят: выберите другой, --port")
     dion = DION_LINK if a.dion is None else a.dion.strip()
+    if first and a.dion is None:
+        dion = dion or ask("Своя комната DION, второй путь к серверу кроме VK: ссылка https://dion.vc/event/… (нет — просто Enter)")
     if dion and not re.fullmatch(r"https://dion\.vc/event/[\w-]+/?", dion, re.A):
         raise ValueError("комната DION — ссылка вида https://dion.vc/event/…")
     name = a.name or os.environ.get("SERVER_NAME") or ask("Имя сервера в приложении", "privet")
@@ -647,7 +666,7 @@ def setup(a):
     elif f"{host}:{port}" != SERVER_ADDR:
         print("Адрес сменился: клиентам нужны новые ссылки, sudo privet link ИМЯ")
     elif dion != DION_LINK:
-        print("Комната DION теперь в новых ссылках клиентов. На телефоне её можно добавить и отдельно: скопировать ссылку на комнату и вставить в приложении.")
+        print("Комната DION теперь будет в ссылках клиентов." if dion else "Комнаты DION в ссылках больше не будет.", "Тем, кто уже подключён, пришлите ссылку ещё раз: privet link ИМЯ")
 
 
 def lan(on):
@@ -711,7 +730,7 @@ def cli(argv):
     q = cmd("setup", "настроить сервер (повторный запуск меняет адрес, порт и имя)")
     q.add_argument("--addr", help="публичный IP или домен"), q.add_argument("--port", type=int, help="UDP-порт, по умолчанию 56000")
     q.add_argument("--name", help="имя сервера в приложении"), q.add_argument("--subnet", help="первые три числа сети клиентов, по умолчанию 10.66.66")
-    q.add_argument("--dion", metavar="ССЫЛКА", help="комната DION, второй путь к серверу рядом с VK; пустая строка убирает её")
+    q.add_argument("--dion", metavar="ССЫЛКА", help="своя комната DION, второй путь к серверу кроме VK; пустая строка убирает её")
     cmd("status", "работает ли сервер")
     cmd("list", "все клиенты")
     cmd("add", "новый клиент и ссылка для него", "client", "note", note={"nargs": "*"}).add_argument("--qr", action="store_true", help="показать и QR-код")

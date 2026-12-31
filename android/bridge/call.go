@@ -42,9 +42,9 @@ func dispatch(method, argsJSON string) (string, error) {
 		"applyLink":    {2, func() (string, error) { return ApplyLink(a[0], a[1]) }},
 		"transports":   {2, func() (string, error) { return Transports(a[0], a[1]) }},
 		"setConns":     {4, func() (string, error) { return SetConns(a[0], a[1], a[2], a[3]) }},
-		"setTransport": {3, func() (string, error) { return SetTransport(a[0], a[1], a[2]) }},
+		"setTransport": {4, func() (string, error) { return SetTransport(a[0], a[1], a[2], a[3]) }},
 		"publicKey":    {1, func() (string, error) { return PublicKey(a[0]) }},
-		"prepareCalls": {1, func() (string, error) { return PrepareCalls(a[0]) }},
+		"prepareCalls": {2, func() (string, error) { return PrepareCalls(a[0], a[1]) }},
 		"tunnelConfig": {3, func() (string, error) { return TunnelConfig(a[0], a[1], a[2]) }},
 	}[method]
 	if !ok {

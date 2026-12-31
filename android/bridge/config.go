@@ -28,7 +28,6 @@ type backupFile struct {
 type backupSettings struct {
 	VKLink             string         `json:"vkLink"`
 	VKOff              bool           `json:"vkOff"`
-	DIONLink           string         `json:"dionLink"`
 	DIONOff            bool           `json:"dionOff"`
 	Servers            []backupServer `json:"servers"`
 	UplinkPaceKiB      *int           `json:"uplinkPaceKiB"`
@@ -46,6 +45,7 @@ type backupServer struct {
 	PeerAddress             *string `json:"peerAddress"`
 	DNSServers              *string `json:"dnsServers"`
 	NumConnections          *int    `json:"numConnections"`
+	DIONLink                *string `json:"dionLink"` // this server's room
 	DIONConnections         *int    `json:"dionConnections"`
 	CredPoolCooldownSeconds *int    `json:"credPoolCooldownSeconds"`
 	TurnServerOverride      *string `json:"turnServerOverride"`
@@ -179,8 +179,8 @@ func (b *backupFile) selectSettings(name string) (settings, error) {
 	if b.Settings.VKOff {
 		st.VKLinks = nil
 	}
-	if _, err := proxy.DIONRoom(b.Settings.DIONLink); err == nil && !b.Settings.DIONOff && !st.UseWrapA {
-		st.DIONLink = b.Settings.DIONLink
+	if link, err := roomLink(or(s.DIONLink, "")); err == nil && !b.Settings.DIONOff && !st.UseWrapA {
+		st.DIONLink = link
 	}
 	if b.Settings.VKOff && st.DIONLink == "" {
 		return st, fmt.Errorf("сервер %q подключается только через VK: включите VK в настройках", st.ServerName)

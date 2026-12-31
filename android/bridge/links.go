@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/url"
 	"strings"
 )
@@ -51,19 +52,10 @@ func openBackup(backupJSON string) (doc, settings map[string]any, err error) {
 }
 
 // ApplyLink applies a privetandrei:// link (or its bare base64) to the backup:
-// "connection" adds a server; a DION room's own link is kept as the second way
-// to the server (transports.go). Returns {"backup","summary"} as JSON.
+// "connection" adds a server, or renews the one it is about. Returns {"backup","summary"} as JSON.
 func ApplyLink(backupJSON, link string) (string, error) {
 	if s := strings.TrimSpace(link); strings.HasPrefix(strings.ToLower(s), "https://dion.vc/") {
-		doc, settings, err := openBackup(backupJSON)
-		if err != nil {
-			return "", err
-		}
-		room, ok := setRoom(settings, s)
-		if !ok {
-			return "", errors.New("в ссылке DION нет комнаты: нужна ссылка вида https://dion.vc/event/…")
-		}
-		return edited(doc, fmt.Sprintf("Комната DION «%s» сохранена. Заработает со следующего подключения.", room))
+		return "", errors.New("это ссылка на комнату DION. Её вставляют в настройках сервера, в поле «Своя комната DION»")
 	}
 	payload, err := linkPayload(link)
 	if err != nil {
@@ -125,10 +117,22 @@ func addServer(doc, settings, ls map[string]any) (string, error) {
 		}
 		srv[k] = v
 	}
+	room := ""
+	if l, _ := ls["dionLink"].(string); l != "" { // the server's owner gives the room with it
+		if own, err := roomLink(l); err == nil {
+			srv["dionLink"] = own
+			room = " Второй путь, через DION, тоже настроен."
+		}
+	}
 	list, _ := settings["servers"].([]any)
 	taken := map[string]bool{}
 	for _, s := range list {
 		if m, ok := s.(map[string]any); ok {
+			if k, _ := srv["privateKey"].(string); k != "" && m["privateKey"] == k && m["peerAddress"] == srv["peerAddress"] { // the same link given again, say with a room now
+				delete(srv, "numConnections") // the user's own choice by now
+				maps.Copy(m, srv)
+				return edited(doc, fmt.Sprintf("Сервер %q обновлён, заработает со следующего подключения.", m["serverName"])+room)
+			}
 			taken[fmt.Sprint(m["serverName"])] = true
 		}
 	}
@@ -153,12 +157,7 @@ func addServer(doc, settings, ls map[string]any) (string, error) {
 	if !carried(b.mode()) {
 		summary += " Эта сборка подключается только в режимах SRTP и SRTP-WRAP-A."
 	}
-	if l, _ := ls["dionLink"].(string); l != "" { // the server's owner gives the room with it
-		if _, ok := setRoom(settings, l); ok {
-			summary += " Второй путь, через DION, тоже настроен."
-		}
-	}
-	return edited(doc, summary)
+	return edited(doc, summary+room)
 }
 
 func stripControl(s string) string {

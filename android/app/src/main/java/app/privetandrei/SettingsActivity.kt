@@ -92,14 +92,14 @@ class SettingsActivity : AppCompatActivity() {
         if (servers.isNotEmpty()) body.addView(note("Нажмите на сервер, чтобы подключаться через него. Карандаш — изменить, корзина — удалить."))
 
         val ways = store.transports()
-        val room = ways.getString("room")
+        val room = ways.getBoolean("room")
         body.addView(header("Пути к серверу"))
         val known = servers.isNotEmpty() // the numbers are the chosen server's
         body.addView(option("VK", if (known) "Соединений: ${ways.getInt("vkConns")}" else "Через звонки VK. Настраивать ничего не нужно.", ways.getBoolean("vk"),
             if (known) ({ askConns("vk", "VK", ways.getInt("vkConns"), "От 1 до 120, обычно 30") }) else null) { store.setTransport("vk", it, ::render) })
-        body.addView(option("DION", if (room.isEmpty()) "Комната не добавлена, поэтому пока не работает." else "Комната «$room»" + if (known) ". Соединений: ${ways.getInt("dionConns")}" else "", ways.getBoolean("dion"),
-            if (known && room.isNotEmpty()) ({ askConns("dion", "DION", ways.getInt("dionConns"), "От 1 до 32, обычно 8") }) else null) { store.setTransport("dion", it, ::render) })
-        body.addView(note("Включённые пути работают одновременно: данные идут там, где быстрее. Карандаш меняет число соединений у выбранного сервера. Чтобы добавить или сменить комнату DION, скопируйте её ссылку https://dion.vc/event/… и вставьте ниже, в разделе «Импорт»."))
+        body.addView(option("DION", if (room) "Соединений: ${ways.getInt("dionConns")}" else "Не настроен для этого сервера, поэтому не работает.", ways.getBoolean("dion"),
+            if (room) ({ askConns("dion", "DION", ways.getInt("dionConns"), "От 1 до 32, обычно 8") }) else null) { store.setTransport("dion", it, ::render) })
+        body.addView(note("Включённые пути работают одновременно: данные идут там, где быстрее. Карандаш меняет число соединений у выбранного сервера. DION обычно настроен владельцем сервера. Свою комнату DION можно вписать в настройках сервера."))
 
         body.addView(header("Главный экран"))
         body.addView(option("Расширенный режим", "Пути VK и DION видны на главном экране, там же их можно выключить.", store.advanced) { store.advanced = it })
@@ -115,7 +115,7 @@ class SettingsActivity : AppCompatActivity() {
         body.addView(button("Сканировать QR-код") {
             scan.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Наведите камеру на QR-код").setBeepEnabled(false).setOrientationLocked(false))
         })
-        body.addView(button("Вставить ссылку из буфера\nprivetandrei:// или https://dion.vc/") {
+        body.addView(button("Вставить ссылку из буфера\nprivetandrei:// или vkturnproxy://") {
             val clip = getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
             if (clip.isNullOrBlank()) Toast.makeText(this, "В буфере обмена ничего нет", Toast.LENGTH_SHORT).show() else store.applyLink(clip, ::render)
         })

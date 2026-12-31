@@ -28,16 +28,16 @@ struct SettingsView: View {
                 Header("Пути к серверу")
                 option("VK", known ? "Соединений: \(ways.vkConns)" : "Через звонки VK. Настраивать ничего не нужно.", way("vk", ways.vk),
                        edit: known ? { askConns("vk", ways.vkConns) } : nil)
-                option("DION", ways.room.isEmpty ? "Комната не добавлена, поэтому пока не работает." : "Комната «\(ways.room)»" + (known ? ". Соединений: \(ways.dionConns)" : ""),
-                       way("dion", ways.dion), edit: known && !ways.room.isEmpty ? { askConns("dion", ways.dionConns) } : nil)
-                Note("Включённые пути работают одновременно: данные идут там, где быстрее. Карандаш меняет число соединений у выбранного сервера. Чтобы добавить или сменить комнату DION, скопируйте её ссылку https://dion.vc/event/… и вставьте ниже, в разделе «Импорт».")
+                option("DION", ways.room ? "Соединений: \(ways.dionConns)" : "Не настроен для этого сервера, поэтому не работает.",
+                       way("dion", ways.dion), edit: ways.room ? { askConns("dion", ways.dionConns) } : nil)
+                Note("Включённые пути работают одновременно: данные идут там, где быстрее. Карандаш меняет число соединений у выбранного сервера. DION обычно настроен владельцем сервера. Свою комнату DION можно вписать в настройках сервера.")
 
                 Header("Главный экран")
                 option("Расширенный режим", "Пути VK и DION видны на главном экране, там же их можно выключить.", $advanced)
 
                 Header("Импорт")
                 Button("Сканировать QR-код", action: scan).buttonStyle(AppButton())
-                Button("Вставить ссылку из буфера\nprivetandrei:// или https://dion.vc/", action: paste).buttonStyle(AppButton())
+                Button("Вставить ссылку из буфера\nprivetandrei:// или vkturnproxy://", action: paste).buttonStyle(AppButton())
 
                 Header("О приложении")
                 Note("privet@ndrei \(Self.version). Свободная программа, GPL-3.0, на основе vk-turn-proxy-ios (anton48) и vk-turn-proxy (cacggghp).")

@@ -40,11 +40,11 @@ class Store(private val ctx: Context) {
         get() = servers().let { all -> all.firstOrNull { it.name == prefs.getString("server", null) }?.name ?: all.firstOrNull()?.name }
         set(v) = prefs.edit().putString("server", v).apply()
 
-    /** The two ways to the server and whether each is on; the DION room's name, "" when there is none; the chosen server's connections over each. */
+    /** The two ways to the server and whether each is on; whether the chosen server has a DION room; the chosen server's connections over each. */
     fun transports() = JSONObject(Bridge.transports(backup(), selected ?: ""))
 
     /** Switches "vk" or "dion"; a tunnel that is up reconnects with the new choice. */
-    fun setTransport(name: String, on: Boolean, done: () -> Unit) = change(done) { Bridge.setTransport(backup(), name, if (on) "on" else "off") }
+    fun setTransport(name: String, on: Boolean, done: () -> Unit) = change(done) { Bridge.setTransport(backup(), selected ?: "", name, if (on) "on" else "off") }
 
     /** How many connections the chosen server opens over "vk" or "dion". */
     fun setConns(name: String, count: String, done: () -> Unit) = change(done) { Bridge.setConns(backup(), selected ?: "", name, count) }

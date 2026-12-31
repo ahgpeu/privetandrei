@@ -86,7 +86,7 @@ final class Tunnel: ObservableObject {
 
     /// Switches "vk" or "dion"; a tunnel that is up reconnects with the new choice.
     func setTransport(_ name: String, _ on: Bool) throws {
-        try store.save(Core.setTransport(store.backup, name, on).backup)
+        try store.save(Core.setTransport(store.backup, store.selected?.name ?? "", name, on).backup)
         restart()
     }
 
@@ -146,7 +146,7 @@ final class Tunnel: ObservableObject {
 
         // Before the tunnel is up: once it is, iOS sends the app's own requests into it.
         let before = store.backup
-        let ready = try await Core.prepareCalls(before)
+        let ready = try await Core.prepareCalls(before, target.name)
         try Task.checkCancellation()
         if store.backup == before { try store.save(ready.backup) } // edited meanwhile: the edit wins, the call is found again next time
         let config = try Core.tunnelConfig(ready.backup, server: target.name, dataDir: Store.directory.path)

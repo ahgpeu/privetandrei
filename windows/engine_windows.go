@@ -114,7 +114,7 @@ func (e *engine) session(ctx context.Context, server string) (again bool, err er
 	})
 	e.r.start()
 	defer e.r.stop()
-	backup, err := e.prepareCalls()
+	backup, err := e.prepareCalls(server)
 	if err != nil || ctx.Err() != nil {
 		return false, err
 	}
@@ -195,12 +195,12 @@ func (e *engine) session(ctx context.Context, server string) (again bool, err er
 		st.Connected, st.Status, st.Detail, st.Since = true, "Подключено", "", time.Now()
 	})
 	log.Printf("app: connected, the internet goes through the tunnel")
-	return e.watchCall(ctx, firstCall(backup)), nil
+	return e.watchCall(ctx, server, firstCall(backup)), nil
 }
 
 // watchCall: no connection through VK for 90 s with the network there. When the call itself is
 // dead, it is time to reconnect through a fresh one (true).
-func (e *engine) watchCall(ctx context.Context, call string) bool {
+func (e *engine) watchCall(ctx context.Context, server, call string) bool {
 	t := time.NewTicker(15 * time.Second)
 	defer t.Stop()
 	for idle := 0; ; {
@@ -217,7 +217,7 @@ func (e *engine) watchCall(ctx context.Context, call string) bool {
 			continue
 		}
 		idle = 0
-		backup, err := e.prepareCalls()
+		backup, err := e.prepareCalls(server)
 		if err == nil && ctx.Err() == nil && firstCall(backup) != call {
 			return true
 		}
@@ -278,12 +278,12 @@ func (e *engine) edit(f func(backup string) (string, error)) (summary string, er
 }
 
 // prepareCalls takes seconds: the store is not held meanwhile, and an edit made then wins.
-func (e *engine) prepareCalls() (string, error) {
+func (e *engine) prepareCalls(server string) (string, error) {
 	old, err := e.load()
 	if err != nil {
 		return "", err
 	}
-	raw, err := bridge.PrepareCalls(old)
+	raw, err := bridge.PrepareCalls(old, server)
 	if err != nil {
 		return "", err
 	}
@@ -319,10 +319,10 @@ func (e *engine) servers() (names []string) {
 	return names
 }
 
-// ways: the two switches, the DION room ("" = none) and the server's connections over each.
+// ways: the two switches, whether the server has a DION room and the server's connections over each.
 type ways struct {
 	VK, DION           bool
-	Room               string
+	Room               bool
 	VKConns, DIONConns int
 }
 

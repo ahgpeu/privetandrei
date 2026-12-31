@@ -71,6 +71,8 @@ struct ServerEditView: View {
         field("presharedKey", "Общий ключ PSK (необязательно)", f.presharedKey, problems, secret: true)
         field("tunnelAddress", "Адрес телефона в туннеле", f.tunnelAddress, problems, prompt: "10.66.66.3/24")
         field("dnsServers", "DNS в туннеле", f.dnsServers, problems, prompt: "1.1.1.1, 8.8.8.8")
+        field("dionLink", "Своя комната DION (необязательно)", f.dionLink, problems, help: f.wrappedValue.dionSet
+            ? "Комната уже задана, но не показывается. Чтобы заменить её, вставьте ссылку на свою" : "Второй путь к серверу, кроме VK", prompt: "https://dion.vc/event/…")
     }
 
     private func field(_ key: String, _ title: String, _ value: Binding<String>, _ problems: [String: String],

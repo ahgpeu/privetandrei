@@ -7,7 +7,7 @@ enum Core {
         var errorDescription: String? { message }
     }
 
-    /// Blocking: "prepareCalls" goes to the network, so it is called through `prepareCalls(_:)` only.
+    /// Blocking: "prepareCalls" goes to the network, so it is called through `prepareCalls(_:_:)` only.
     static func call(_ method: String, _ args: String...) throws -> String {
         let json = String(decoding: try JSONEncoder().encode(args), as: UTF8.self)
         guard let raw = method.withCString({ m in json.withCString { appCall(m, $0) } }) else {
@@ -44,14 +44,14 @@ enum Core {
 
     static func fields(_ backup: String, _ name: String) throws -> ServerFields { try decode(ServerFields.self, call("getServer", backup, name)) }
 
-    /// The two ways to the server, whether each is on, the DION room's name ("" = none) and the server's connections over each.
-    struct Transports: Decodable, Equatable { var vk = true; var dion = true; var room = ""; var vkConns = 30; var dionConns = 8 }
+    /// The two ways to the server, whether each is on, whether the server has a DION room, and the server's connections over each.
+    struct Transports: Decodable, Equatable { var vk = true; var dion = true; var room = false; var vkConns = 30; var dionConns = 8 }
     static func transports(_ backup: String, _ server: String) -> Transports { (try? decode(Transports.self, call("transports", backup, server))) ?? Transports() }
     static func setConns(_ backup: String, _ server: String, _ name: String, _ count: String) throws -> Edit {
         try decode(Edit.self, call("setConns", backup, server, name, count))
     }
-    static func setTransport(_ backup: String, _ name: String, _ on: Bool) throws -> Edit {
-        try decode(Edit.self, call("setTransport", backup, name, on ? "on" : "off"))
+    static func setTransport(_ backup: String, _ server: String, _ name: String, _ on: Bool) throws -> Edit {
+        try decode(Edit.self, call("setTransport", backup, server, name, on ? "on" : "off"))
     }
 
     /// What is wrong with the editor's fields: field name -> words; empty when they would save.
@@ -62,8 +62,8 @@ enum Core {
     static func publicKey(_ privateKey: String) -> String? { try? call("publicKey", privateKey) }
 
     /// The backup with a working call in it (made as a guest when there is none). Off the main thread: up to ~1 s of requests, more on a bad network.
-    static func prepareCalls(_ backup: String) async throws -> Edit {
-        try await Task.detached { try decode(Edit.self, call("prepareCalls", backup)) }.value
+    static func prepareCalls(_ backup: String, _ server: String) async throws -> Edit {
+        try await Task.detached { try decode(Edit.self, call("prepareCalls", backup, server)) }.value
     }
 
     /// The extension's providerConfiguration (PacketTunnelProvider.startTunnel reads it).
@@ -106,6 +106,8 @@ struct ServerFields: Codable, Equatable {
     var useUDP: Bool
     var useWrapA: Bool
     var wrapAPassword: String
+    var dionLink: String // a new DION room; "" keeps the one there is, which is never shown
+    var dionSet: Bool // there is one
 
     func json() throws -> String { String(decoding: try JSONEncoder().encode(self), as: UTF8.self) }
 

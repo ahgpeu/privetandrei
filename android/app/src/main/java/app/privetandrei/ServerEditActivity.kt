@@ -90,6 +90,7 @@ class ServerEditActivity : AppCompatActivity() {
             field("presharedKey", "Общий ключ PSK (необязательно)", secret = true)
             field("tunnelAddress", "Адрес телефона в туннеле", hint = "10.66.66.3/24")
             field("dnsServers", "DNS в туннеле", hint = "1.1.1.1, 8.8.8.8")
+            field("dionLink", "Своя комната DION (необязательно)", if (cur.optBoolean("dionSet")) "Комната уже задана, но не показывается. Чтобы заменить её, вставьте ссылку на свою" else "Второй путь к серверу, кроме VK", hint = "https://dion.vc/event/…")
         }
         form.addView(header("Дополнительно"))
         field("numConnections", "Соединений через VK", "Больше соединений — выше скорость", number = true)

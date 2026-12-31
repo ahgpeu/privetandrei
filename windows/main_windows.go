@@ -426,7 +426,7 @@ func (u *ui) pickServer() {
 			label, on := strings.CutPrefix(u.wayLabel(name), "✓ ")
 			add("Путь "+label, on, true, func() { u.switchWay(strings.ToLower(name)) })
 		}
-		add("Число соединений…", false, true, u.askConns)
+		add("Настроить пути…", false, true, u.askWays)
 		add("Пути VK и DION на главном экране", u.advanced(), true, u.setAdvanced)
 	}
 	u.server.SetContextMenu(menu)
@@ -465,8 +465,8 @@ func (u *ui) wayLabel(name string) string {
 	switch {
 	case !on:
 		return name + ": выключен"
-	case name == "DION" && w.Room == "":
-		return "DION: нет комнаты"
+	case name == "DION" && !w.Room:
+		return "DION: не настроен"
 	case u.e.state().Connected:
 		return fmt.Sprintf("✓ %s: %d", name, n)
 	}
@@ -482,30 +482,40 @@ func (u *ui) switchWay(name string) {
 	on := w.VK
 	if name == "dion" {
 		on = w.DION
-		if on && w.Room == "" {
-			u.tell("Скопируйте ссылку на комнату DION, https://dion.vc/event/…, нажмите на кнопку сервера вверху и выберите «Вставить ссылку из буфера».", walk.MsgBoxIconInformation)
+		if on && !w.Room {
+			u.tell("Для этого сервера DION не настроен. Попросите у владельца сервера новую ссылку или впишите свою комнату DION: кнопка сервера вверху, «Настроить пути…».", walk.MsgBoxIconInformation)
 			return
 		}
 	}
 	state := map[bool]string{true: "off", false: "on"}[on]
-	u.change(func(b string) (string, error) { return bridge.SetTransport(b, name, state) })
+	u.change(func(b string) (string, error) { return bridge.SetTransport(b, u.current(), name, state) })
 }
 
-// askConns asks how many connections the server opens over each way.
-func (u *ui) askConns() {
+// askWays asks how many connections the server opens over each way, and for another DION room.
+func (u *ui) askWays() {
 	server := u.current()
 	w := u.e.transports(server)
 	var d *walk.Dialog
 	var ok, cancel *walk.PushButton
 	var vk, dion *walk.NumberEdit
+	var room *walk.LineEdit
 	var nVK, nDION int // read while the window is there
+	var link string
+	has := "Своя комната DION, https://dion.vc/event/… (необязательно):"
+	if w.Room { // never which one: it is its owner's
+		has = "Комната DION уже задана, но не показывается. Чтобы заменить её, вставьте ссылку на свою:"
+	}
 	res, err := Dialog{
-		AssignTo: &d, Title: "Число соединений", DefaultButton: &ok, CancelButton: &cancel,
-		Font: Font{Family: "Segoe UI", PointSize: 10}, MinSize: Size{Width: 340, Height: 170}, Layout: Grid{Columns: 2},
+		AssignTo: &d, Title: "Пути VK и DION", DefaultButton: &ok, CancelButton: &cancel,
+		Font: Font{Family: "Segoe UI", PointSize: 10}, MinSize: Size{Width: 400, Height: 240}, Layout: Grid{Columns: 2},
 		Children: []Widget{
-			Label{Text: "Через VK, от 1 до 120 (обычно 30)"}, NumberEdit{AssignTo: &vk, Value: float64(w.VKConns), MinValue: 1, MaxValue: 120},
-			Label{Text: "Через DION, от 1 до 32 (обычно 8)"}, NumberEdit{AssignTo: &dion, Value: float64(w.DIONConns), MinValue: 1, MaxValue: 32},
-			PushButton{AssignTo: &ok, Text: "Сохранить", OnClicked: func() { nVK, nDION = int(vk.Value()), int(dion.Value()); d.Accept() }},
+			Label{Text: "Соединений через VK, от 1 до 120 (обычно 30)"}, NumberEdit{AssignTo: &vk, Value: float64(w.VKConns), MinValue: 1, MaxValue: 120},
+			Label{Text: "Соединений через DION, от 1 до 32 (обычно 8)"}, NumberEdit{AssignTo: &dion, Value: float64(w.DIONConns), MinValue: 1, MaxValue: 32},
+			TextLabel{Text: has, ColumnSpan: 2}, LineEdit{AssignTo: &room, ColumnSpan: 2},
+			PushButton{AssignTo: &ok, Text: "Сохранить", OnClicked: func() {
+				nVK, nDION, link = int(vk.Value()), int(dion.Value()), strings.TrimSpace(room.Text())
+				d.Accept()
+			}},
 			PushButton{AssignTo: &cancel, Text: "Отмена", OnClicked: func() { d.Cancel() }},
 		},
 	}.Run(u.w)
@@ -517,15 +527,24 @@ func (u *ui) askConns() {
 	}
 	u.change(func(b string) (string, error) {
 		raw, err := bridge.SetConns(b, server, "vk", fmt.Sprint(nVK))
-		if err != nil {
-			return "", err
+		raw, err = then(raw, err, func(b string) (string, error) { return bridge.SetConns(b, server, "dion", fmt.Sprint(nDION)) })
+		if link != "" {
+			raw, err = then(raw, err, func(b string) (string, error) { return bridge.SetRoom(b, server, link) })
 		}
-		var out struct{ Backup string }
-		if err := json.Unmarshal([]byte(raw), &out); err != nil {
-			return "", err
-		}
-		return bridge.SetConns(out.Backup, server, "dion", fmt.Sprint(nDION))
+		return raw, err
 	})
+}
+
+// then makes one more edit of what the last one gave.
+func then(raw string, err error, f func(backup string) (string, error)) (string, error) {
+	var out struct{ Backup string }
+	if err == nil {
+		err = json.Unmarshal([]byte(raw), &out)
+	}
+	if err != nil {
+		return "", err
+	}
+	return f(out.Backup)
 }
 
 // change edits what the VPN reads at its start; one that is on reconnects.
@@ -561,7 +580,7 @@ func (u *ui) paste() {
 		u.tell("Ссылка не подошла: "+err.Error()+".", walk.MsgBoxIconWarning)
 		return
 	}
-	if all := u.e.servers(); len(all) > before { // a DION room's link adds no server
+	if all := u.e.servers(); len(all) > before { // the same link again renews its server
 		u.choose(all[len(all)-1])
 	}
 	u.tell(summary, walk.MsgBoxIconInformation)

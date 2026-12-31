@@ -37,36 +37,45 @@ func TestTransports(t *testing.T) {
 	b := `{"version":1,"settings":{"vkLink":"https://calls.myteam.mail.ru/join/x","servers":[{"serverName":"S","peerAddress":"203.0.113.6:1","privateKey":"` + key + `","peerPublicKey":"` + key + `"}]}}`
 
 	// Both are on from the start; without a room there is one way only, and it stays.
-	if s, err := Transports(b, "S"); err != nil || s != `{"dion":true,"dionConns":8,"room":"","vk":true,"vkConns":30}` {
+	if s, err := Transports(b, "S"); err != nil || s != `{"dion":true,"dionConns":8,"room":false,"vk":true,"vkConns":30}` {
 		t.Fatal(s, err)
 	}
 	if st, err := start(t, b); err != nil || st.vkLink() == "" || st.DIONLink != "" {
 		t.Fatalf("no room: %+v %v", st, err)
 	}
-	if _, err := SetTransport(b, "vk", "off"); err == nil {
+	if _, err := SetTransport(b, "S", "vk", "off"); err == nil {
 		t.Error("the only way was switched off")
 	}
 
-	// The room comes as DION's own link.
-	raw, err := ApplyLink(b, " "+testRoom+"/ ")
+	// Each server has a room of its own, and no answer to the apps names it.
+	raw, err := SetRoom(b, "S", " "+testRoom+"/ ")
 	b = backupOf(t, raw, err)
+	if s, err := Transports(b, "S"); err != nil || !strings.Contains(s, `"room":true`) || strings.Contains(s, "room_1") {
+		t.Fatal(s, err)
+	}
+	if s, err := Transports(b, "another"); err != nil || !strings.Contains(s, `"room":false`) {
+		t.Fatal(s, err)
+	}
 	if st, err := start(t, b); err != nil || st.vkLink() == "" || st.DIONLink != testRoom {
 		t.Fatalf("both: %+v %v", st, err)
 	}
-	if _, err := ApplyLink(b, "https://dion.vc/about"); err == nil {
+	if _, err := SetRoom(b, "S", "https://dion.vc/about"); err == nil {
 		t.Error("a DION page that is no room was taken")
 	}
+	if _, err := ApplyLink(b, testRoom); err == nil || !strings.Contains(err.Error(), "Своя комната DION") {
+		t.Errorf("a room pasted as a server's link: %v", err)
+	}
 
-	raw, err = SetTransport(b, "vk", "off")
+	raw, err = SetTransport(b, "S", "vk", "off")
 	noVK := backupOf(t, raw, err)
 	if st, err := start(t, noVK); err != nil || st.vkLink() != "" || st.DIONLink != testRoom {
 		t.Fatalf("DION alone: %+v %v", st, err)
 	}
-	if _, err := SetTransport(noVK, "dion", "off"); err == nil {
+	if _, err := SetTransport(noVK, "S", "dion", "off"); err == nil {
 		t.Error("both were switched off")
 	}
-	raw, err = SetTransport(noVK, "vk", "on")
-	raw, err = SetTransport(backupOf(t, raw, err), "dion", "off")
+	raw, err = SetTransport(noVK, "S", "vk", "on")
+	raw, err = SetTransport(backupOf(t, raw, err), "S", "dion", "off")
 	noDION := backupOf(t, raw, err)
 	if st, err := start(t, noDION); err != nil || st.vkLink() == "" || st.DIONLink != "" {
 		t.Fatalf("VK alone: %+v %v", st, err)
@@ -77,20 +86,50 @@ func TestTransports(t *testing.T) {
 	if _, err := start(t, wrap); err == nil || !strings.Contains(err.Error(), "VK") {
 		t.Errorf("WRAP-A without VK: %v", err)
 	}
+	if _, err := SetRoom(wrap, "S", testRoom); err == nil {
+		t.Error("a WRAP-A server took a room")
+	}
 }
 
 func TestServerLinkBringsTheRoom(t *testing.T) {
-	raw, err := addServer(map[string]any{}, map[string]any{}, map[string]any{"peerAddress": "203.0.113.5:1", "dionLink": testRoom})
-	if err != nil || strings.Contains(raw, "dionLink") { // edited marshals doc, which here has no settings
-		t.Fatal(raw, err)
+	key := strings.Repeat("A", 43) + "="
+	given := func(address, room string) string {
+		return link("connection", map[string]any{"serverName": "S", "peerAddress": address, "privateKey": key, "peerPublicKey": key, "useSrtp": true, "numConnections": 30, "dionLink": room}, true)
 	}
-	doc, settings, _ := openBackup("")
-	raw, err = addServer(doc, settings, map[string]any{"peerAddress": "203.0.113.5:1", "dionLink": testRoom})
-	if b := backupOf(t, raw, err); strings.Count(b, "dionLink") != 1 {
-		t.Error("the room is the app's setting, not the server's:", b)
+	raw, err := ApplyLink("", given("203.0.113.5:1", ""))
+	b := backupOf(t, raw, err)
+	raw, err = SetConns(b, "S", "vk", "45")
+	b = backupOf(t, raw, err)
+
+	// The same link again, now with a room: the server is renewed, not doubled.
+	raw, err = ApplyLink(b, given("203.0.113.5:1", testRoom))
+	b = backupOf(t, raw, err)
+	if _, sum := decodeEdit(t, raw); !strings.Contains(sum, "DION") || strings.Contains(sum, "room_1") {
+		t.Error(sum)
 	}
-	if _, _, room := transports(settings); room != "room_1" {
-		t.Errorf("room %q", room)
+	if st, err := start(t, strings.Replace(b, `"settings":{`, `"settings":{"vkLink":"https://calls.myteam.mail.ru/join/x",`, 1)); err != nil || st.DIONLink != testRoom || st.NumConns != 45 || strings.Count(b, "serverName") != 1 {
+		t.Fatalf("%+v %v", st, err)
+	}
+	raw, err = ApplyLink(b, given("203.0.113.6:1", ""))
+	if b := backupOf(t, raw, err); strings.Count(b, "serverName") != 2 || strings.Count(b, testRoom) != 1 {
+		t.Error("another server:", b)
+	}
+
+	// The editor says that there is a room and never which; an empty field keeps it.
+	fields, err := GetServer(b, "S")
+	if err != nil || !strings.Contains(fields, `"dionLink":"","dionSet":true`) {
+		t.Fatal(fields, err)
+	}
+	raw, err = SaveServer(b, "S", fields)
+	if kept := backupOf(t, raw, err); strings.Count(kept, testRoom) != 1 || strings.Contains(kept, "dionSet") {
+		t.Error("an edit lost the room:", kept)
+	}
+	raw, err = SaveServer(b, "S", strings.Replace(fields, `"dionLink":""`, `"dionLink":"https://dion.vc/event/mine"`, 1))
+	if own := backupOf(t, raw, err); !strings.Contains(own, "event/mine") || strings.Contains(own, testRoom) {
+		t.Error("the user's own room:", own)
+	}
+	if _, err := SaveServer(b, "S", strings.Replace(fields, `"dionLink":""`, `"dionLink":"https://example.org/x"`, 1)); err == nil {
+		t.Error("a link that is no room was saved")
 	}
 }
 
@@ -103,17 +142,21 @@ func TestPrepareCallsWithDION(t *testing.T) {
 	createCall = func() (string, error) { asked++; return "", errors.New("network error") }
 	tryCall = func(string) error { asked++; return errors.New("network error") }
 
-	raw, err := PrepareCalls(`{"version":1,"settings":{"dionLink":"` + testRoom + `"}}`)
+	server := `"servers":[{"serverName":"S","dionLink":"` + testRoom + `"}]`
+	if _, err := PrepareCalls(`{"version":1,"settings":{`+server+`}}`, "another"); err == nil {
+		t.Error("another server's room was counted")
+	}
+	raw, err := PrepareCalls(`{"version":1,"settings":{`+server+`}}`, "S")
 	backupOf(t, raw, err)
 	if asked == 0 {
 		t.Error("VK was not tried")
 	}
 	asked = 0
-	if _, err := PrepareCalls(`{"version":1,"settings":{"dionOff":true,"dionLink":"` + testRoom + `"}}`); err == nil {
+	if _, err := PrepareCalls(`{"version":1,"settings":{"dionOff":true,`+server+`}}`, "S"); err == nil {
 		t.Error("no way at all, and no error")
 	}
 	asked = 0
-	raw, err = PrepareCalls(`{"version":1,"settings":{"vkOff":true,"dionLink":"` + testRoom + `"}}`)
+	raw, err = PrepareCalls(`{"version":1,"settings":{"vkOff":true,`+server+`}}`, "S")
 	backupOf(t, raw, err)
 	if asked != 0 {
 		t.Error("VK is off and was asked")
@@ -124,7 +167,7 @@ func TestPrepareCallsWithDION(t *testing.T) {
 // an edit of it by hand.
 func TestSetConns(t *testing.T) {
 	key := strings.Repeat("A", 43) + "="
-	b := `{"version":1,"settings":{"vkLink":"https://calls.myteam.mail.ru/join/x","dionLink":"` + testRoom + `","servers":[{"serverName":"S","peerAddress":"203.0.113.6:1","privateKey":"` + key + `","peerPublicKey":"` + key + `","useSrtp":true}]}}`
+	b := `{"version":1,"settings":{"vkLink":"https://calls.myteam.mail.ru/join/x","servers":[{"serverName":"S","dionLink":"` + testRoom + `","peerAddress":"203.0.113.6:1","privateKey":"` + key + `","peerPublicKey":"` + key + `","useSrtp":true}]}}`
 	raw, err := SetConns(b, "S", "vk", "45")
 	b = backupOf(t, raw, err)
 	raw, err = SetConns(b, "S", "dion", " 12 ")

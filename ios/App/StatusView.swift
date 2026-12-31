@@ -109,7 +109,7 @@ struct StatusView: View {
             if tunnel.running { grid }
             if advanced || expanded {
                 way("vk", "VK", ways.vk, tunnel.stats.activeConns - dion)
-                way("dion", "DION", ways.dion, dion, ways.room.isEmpty ? "Нужна ссылка на комнату. Как добавить: в настройках"
+                way("dion", "DION", ways.dion, dion, !ways.room ? "Не настроен для этого сервера"
                     : tunnel.connected && tunnel.stats.dionError?.isEmpty == false ? "Не отвечает" : "")
             }
         }

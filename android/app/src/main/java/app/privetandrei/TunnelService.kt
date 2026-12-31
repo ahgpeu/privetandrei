@@ -94,7 +94,7 @@ class TunnelService : VpnService() {
             detail = "Готовим подключение"
             logFile(filesDir).takeIf { it.length() > 2_000_000 }?.delete() // start over past 2 MB
             Bridge.setLogFile(logFile(filesDir).path)
-            val backup = prepareCalls()
+            val backup = prepareCalls(server)
             if (stopping) return
             detail = "Запускаем"
             val started = JSONObject(Bridge.start(backup, server, filesDir.path))
@@ -137,10 +137,10 @@ class TunnelService : VpnService() {
     }
 
     /** The app's own calls, checked and refilled by the core; what it made is kept for the next start. */
-    private fun prepareCalls(): String {
+    private fun prepareCalls(server: String): String {
         val file = backupFile(filesDir)
         val old = file.readText()
-        val new = JSONObject(Bridge.prepareCalls(old)).getString("backup")
+        val new = JSONObject(Bridge.prepareCalls(old, server)).getString("backup")
         if (new != old && file.readText() == old) file.writeText(new) // settings edited meanwhile win: calls are cheap to make again
         return new
     }
@@ -162,7 +162,7 @@ class TunnelService : VpnService() {
             idle = if (networkDown || active > s.optInt("dion_conns")) 0 else idle + 1
             if (stopping || idle < 6) continue
             idle = 0
-            val fresh = runCatching { firstCall(prepareCalls()) }.getOrDefault(call) // no answer: the core keeps retrying
+            val fresh = runCatching { firstCall(prepareCalls(server)) }.getOrDefault(call) // no answer: the core keeps retrying
             if (stopping || fresh == call) continue
             unwatchNetwork()
             Bridge.stop()

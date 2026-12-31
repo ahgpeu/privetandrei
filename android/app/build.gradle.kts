@@ -10,7 +10,7 @@ android {
         applicationId = "app.privetandrei"
         minSdk = 24
         targetSdk = 36
-        versionCode = 13
+        versionCode = 14
         versionName = "0.8"
         // GPL: the app says where its source is. Set by the GitHub build; a local one has no such page.
         val repo = System.getenv("GITHUB_REPOSITORY")

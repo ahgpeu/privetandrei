@@ -40,7 +40,7 @@ struct SettingsView: View {
                 Button("Вставить ссылку из буфера\nprivetandrei:// или vkturnproxy://", action: paste).buttonStyle(AppButton())
 
                 Header("О приложении")
-                Note("privet@ndrei \(Self.version). Свободная программа, GPL-3.0, на основе vk-turn-proxy-ios (anton48) и vk-turn-proxy (cacggghp).")
+                Note("privet@ndrei \(Self.version), сборка \(Self.build). Свободная программа, GPL-3.0, на основе vk-turn-proxy-ios (anton48) и vk-turn-proxy (cacggghp).")
                 NavigationLink("Авторы и лицензия") { LicenseView() }.buttonStyle(AppButton())
                 if let source = Self.source { Link("Исходный код", destination: source).buttonStyle(AppButton()) }
             }
@@ -60,6 +60,7 @@ struct SettingsView: View {
     }
 
     private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    private static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
     /// GPL: the app says where its source is. SOURCE_URL in project.yml.
     private static let source = (Bundle.main.object(forInfoDictionaryKey: "SourceURL") as? String).flatMap { $0.isEmpty ? nil : URL(string: $0) }
 

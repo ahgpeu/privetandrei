@@ -120,7 +120,7 @@ class SettingsActivity : AppCompatActivity() {
             if (clip.isNullOrBlank()) Toast.makeText(this, "В буфере обмена ничего нет", Toast.LENGTH_SHORT).show() else store.applyLink(clip, ::render)
         })
         body.addView(header("О приложении"))
-        body.addView(note("privet@ndrei ${BuildConfig.VERSION_NAME}. Свободная программа, GPL-3.0, на основе vk-turn-proxy-ios (anton48) и vk-turn-proxy (cacggghp)."))
+        body.addView(note("privet@ndrei ${BuildConfig.VERSION_NAME}, сборка ${BuildConfig.VERSION_CODE}. Свободная программа, GPL-3.0, на основе vk-turn-proxy-ios (anton48) и vk-turn-proxy (cacggghp)."))
         body.addView(button("Проверить обновления") {
             Updater.check(this) { answered ->
                 runOnUiThread {

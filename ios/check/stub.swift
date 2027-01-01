@@ -19,7 +19,7 @@ class NETunnelProviderSession {
   func sendProviderMessage(_ d: Data, _ r: @escaping (Data?) -> Void) throws { r(Data(#"{"active_conns":7,"tx_bytes":1,"rx_bytes":2,"tunnel_uptime_sec":3}"#.utf8)) }
   func fetchLastDisconnectError(_ h: @escaping (Error?) -> Void) { h(NSError(domain: "X", code: 5)) }
 }
-final class NETunnelProviderManager { var protocolConfiguration: AnyObject?, localizedDescription: String?, isEnabled = false; let connection = NETunnelProviderSession()
+final class NETunnelProviderManager { var protocolConfiguration: NETunnelProviderProtocol?, localizedDescription: String?, isEnabled = false; let connection = NETunnelProviderSession()
   static func loadAllFromPreferences() async throws -> [NETunnelProviderManager] { [] }
   func saveToPreferences() async throws { if staleOnce { staleOnce = false; throw NSError(domain: NEVPNErrorDomain, code: 4) } }
   func loadFromPreferences() async throws {} }

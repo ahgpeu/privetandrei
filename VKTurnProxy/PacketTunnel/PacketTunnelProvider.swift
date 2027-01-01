@@ -1317,6 +1317,14 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         // explicit.
         ipv4.excludedRoutes = []
         settings.ipv4Settings = ipv4
+        // privet@ndrei runs without includeAllNetworks, and there IPv6 would go past the tunnel, which carries IPv4
+        // alone. So it is taken in and dropped. The address is a private one (ULA): with it iOS prefers IPv4, and
+        // nobody waits for an IPv6 answer. An interface under 1280 cannot have IPv6 at all.
+        if includeDefaultRoute, !protocolConfiguration.includeAllNetworks, (Int(mtu) ?? 1280) >= 1280 {
+            let ipv6 = NEIPv6Settings(addresses: ["fd70:7269:7665::2"], networkPrefixLengths: [64])
+            ipv6.includedRoutes = [NEIPv6Route.default()]
+            settings.ipv6Settings = ipv6
+        }
 
         if !dns.isEmpty {
             let dnsAddresses = dns.split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) }

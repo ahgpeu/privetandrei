@@ -84,7 +84,9 @@ func hostname(s string) bool {
 
 // Sites is one tunnel's list. A nil one, for an empty list, changes nothing.
 type Sites struct {
-	names  []string
+	names  nameSet
+	nets   ranges  // past the VPN by the address alone; empty unless Russia is on
+	inside nameSet // never by it
 	lookup func(ctx context.Context, name string) ([]netip.Addr, error)
 	server tcpip.Address // the real DNS server
 
@@ -95,6 +97,7 @@ type Sites struct {
 
 	mu     sync.RWMutex
 	direct map[tcpip.Address]bool
+	kept   map[tcpip.Address]bool // what the names of inside have resolved to
 	failed map[string]time.Time
 
 	// The ports that asked DNS and not the real server by its own address: the answer's
@@ -102,12 +105,19 @@ type Sites struct {
 	udpAsked, tcpAsked [1 << 16]atomic.Bool
 }
 
-// New takes what Names returned; lookup finds IPv4 addresses past the tunnel.
+// New takes what Names returned, and Russia when that is on; lookup finds IPv4 addresses past the tunnel.
 func New(names []string, lookup func(ctx context.Context, name string) ([]netip.Addr, error)) *Sites {
-	s := &Sites{lookup: lookup, direct: map[tcpip.Address]bool{}, failed: map[string]time.Time{}}
+	s := &Sites{names: nameSet{}, lookup: lookup, direct: map[tcpip.Address]bool{}, kept: map[tcpip.Address]bool{}, failed: map[string]time.Time{}}
 	for _, n := range names {
-		if ascii, err := idna.Lookup.ToASCII(n); err == nil && ascii != "" {
-			s.names = append(s.names, ascii)
+		if n == Russia {
+			var services nameSet
+			s.nets, services = russia()
+			for n := range services {
+				s.names[n] = true
+			}
+			s.inside = newNameSet(viaVPN)
+		} else if ascii, err := idna.Lookup.ToASCII(n); err == nil && ascii != "" {
+			s.names[ascii] = true
 		}
 	}
 	if len(s.names) == 0 {
@@ -148,7 +158,7 @@ func (s *Sites) Wrap(d tun.Device) (tun.Device, error) {
 	}
 	s.Device = d
 	go s.back(mtu)
-	log.Printf("sites: %d go past the VPN", len(s.names))
+	log.Printf("sites: %d names and %d networks go past the VPN", len(s.names), len(s.nets))
 	return s, nil
 }
 
@@ -200,8 +210,11 @@ func (s *Sites) take(pkt []byte) bool {
 		return false
 	}
 	if to != dns { // another port of it: refused by the stack, and the system asks plainly
+		if p := ip.TransportProtocol(); p != header.TCPProtocolNumber && p != header.UDPProtocolNumber {
+			return false // a ping: the stack would answer it itself
+		}
 		s.mu.RLock()
-		direct := s.direct[to]
+		direct := s.direct[to] || !s.kept[to] && s.nets.has(to)
 		s.mu.RUnlock()
 		if !direct {
 			return false
@@ -254,21 +267,52 @@ func (s *Sites) Write(bufs [][]byte, offset int) (int, error) {
 		if len(ip) < header.IPv4MinimumSize || ip[0]>>4 != 4 || ip.SourceAddress() != s.server || !ip.IsValid(len(ip)) {
 			continue
 		}
-		if asked, body := s.asks(ip); asked != nil && header.UDP(body).SourcePort() == 53 && asked[header.UDP(body).DestinationPort()].Load() {
-			readdress(ip, s.server, tcpip.AddrFrom4(DNS.As4()), ip.SetSourceAddressWithChecksumUpdate)
+		if asked, body := s.asks(ip); asked != nil && header.UDP(body).SourcePort() == 53 {
+			if len(s.inside) > 0 && ip.TransportProtocol() == header.UDPProtocolNumber {
+				s.keep(header.UDP(body).Payload())
+			}
+			if asked[header.UDP(body).DestinationPort()].Load() {
+				readdress(ip, s.server, tcpip.AddrFrom4(DNS.As4()), ip.SetSourceAddressWithChecksumUpdate)
+			}
 		}
 	}
 	return s.Device.Write(bufs, offset)
 }
 
-func (s *Sites) listed(name string) bool {
-	for _, n := range s.names {
-		if name == n || strings.HasSuffix(name, "."+n) {
-			return true
+// keep remembers the addresses in a DNS answer about a name that stays in the VPN.
+func (s *Sites) keep(answer []byte) {
+	var p dnsmessage.Parser
+	if _, err := p.Start(answer); err != nil {
+		return
+	}
+	q, err := p.Question()
+	if err != nil || q.Type != dnsmessage.TypeA || !s.inside.has(plain(q.Name)) || p.SkipAllQuestions() != nil {
+		return
+	}
+	for {
+		h, err := p.AnswerHeader()
+		if err != nil {
+			return
+		}
+		if h.Type != dnsmessage.TypeA {
+			if p.SkipAnswer() != nil {
+				return
+			}
+			continue
+		}
+		a, err := p.AResource()
+		if err != nil {
+			return
+		}
+		if to := tcpip.AddrFrom4(a.A); s.nets.has(to) {
+			s.mu.Lock()
+			s.kept[to] = true
+			s.mu.Unlock()
 		}
 	}
-	return false
 }
+
+func plain(n dnsmessage.Name) string { return strings.ToLower(strings.TrimSuffix(n.String(), ".")) }
 
 // answers a question about a site of the list itself, and says whether it does.
 func (s *Sites) answers(ip header.IPv4, body []byte) bool {
@@ -281,13 +325,13 @@ func (s *Sites) answers(ip header.IPv4, body []byte) bool {
 	if err != nil {
 		return false
 	}
-	name := strings.ToLower(strings.TrimSuffix(q.Name.String(), "."))
+	name := plain(q.Name)
 	switch q.Type {
 	case dnsmessage.TypeA, dnsmessage.TypeAAAA, 64, 65: // SVCB and HTTPS: they carry addresses too
 	default:
 		return false
 	}
-	if !s.listed(name) {
+	if !s.names.has(name) {
 		return false
 	}
 	s.mu.RLock()

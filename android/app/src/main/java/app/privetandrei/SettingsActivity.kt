@@ -105,10 +105,12 @@ class SettingsActivity : AppCompatActivity() {
         body.addView(option("Расширенный режим", "Пути VK и DION видны на главном экране, там же их можно выключить.", store.advanced) { store.advanced = it })
 
         body.addView(header("Мимо VPN"))
+        body.addView(option("Российские приложения", "Банки, Госуслуги, магазины, Яндекс, VK и другие идут напрямую, с вашим обычным адресом. Остальное — через VPN.", store.russia) { store.russia = it; store.applyBypass() })
         val bypass = store.bypass.count { runCatching { packageManager.getApplicationInfo(it, 0) }.isSuccess } // without the uninstalled
         body.addView(button("Приложения мимо VPN: " + if (bypass == 0) "нет" else "$bypass") { startActivity(Intent(this, AppsActivity::class.java)) })
         val sites = store.sites.lines().count { it.isNotBlank() }
         body.addView(button("Сайты мимо VPN: " + if (sites == 0) "нет" else "$sites") { startActivity(Intent(this, SitesActivity::class.java)) })
+        body.addView(note("Приложение всё равно может заметить, что VPN включён. Если какое-то не открывается, впишите адрес его сайта в «Сайты мимо VPN»."))
 
         body.addView(header("Быстрое включение"))
         body.addView(button("Добавить кнопку в шторку") { addTile() })

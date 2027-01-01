@@ -112,6 +112,12 @@ final class Tunnel: ObservableObject {
         restart()
     }
 
+    /// Russian apps and sites past the VPN, known by where they go.
+    func setRussia(_ on: Bool) {
+        store.russia = on
+        restart()
+    }
+
     /// A setting the tunnel reads at its start has changed: one that is up starts again.
     func restart() {
         guard running else { return }
@@ -165,7 +171,7 @@ final class Tunnel: ObservableObject {
         let ready = try await Core.prepareCalls(before, target.name)
         try Task.checkCancellation()
         if store.backup == before { try store.save(ready.backup) } // edited meanwhile: the edit wins, the call is found again next time
-        let config = try Core.tunnelConfig(ready.backup, server: target.name, dataDir: Store.directory.path, sites: store.sites)
+        let config = try Core.tunnelConfig(ready.backup, server: target.name, dataDir: Store.directory.path, sites: store.around)
         forgetRelayCredentials()
 
         let proto = NETunnelProviderProtocol()

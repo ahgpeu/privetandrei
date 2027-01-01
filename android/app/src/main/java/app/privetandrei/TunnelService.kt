@@ -97,7 +97,7 @@ class TunnelService : VpnService() {
             val backup = prepareCalls(server)
             if (stopping) return
             detail = "Запускаем"
-            val sites = Store(this).sites
+            val sites = Store(this).around
             val started = JSONObject(Bridge.start(backup, server, filesDir.path, sites))
             if (stopping) { Bridge.stop(); return } // a stop that ran before the core had started
             watchNetwork() // from the start, as the console's monitor: a change while the first session is awaited counts too

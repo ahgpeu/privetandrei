@@ -21,6 +21,8 @@ modules() { go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}}	{{.Dir}}
 	printf '\n===== AndroidX, Material Components for Android, Kotlin, ZXing, ZXing Android Embedded (Android app)\n\nApache License 2.0, the same text as under github.com/cbeuw/connutil.\n'
 	printf '\n===== Wintun, the network driver (Windows app)\n\n'
 	cat windows/wintun-LICENSE.txt
+	printf '\n===== Names of Russian services: v2fly/domain-list-community\n\n'
+	sed -n '2,/^[^#]/{s/^# \{0,1\}//p}' pkg/outside/russia-names.txt
 	printf '\n===== Go: runtime and standard library\n\n'
 	cat "$(go env GOROOT)/LICENSE"
 } > THIRD_PARTY_LICENSES.txt

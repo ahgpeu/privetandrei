@@ -8,6 +8,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/cacggghp/vk-turn-proxy/pkg/outside"
 )
 
 func call(t *testing.T, method string, args ...string) (result, failure string) {
@@ -97,6 +99,15 @@ func TestTunnelConfig(t *testing.T) {
 			if !strings.Contains(bridgeSrc, `json:"`+k+`,`) {
 				t.Errorf("ProxyConfig has no %q", k)
 			}
+		}
+	}
+	sites = outside.Russia + "\n" // what the apps send with the switch on and no sites
+	if out, core := read("S"); out["dns_servers"] != "198.18.0.53" || fmt.Sprint(core["sites"]) != "[@russia]" {
+		t.Errorf("the switch: dns %v, %v", out["dns_servers"], core["sites"])
+	}
+	for _, app := range []string{"../app/src/main/java/app/privetandrei/Store.kt", "../../ios/App/Store.swift"} {
+		if !strings.Contains(source(t, app), `"`+outside.Russia+`\n`) {
+			t.Errorf("%s does not say %s", app, outside.Russia)
 		}
 	}
 	provider := source(t, "../../VKTurnProxy/PacketTunnel/PacketTunnelProvider.swift")

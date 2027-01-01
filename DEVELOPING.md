@@ -23,6 +23,10 @@ git subtree pull --prefix=server/core --squash https://github.com/anton48/vk-tur
 
 После смены зависимостей обновите [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt): `tools/licenses.sh`.
 
+## Списки для «Российские приложения мимо VPN»
+
+Перед выпуском обновите сети и имена: `tools/russia.py`. Сети из статистики RIPE NCC, имена из v2fly/domain-list-community. Что всегда остаётся в VPN (YouTube, Instagram и другие с серверами у российских провайдеров), записано в `pkg/outside/russia.go`.
+
 ## Windows
 
 Пробная версия, Windows 10 и 11, x86-64 ([windows/](windows)). Логика подключения общая с Android (`android/bridge`), своё только окно, сетевой адаптер Wintun, маршруты и защита от утечек. Собирается на любой системе в `windows/build/privetandrei.exe`:

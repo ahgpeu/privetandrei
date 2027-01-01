@@ -36,7 +36,10 @@ struct SettingsView: View {
                 option("Расширенный режим", "Пути VK и DION видны на главном экране, там же их можно выключить.", $advanced)
 
                 Header("Мимо VPN")
+                option("Российские приложения", "Банки, Госуслуги, магазины, Яндекс, VK и другие идут напрямую, с вашим обычным адресом. Остальное — через VPN.",
+                       Binding(get: { store.russia }, set: { tunnel.setRussia($0) }))
                 NavigationLink("Сайты мимо VPN: " + (siteCount == 0 ? "нет" : "\(siteCount)")) { SitesView() }.buttonStyle(AppButton())
+                Note("Приложение всё равно может заметить, что VPN включён. Если какое-то не открывается, впишите адрес его сайта в «Сайты мимо VPN».")
 
                 Header("Импорт")
                 Button("Сканировать QR-код", action: scan).buttonStyle(AppButton())

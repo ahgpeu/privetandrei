@@ -86,12 +86,20 @@ class Store(private val ctx: Context) {
         get() = prefs.getString("sites", "") ?: ""
         set(v) = prefs.edit().putString("sites", v).apply()
 
-    /** Both lists are taken only when the VPN comes up: a tunnel up with another one reconnects. */
+    /** Russian apps and sites go around the VPN, known by where they go. */
+    var russia: Boolean
+        get() = prefs.getBoolean("russia", false)
+        set(v) = prefs.edit().putBoolean("russia", v).apply()
+
+    /** [russia] and [sites] as the core takes them; the word is pkg/outside's Russia. */
+    val around: String get() = if (russia) "@russia\n$sites" else sites
+
+    /** All of it is taken only when the VPN comes up: a tunnel up with something else reconnects. */
     fun applyBypass() {
         val current = TunnelService.bypass ?: return
-        if (!TunnelService.running || current == bypass to sites) return
+        if (!TunnelService.running || current == bypass to around) return
         TunnelService.bypass = null // once
-        Toast.makeText(ctx, "Список изменился: переподключаемся", Toast.LENGTH_LONG).show()
+        Toast.makeText(ctx, "Настройка изменилась: переподключаемся", Toast.LENGTH_LONG).show()
         TunnelService.switchTo(ctx, TunnelService.server)
     }
 

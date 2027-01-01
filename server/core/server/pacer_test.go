@@ -177,8 +177,9 @@ func TestHumanBytesLabelsBinaryUnits(t *testing.T) {
 func TestDownlinkHubWithPacerStillConservesAndFansOut(t *testing.T) {
 	prevRate, prevBurst := downlinkPaceRate, downlinkPaceBurst
 	// Well under what the producer below offers each connection, so writes
-	// really do wait; still fast enough that the test finishes in a moment.
-	downlinkPaceRate, downlinkPaceBurst = 128<<10, pacerMaxCost*2
+	// really do wait, even when an idle machine stretches the producer's 200 µs
+	// sleeps to 1 ms; still fast enough that the test finishes in a moment.
+	downlinkPaceRate, downlinkPaceBurst = 48<<10, pacerMaxCost*2
 	defer func() { downlinkPaceRate, downlinkPaceBurst = prevRate, prevBurst }()
 
 	wgSide, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})

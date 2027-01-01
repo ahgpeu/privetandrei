@@ -18,13 +18,18 @@ import (
 // followed by a ping, which the server echoes on the same connection. No answer
 // for asideAfter, while others are heard, and the connection stands aside: it
 // takes no packets, the server is told to give it none (asideNotice), and it is
-// asked every second until it answers steadily or is replaced. An idle tunnel
+// asked again and again until it answers steadily or is replaced. An idle tunnel
 // sends nothing more than before.
+//
+// DION's eight are asked at any packet of the tunnel, not only at their own: the
+// server gives them the downlink first, so half of them dead is half of a video
+// lost, and their own turn comes once in thirty-eight (4 of 8 dead on a stand:
+// 117 packets lost before they stood aside, 41 now).
 const (
-	asideQuiet   = 500 * time.Millisecond // heard this recently, a connection is not asked
-	asideAfter   = time.Second            // an answer takes 0.1-0.3 s under load
+	asideQuiet   = 300 * time.Millisecond // heard this recently, a connection is not asked
+	asideAfter   = 600 * time.Millisecond // an answer takes 0.1-0.3 s under load
 	asideBack    = 2                      // answered pings in a row before it is used again
-	asideGiveUp  = 30                     // pings unanswered: replaced, as after a wake (wakeProbeWindow)
+	asideGiveUp  = 50                     // pings unanswered, half a minute of them: replaced
 	asideTellers = 3                      // connections that carry a notice: they cross UDP
 )
 
@@ -42,6 +47,7 @@ var asideMagic = []byte{0xff, 'A', 'S', 'D'}
 
 type asideConn struct {
 	idx     int
+	quick   bool         // DION's
 	askedAt atomic.Int64 // the first ping not answered since, ns; 0 = none
 	heardAt atomic.Int64
 	out     atomic.Bool
@@ -58,6 +64,7 @@ type asideBoard struct {
 	aliveSince atomic.Int64 // when the tunnel was heard again after a silence: a sleep is nobody's fault
 	nOut       atomic.Int32
 	n          atomic.Int32
+	sweptAt    atomic.Int64 // when DION's were last looked at
 
 	mu     sync.Mutex
 	conns  map[int]*asideConn
@@ -76,8 +83,8 @@ func poke(c chan struct{}) {
 	}
 }
 
-func (b *asideBoard) join(idx int) *asideConn {
-	c := &asideConn{idx: idx, ask: make(chan struct{}, 1), tell: make(chan struct{}, 1), kick: make(chan struct{}, 1)}
+func (b *asideBoard) join(idx int, quick bool) *asideConn {
+	c := &asideConn{idx: idx, quick: quick, ask: make(chan struct{}, 1), tell: make(chan struct{}, 1), kick: make(chan struct{}, 1)}
 	c.heardAt.Store(time.Now().UnixNano())
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -112,6 +119,16 @@ func (b *asideBoard) aside(c *asideConn) bool {
 func (b *asideBoard) sent(c *asideConn, now time.Time) {
 	if c.askedAt.Load() == 0 && now.UnixNano()-c.heardAt.Load() > int64(asideQuiet) {
 		b.askOf(c, now)
+	}
+	if last := b.sweptAt.Load(); now.UnixNano()-last < int64(asideQuiet/3) || !b.sweptAt.CompareAndSwap(last, now.UnixNano()) {
+		return
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	for _, o := range b.conns {
+		if o.quick && now.UnixNano()-o.heardAt.Load() > int64(asideQuiet) {
+			b.askOf(o, now)
+		}
 	}
 }
 
@@ -152,7 +169,9 @@ func (b *asideBoard) pinging(c *asideConn, now time.Time) (dead bool) {
 		c.good++
 	} else {
 		c.good = 0
-		c.missed++
+		if now.UnixNano()-b.heardAt.Load() < int64(2*asideAfter) { // nobody is heard: that is the network
+			c.missed++
+		}
 	}
 	changed := false
 	if c.out.Load() && c.good >= asideBack {

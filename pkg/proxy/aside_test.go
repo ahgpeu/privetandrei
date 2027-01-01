@@ -30,7 +30,7 @@ func TestSilentConnectionsStandAside(t *testing.T) {
 	b.probeable.Store(true)
 	var all []*asideConn
 	for i := 0; i < 38; i++ {
-		all = append(all, b.join(i))
+		all = append(all, b.join(i, i >= 30))
 	}
 	now := time.Now().Add(time.Minute)
 	out := func() (n int) {
@@ -109,7 +109,7 @@ func TestSilentConnectionsStandAside(t *testing.T) {
 // Without an echo from the server silence says nothing.
 func TestNobodyStandsAsideWithoutEchoes(t *testing.T) {
 	b := newAsideBoard()
-	a, c := b.join(0), b.join(1)
+	a, c := b.join(0, false), b.join(1, false)
 	now := time.Now().Add(time.Minute)
 	for i := 0; i < 5; i++ {
 		b.sent(a, now)
@@ -119,5 +119,28 @@ func TestNobodyStandsAsideWithoutEchoes(t *testing.T) {
 	}
 	if b.aside(a) {
 		t.Fatal("stands aside though the server never echoed a ping")
+	}
+}
+
+// A dead connection of DION's is found by the others' traffic, before its own turn.
+func TestDIONIsAskedAtAnyPacket(t *testing.T) {
+	b := newAsideBoard()
+	b.probeable.Store(true)
+	vk, dead, live := b.join(0, false), b.join(30, true), b.join(31, true)
+	now := time.Now().Add(time.Minute)
+	for end := now.Add(1200 * time.Millisecond); now.Before(end); now = now.Add(20 * time.Millisecond) {
+		b.heard(vk, now)
+		b.heard(live, now)
+		b.sent(vk, now)
+		select {
+		case <-dead.ask:
+			b.pinging(dead, now)
+		default:
+		}
+		b.pinging(live, now)
+		b.heard(live, now)
+	}
+	if !b.aside(dead) || b.aside(live) || b.aside(vk) {
+		t.Fatalf("aside: the dead %v, the live %v, VK's %v", b.aside(dead), b.aside(live), b.aside(vk))
 	}
 }

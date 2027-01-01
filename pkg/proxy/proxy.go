@@ -6232,7 +6232,7 @@ func (p *Proxy) runSRTPSession(sessCtx context.Context, linkID string, readyCh c
 	// active-probe-on-wake. Mostly verbatim from runDTLSSession; the
 	// only structural difference is writing through srtpConn instead of
 	// dtlsConn. Joined by the session before it returns, as the DTLS one is.
-	me := p.asides.join(connIdx)
+	me := p.asides.join(connIdx, p.config.dion)
 	defer p.asides.leave(me)
 	pingDone := make(chan struct{})
 	go func() {

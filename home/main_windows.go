@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -161,11 +162,15 @@ type ui struct {
 	code                           *walk.ImageView
 	add, edit, remove, copyIt, lan *walk.CustomWidget
 	small                          *walk.Font
+	tray                           *walk.NotifyIcon
 
 	names []string
 	rows  string
 	seen  []visit
-	open  bool   // the home network
+	open  bool // the home network
+	told  bool // where the window goes
+	away  bool // minimised
+	full  walk.Size
 	shown string // the link in the picture
 	pic   *walk.Bitmap
 	log   string
@@ -206,7 +211,13 @@ func (u *ui) StyleItem(s *walk.ListItemStyle) {
 func window() error {
 	name, _ := windows.UTF16PtrFromString(`Local\privetandrei-home`)
 	if _, err := windows.CreateMutex(nil, false, name); err == windows.ERROR_ALREADY_EXISTS {
-		return fmt.Errorf("Программа уже запущена. Найдите её окно на панели задач.")
+		class, _ := windows.UTF16PtrFromString(`\o/ Walk_MainWindow_Class \o/`)
+		name, _ := windows.UTF16PtrFromString(title + " " + version)
+		if w := win.FindWindow(class, name); w != 0 {
+			show(w)
+			return nil
+		}
+		return fmt.Errorf("Программа уже запущена. Её значок возле часов, он может быть спрятан за стрелкой.")
 	}
 	config, err := os.UserConfigDir()
 	if err != nil {
@@ -231,12 +242,64 @@ func window() error {
 	return u.run()
 }
 
-func (u *ui) run() error {
-	var icon Property
-	if i, err := walk.NewIconFromResourceId(1); err == nil {
-		icon = i
+// show brings the window back from beside the clock.
+func show(w win.HWND) {
+	win.ShowWindow(w, win.SW_RESTORE)
+	win.SetForegroundWindow(w)
+}
+
+// sized puts the minimised window beside the clock; the first time it says where it went.
+func (u *ui) sized() {
+	if !win.IsIconic(u.w.Handle()) {
+		if u.away { // it comes back at its smallest
+			u.away = false
+			full := u.full
+			u.w.Synchronize(func() { _ = u.w.SetSizePixels(full) })
+			return
+		}
+		u.full = u.w.SizePixels()
+		return
 	}
-	var err error
+	u.away = true
+	if u.tray == nil || !win.IsWindowVisible(u.w.Handle()) {
+		return
+	}
+	win.ShowWindow(u.w.Handle(), win.SW_HIDE)
+	if !u.told {
+		u.told = true
+		_ = u.tray.ShowInfo(title, "Программа работает здесь. Нажмите на значок, чтобы открыть окно.")
+	}
+}
+
+// inTray: without the icon the window stays on the taskbar.
+func (u *ui) inTray(icon *walk.Icon) error {
+	t, err := walk.NewNotifyIcon(u.w)
+	if err != nil {
+		return err
+	}
+	open, quit := walk.NewAction(), walk.NewAction()
+	_ = open.SetText("Открыть")
+	_ = quit.SetText("Закрыть программу")
+	open.Triggered().Attach(func() { show(u.w.Handle()) })
+	quit.Triggered().Attach(func() { _ = u.w.Close() })
+	t.MouseUp().Attach(func(_, _ int, b walk.MouseButton) {
+		if b == walk.LeftButton {
+			show(u.w.Handle())
+		}
+	})
+	if err = errors.Join(t.SetIcon(icon), t.ContextMenu().Actions().Add(open), t.ContextMenu().Actions().Add(quit), t.SetVisible(true)); err != nil {
+		_ = t.Dispose()
+		return err
+	}
+	u.tray = t
+	return nil
+}
+
+func (u *ui) run() error {
+	icon, err := walk.NewIconFromResourceId(1)
+	if err != nil {
+		return err
+	}
 	if u.small, err = walk.NewFont("Segoe UI", 9, 0); err != nil {
 		return err
 	}
@@ -271,7 +334,7 @@ func (u *ui) run() error {
 			}},
 			Composite{Background: brush(black), Layout: VBox{MarginsZero: true, Spacing: 8}, StretchFactor: 1, Children: []Widget{
 				text(&u.whose, " ", white, bold),
-				ImageView{AssignTo: &u.code, Background: brush(black), Mode: ImageViewModeShrink, MinSize: Size{Width: 440, Height: 440}, StretchFactor: 30},
+				ImageView{AssignTo: &u.code, Background: brush(black), Mode: ImageViewModeShrink, MinSize: Size{Width: 400, Height: 400}, StretchFactor: 30},
 				text(&u.tip, "\u00a0\r\n\u00a0", grey, plain),
 				Composite{Background: brush(black), Layout: HBox{MarginsZero: true, Spacing: 8}, MaxSize: Size{Height: 36}, Children: []Widget{
 					button(&u.copyIt, say("Скопировать ссылку"), surface, white, 36, u.copyLink),
@@ -287,6 +350,11 @@ func (u *ui) run() error {
 	_ = windows.DwmSetWindowAttribute(windows.HWND(u.w.Handle()), 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, unsafe.Pointer(&dark), 4)
 	win.SetWindowLong(u.list.Handle(), win.GWL_EXSTYLE, win.GetWindowLong(u.list.Handle(), win.GWL_EXSTYLE)&^win.WS_EX_CLIENTEDGE)
 	win.SetWindowLong(u.list.Handle(), win.GWL_STYLE, win.GetWindowLong(u.list.Handle(), win.GWL_STYLE)&^win.WS_BORDER)
+	if err := u.inTray(icon); err != nil {
+		log.Printf("home: no icon beside the clock: %v", err)
+	}
+	u.full = u.w.SizePixels()
+	u.w.SizeChanged().Attach(u.sized)
 	ctx, stop := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() {
@@ -294,13 +362,24 @@ func (u *ui) run() error {
 		done <- err
 		if err != nil {
 			log.Printf("home: %v", err)
-			u.w.Synchronize(func() { u.fail(err); _ = u.w.Close() })
+			u.w.Synchronize(func() { show(u.w.Handle()); u.fail(err); _ = u.w.Close() })
 		}
 	}()
 	u.w.Closing().Attach(func(canceled *bool, _ walk.CloseReason) {
 		if u.anybody() && walk.MsgBox(u.w, title, "Закрыть программу? Подключённые устройства останутся без интернета.", walk.MsgBoxYesNo|walk.MsgBoxIconQuestion) != walk.DlgCmdYes {
 			*canceled = true
+			return
 		}
+		win.ShowWindow(u.w.Handle(), win.SW_HIDE)
+		if u.tray != nil {
+			_ = u.tray.Dispose()
+		}
+		stop()
+		select { // out of the call before the end
+		case <-done:
+		case <-time.After(4 * time.Second):
+		}
+		os.Exit(0) // not through walk: it panics when a window is laid out while it goes
 	})
 	u.list.SetVisible(false)
 	u.w.Synchronize(u.refresh)
@@ -310,16 +389,11 @@ func (u *ui) run() error {
 		}
 	}()
 	u.w.Run()
-	stop()
-	select { // out of the call before the end
-	case <-done:
-	case <-time.After(4 * time.Second):
-	}
 	return nil
 }
 
 func (u *ui) anybody() bool {
-	for _, v := range u.seen {
+	for _, v := range u.h.status().Seen {
 		if v.online() {
 			return true
 		}
@@ -338,7 +412,7 @@ func set(l *walk.Label, s string) {
 func (u *ui) refresh() {
 	st := u.h.status()
 	u.seen = st.Seen
-	online := 0 // devices
+	online := 0
 	names := make([]string, 0, len(st.Seen))
 	for _, v := range st.Seen {
 		names = append(names, v.Name)
@@ -358,7 +432,10 @@ func (u *ui) refresh() {
 		set(u.det, "Добавьте устройство и отсканируйте его код\r\nв приложении privet@ndrei на телефоне.\r\n\u00a0")
 	default:
 		set(u.head, fmt.Sprintf("Дом готов, на связи: %d", online))
-		set(u.det, "Не закрывайте это окно. Компьютер сам\r\nне уснёт, экран может погаснуть.\r\nКрышку ноутбука не закрывайте.")
+		set(u.det, "Окно можно свернуть, но не закрывать.\r\nКомпьютер сам не уснёт, экран может\r\nпогаснуть. Крышку ноутбука не закрывайте.")
+	}
+	if u.tray != nil && u.tray.ToolTip() != u.head.Text() {
+		_ = u.tray.SetToolTip(u.head.Text())
 	}
 	enable(u.add, st.Ready)
 	if u.open != st.LAN {

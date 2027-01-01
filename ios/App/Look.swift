@@ -84,6 +84,10 @@ extension View {
     }
 
     func screen(_ title: String) -> some View {
+        #if os(iOS)
         background(Palette.colorSurface).navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+        #else
+        background(Palette.colorSurface).navigationTitle(title) // the Mac's home/mac takes this file too
+        #endif
     }
 }

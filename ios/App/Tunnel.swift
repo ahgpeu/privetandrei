@@ -36,6 +36,14 @@ final class Tunnel: ObservableObject {
         server = (found.protocolConfiguration as? NETunnelProviderProtocol)?.providerConfiguration?["server_name"] as? String
         status = found.connection.status
         wasConnected = connected
+        // A profile of 0.3 (9) or older: mended even if the user starts the VPN from iOS Settings and never here.
+        if status == .disconnected, let old = found.protocolConfiguration, old.includeAllNetworks {
+            old.includeAllNetworks = false
+            found.protocolConfiguration = old
+            do { try await found.saveToPreferences(); try await found.loadFromPreferences() } catch {
+                SharedLogger.shared.log("[App] the old profile is not changed: \(error)")
+            }
+        }
     }
 
     private func statusChanged() {
@@ -156,13 +164,10 @@ final class Tunnel: ObservableObject {
         proto.providerBundleIdentifier = "app.privetandrei.tunnel"
         proto.serverAddress = config["peer_address"] as? String ?? target.address // what iOS shows in its VPN settings
         proto.providerConfiguration = config
-        // As the original app: everything through the tunnel, nothing past it when it breaks, the home network reachable.
-        proto.includeAllNetworks = true
-        proto.excludeLocalNetworks = true
-        if #available(iOS 16.4, *) {
-            proto.excludeAPNs = false
-            proto.excludeCellularServices = false
-        }
+        // Not includeAllNetworks, as the original has: an update of the app while the tunnel runs, TestFlight's own
+        // included, then leaves the iPhone with no internet until a reboot (an iOS bug; Mullvad describes it too).
+        // The tunnel's default routes (PacketTunnelProvider) still take the apps' traffic; Apple's pushes go past it.
+        proto.includeAllNetworks = false
         if manager == nil { await load() }
         let vpn = manager ?? NETunnelProviderManager()
         manager = vpn

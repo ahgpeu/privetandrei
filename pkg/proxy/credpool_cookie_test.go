@@ -131,21 +131,21 @@ func TestCookieModeTheMintAvoidsTheRelaysOtherSlotsHold(t *testing.T) {
 	cookieMu.Unlock()
 	ctx := context.Background()
 	// Slot 8 asks while slot 2 (loaded) holds A: the first relay NOT held.
-	c, err := cookieCredForSlot(ctx, 8, nil, []string{relayA}, nil)
+	c, err := cookieCredForSlot(ctx, 8, nil, []string{relayA}, nil, nil)
 	if err != nil || c.Address != relayB {
 		t.Fatalf("slot 8 with A held elsewhere: %+v %v — want B (run 9's 486: the mint returned the relay slot 2 held)", c, err)
 	}
 	// Slot 9 asks while slot 8's mint is still in flight (B handed out, not
 	// yet held by the pool): A held, B taken -> C.
-	if c, err := cookieCredForSlot(ctx, 9, nil, []string{relayA}, nil); err != nil || c.Address != relayC {
+	if c, err := cookieCredForSlot(ctx, 9, nil, []string{relayA}, nil, nil); err != nil || c.Address != relayC {
 		t.Fatalf("slot 9 beside slot 8's mint in flight: %+v %v — want C (two mints must not take one relay)", c, err)
 	}
 	// Slot 8 again (a refill): its own relay B is not held by another -> B, stable.
-	if c, err := cookieCredForSlot(ctx, 8, nil, []string{relayA, relayC}, nil); err != nil || c.Address != relayB {
+	if c, err := cookieCredForSlot(ctx, 8, nil, []string{relayA, relayC}, nil, nil); err != nil || c.Address != relayB {
 		t.Fatalf("slot 8 refilled: %+v %v — want its own B again", c, err)
 	}
 	// Everything held: unfilled, and the message says why.
-	if _, err := cookieCredForSlot(ctx, 10, nil, []string{relayA, relayB, relayC, relayD}, nil); err == nil || !strings.Contains(err.Error(), "unfilled") || !strings.Contains(err.Error(), "held") {
+	if _, err := cookieCredForSlot(ctx, 10, nil, []string{relayA, relayB, relayC, relayD}, nil, nil); err == nil || !strings.Contains(err.Error(), "unfilled") || !strings.Contains(err.Error(), "held") {
 		t.Fatalf("slot 10 with every relay held: %v — want the shortage refused, naming the held relays", err)
 	}
 }
@@ -235,6 +235,20 @@ func TestASlotBeyondTheListDoesNotHoldTheBootstrap(t *testing.T) {
 	addr, _, slot, err := cp.get(0, false)
 	if err != nil || slot == 3 || mints.Load() != 1 || addr != relayE {
 		t.Fatalf("get(0) with the only cached credential beyond the list: addr %q slot %d mints %d err %v — want a mint into a slot of the list, the list's first relay", addr, slot, mints.Load(), err)
+	}
+	// …nor where no entry of the list stands vacant: both filled, every seat out. (With a slot vacant the leave a
+	// vacant slot gives the park — healthParkLocked's `way`, 2026-12-27 — lets the mint through whatever is counted
+	// as blocked; here the count alone decides.)
+	for conn := 1; conn < 2*connsPerSlot; conn++ {
+		if _, _, _, err := cp.get(conn, false); err != nil {
+			t.Fatalf("conn %d of the list's twenty: %v", conn, err)
+		}
+	}
+	cp.mu.Lock()
+	park := cp.healthParkLocked()
+	cp.mu.Unlock()
+	if park != nil {
+		t.Fatalf("the list's two entries full, a credential beyond the list: the relay-health park holds (%v) — a slot switched off is not one whose relays are unreachable", park)
 	}
 	cp.mu.Lock()
 	defer cp.mu.Unlock()

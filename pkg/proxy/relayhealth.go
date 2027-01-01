@@ -149,6 +149,9 @@ type relayHealth struct {
 	// from it (zero: never, or nobody knows) — the pool's, asked under its
 	// lock (credpool_relay.go, heardOnRelayLocked). nil: no such clock.
 	heardOn func(addr string) time.Time
+	// looking: a question is being asked for one who only looks (look) —
+	// nothing of it is kept, and the pool arms no wake.
+	looking bool
 }
 
 type peerRelayMark struct {
@@ -239,11 +242,7 @@ func (h *relayHealth) failed(addr string, start time.Time, silent bool) bool {
 	// the network during it); for the path's own answer the window reaches
 	// relayEvidenceWindow back, as before.
 	if ev := h.evidenceExcept(addr); !ev.IsZero() {
-		since := start.Add(-relayEvidenceWindow)
-		if r.silent {
-			since = start
-		}
-		if !ev.Before(since) && !heard {
+		if !ev.Before(r.evidenceSince()) && !heard {
 			h.markLocked(r, now)
 			return true
 		}
@@ -290,6 +289,38 @@ func (h *relayHealth) heardBeside(addr string, r *relayRecord) bool {
 		r.voiceAt = at
 	}
 	return !r.voiceAt.IsZero() && !r.voiceAt.Before(r.lastStart.Add(-relayAnswerGrace))
+}
+
+// look runs a question about the relays for one who only LOOKS, and keeps
+// nothing of it: heardBeside writes down the voice it learns (voiceAt — a fact
+// of its moment, kept for the asks that follow), and that is an ASK's to
+// keep. A release is no ask. Its look — is the slot it leaves a mint's target
+// (credPool.release) — comes while the session that is ending still stands in
+// the tables a voice is read from: kept there, a relay silent to new attempts
+// would be a candidate again by the word of the very session that has just
+// gone, where the next ask, finding that session's connection handed out
+// anew, hears nothing. The same question, the same answer, the record as it
+// was. (A run-out claim settled on the way is a fact whoever meets it.)
+//
+// 🚫 Nor is a WAKE armed by it (looking — credPool.armHealthWakeLocked): the
+// pool keeps one wake, the earliest moment asked for, and a hand-out that
+// parks arms the moment it waits for. The health's park, asked by a release,
+// armed the dead-mint pause's moments for nobody — and the wake that came of
+// it took the bootstrap's one early attempt of an interval, or brought it
+// forward (the tables of small worlds, with it: a start 128 worlds sooner and
+// 64 later in one table, 128 later in another).
+func (h *relayHealth) look(question func() bool) bool {
+	kept := make(map[*relayRecord]time.Time, len(h.rec))
+	for _, r := range h.rec {
+		kept[r] = r.voiceAt
+	}
+	h.looking = true
+	answer := question()
+	h.looking = false
+	for r, voice := range kept {
+		r.voiceAt = voice
+	}
+	return answer
 }
 
 // releaseClaim gives back, UNCOUNTED, the re-try that an attempt begun at
@@ -359,14 +390,42 @@ func (h *relayHealth) markLocked(r *relayRecord, now time.Time) {
 // answer to an attempt begun before the last path change is the OLD network's
 // and no evidence for this one.
 func (h *relayHealth) answered(addr string, start time.Time) {
+	h.answeredAt(addr, start, time.Time{})
+}
+
+// answeredAt is answered for an answer whose own moment is known to lie
+// behind the telling: the request went out at start and its answer came at
+// end (zero: now). VK's API is told of that way by the cookie minter — the
+// request it waited to make (one request at a time) and the answer of one
+// call in a mint that went on to ask another are not the fetch's two ends (a
+// review of 6d1d1c6):
+//
+//   - a fetch that queued for five seconds behind another's request and then
+//     asked VK had «begun» before a relay's attempt gave up, and marked that
+//     relay on an answer to a request sent after it;
+//   - a mint whose first call answered, and whose second failed with the
+//     network eight seconds later, told of «VK's answer» at that later moment
+//     — beside an attempt that had begun after the only answer there was.
+//
+// What an answer shows is the network at work between its two ends: evidence
+// against a silent streak only if it came at or after the streak's latest
+// attempt set out, and the end of one only if its request left after that
+// attempt gave up.
+func (h *relayHealth) answeredAt(addr string, start, end time.Time) {
 	now := h.now()
 	if !start.IsZero() && start.Before(h.pathChangedAt) {
 		return
 	}
+	at := now
+	if !end.IsZero() && end.Before(now) {
+		at = end
+	}
 	prev := h.lastAnswer
-	h.lastAnswer = now
-	if addr == "" {
-		h.lastVKAnswer = now
+	if at.After(h.lastAnswer) {
+		h.lastAnswer = at
+	}
+	if addr == "" && at.After(h.lastVKAnswer) {
+		h.lastVKAnswer = at
 	}
 	if addr != "" {
 		// A record is made if there was none: the late failure may still be
@@ -395,6 +454,9 @@ func (h *relayHealth) answered(addr string, start time.Time) {
 			r.endStreak()
 			continue
 		}
+		if !end.IsZero() && at.Before(r.evidenceSince()) {
+			continue // told late, the answer had come before the streak's window opened: it says nothing of the network then — the ONE line failed draws for the evidence it finds (evidenceSince). An answer told as it comes is behind every attempt that has begun.
+		}
 		if h.heardBeside(a, r) {
 			continue // heard on its own sessions: no mark — and the streak stays (heardBeside)
 		}
@@ -406,6 +468,23 @@ func (h *relayHealth) answered(addr string, start time.Time) {
 			h.markLocked(r, now)
 		}
 	}
+}
+
+// evidenceSince: from when an answer of somebody else's is evidence against
+// the streak's latest attempt. SILENCE: from the moment that attempt set out
+// (an answer from before it says nothing of the network during it — the
+// user's run of 2026-11-08); the path's own answer (an errno): from
+// relayEvidenceWindow before it. One line for failed, which finds the
+// evidence already there, and for answeredAt, which is told of it later (a
+// review of cd56879: told late, an answer was held to the silent line
+// whatever the failure — EHOSTUNREACH two seconds behind VK's answer marked
+// the relay if the answer was told at once and did not if the mint that
+// carried it went on to a second call).
+func (r *relayRecord) evidenceSince() time.Time {
+	if r.silent {
+		return r.lastStart
+	}
+	return r.lastStart.Add(-relayEvidenceWindow)
 }
 
 // endStreak: the open streak is over with no verdict — the address is untried

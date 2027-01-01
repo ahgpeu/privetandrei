@@ -185,6 +185,19 @@ type TURNCreds struct {
 	Password  string
 	Address   string   // host:port — primary address (= Addresses[0])
 	Addresses []string // all VK-returned TURN endpoints, len >= 1
+	// unasked: VK's API did NOT answer in the fetch that returned this
+	// credential — it came out of the minter's cache (cookie mode serves one
+	// call's mint to the slots of both its relays, and again until it nears
+	// its expiry), whether VK was not asked at all or was asked in vain. Such
+	// a hand-out is no word of VK's, and no evidence that the network works
+	// (credPool.noteFetchAnsweredLocked). False wherever every mint is a
+	// request of its own.
+	unasked bool
+	// vkAsked, vkAnswered: when the request that VK answered for this credential
+	// went out and when its answer came — where the minter knows them apart
+	// from the fetch's own two ends (the cookie minter: creds_vkcookie.go).
+	// Zero: the fetch's are the request's.
+	vkAsked, vkAnswered time.Time
 }
 
 // isTransientNetworkError reports whether err looks like a transient network
@@ -244,7 +257,7 @@ func GetVKCreds(linkID string, captchaSolver CaptchaSolver, solvedCaptchaSID, so
 		// through fetchFreshCreds -> cookieCredForSlot(slot) so each slot stably
 		// holds a distinct (call, relay) bucket. Single-relay creds; NO captcha;
 		// NO anonymous fallback.
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), cookieMintTime)
 		creds, err := cookieSeedCred(ctx) // the app's probe: VK's relay and every relay VK named with it; the pool's slot 0 takes the override's first when a list is set
 		cancel()
 		if err != nil {
@@ -1880,6 +1893,14 @@ func (cp *credPool) recordAuthError(slot int) {
 	cp.authErrors[slot].Add(1)
 }
 
+// clearAuthErrors: a fresh credential has landed in slot — the tally is that
+// credential's own from here.
+func (cp *credPool) clearAuthErrors(slot int) {
+	if slot >= 0 && slot < len(cp.authErrors) {
+		cp.authErrors[slot].Store(0)
+	}
+}
+
 // authErrorCount returns the current accumulated auth-error count for the
 // slot since it was last refilled. -1 for invalid slot.
 func (cp *credPool) authErrorCount(slot int) int64 {
@@ -2675,6 +2696,51 @@ func (cp *credPool) ownSlotLocked(connIdx int) int {
 	return ownSlot
 }
 
+// vacantForMintLocked: a mint may go into slot and REPLACES nothing there that
+// a hand-out could still use or wait for — mintTargetLocked's first pass, and
+// what the dead-mint pause asks before it holds a hand-out (healthParkLocked).
+// Not a slot whose credential is fresh (saturated-fresh: its ten connections
+// are bound to it) or waits on a clock (about to be usable by itself), not one
+// under a failed mint's pause, not one being minted for — and not a slot the
+// configuration gives no relay (beyond a fixed list: its mint is refused as
+// «unfilled», and with a connection of that number asking it was the target
+// ahead of a vacant slot the list does serve — a review of 6553133).
+// Caller holds cp.mu.
+func (cp *credPool) vacantForMintLocked(slot int, now time.Time) bool {
+	return !cp.configuredOffLocked(slot) && !cp.isFreshLocked(slot) && !cp.pendingLocked(slot) && !now.Before(cp.pool[slot].cooldownUntil) && !cp.pool[slot].fetching
+}
+
+// worthMintingLocked: slot stands vacant for a mint, and a mint has something to
+// bring there — ONE answer for the choice of a mint's target (mintTargetLocked's
+// first pass) and for the dead-mint pause's leave to mint at all
+// (healthParkLocked). While that pause runs — VK keeps naming relays the pool
+// cannot dial — a vacant slot the minter has nothing for is no target: every
+// call asked, every credential good, every relay named another slot's
+// (nothingToMintLocked). Its mint would ask every call again.
+//
+// due: for a slot that stands vacant and is no target NOW, the moment that
+// changes by itself — a mark's re-try coming due on a relay the minter knows
+// that is free for it (zero: no such moment; and zero with any other answer).
+// 🚫 The answer and its moment come out of ONE look at the marks. Asked as two
+// questions — «a target?» here, then «from when?» of nothingToMintLocked once
+// more — a re-try that came due between the two looks was «not yet» to the
+// first and «nothing to wait for» to the second: the hand-out parked with no
+// wake armed for the moment that had just passed (a review of decd3c7; two
+// readings of a clock are two moments). Caller holds cp.mu.
+func (cp *credPool) worthMintingLocked(slot int, now time.Time) (worth bool, due time.Time) {
+	if !cp.vacantForMintLocked(slot, now) {
+		return false, time.Time{}
+	}
+	if !cp.health.now().Before(cp.deadMintUntil) {
+		return true, time.Time{}
+	}
+	nothing, due, _ := cp.nothingToMintLocked(slot)
+	if !nothing {
+		return true, time.Time{}
+	}
+	return false, due
+}
+
 // mintTargetLocked is the slot a mint made for connIdx would go into NOW, -1
 // when there is none: handOut's fetch target, and what a waiter that is not
 // asking for a hand-out is told (lookForWaiter) — ONE choice for both. Caller
@@ -2697,22 +2763,42 @@ func (cp *credPool) mintTargetLocked(connIdx, ownSlot int) int {
 	}
 
 	now := time.Now()
+	// Priority 0, as the hand-out's own: the user's own relay — a fixed entry
+	// without a quota — takes every connection while it answers, and so its
+	// slot, standing vacant with that relay one to dial now, is the first
+	// mint whoever asks (unlimitedReadyLocked). Marked, left unanswered or
+	// already filled, it is no target here, and the order below decides.
+	if slot := cp.unlimitedReadyLocked(now); slot >= 0 {
+		return slot
+	}
 	target := -1
+	// The first slot in the connection's order that is worth a mint — and,
+	// while the dead-mint pause runs, a later one for which the minter has a
+	// relay a connection can dial NOW, if there is one (readyToMintLocked).
+	// 🚫 «Worth» is wider than that: a slot whose relay is due by its mark and
+	// still under its quota clock is worth a mint, and the mint asks VK first
+	// and lands it to wait. Standing first in the order it was the target
+	// with the slot beside it ready — the pool emptied inside the pause, woken
+	// at the right moment, the 36th second: a request for nothing, the
+	// bootstrap's one early attempt spent, and the relay that could be dialled
+	// handed at the 60th (the user's reading of the tables, a day behind
+	// 338927e). With none ready the first choice stands: its mint is what may
+	// bring another pair from VK.
+	prefer := cp.mode == credCacheModeCookie && cp.health.now().Before(cp.deadMintUntil)
 	for _, slot := range candidatesOrdered() {
-		if cp.isFreshLocked(slot) {
-			continue // saturated-fresh, must not be replaced
-		}
-		if cp.pendingLocked(slot) {
-			continue // disk-loaded, waiting on saturation cooldown
-		}
-		if now.Before(cp.pool[slot].cooldownUntil) {
+		if worth, _ := cp.worthMintingLocked(slot, now); !worth { // (the moment it would become one is the park's to arm: vacantSlotLocked)
 			continue
 		}
-		if cp.pool[slot].fetching {
-			continue
+		if target == -1 {
+			target = slot
 		}
-		target = slot
-		break
+		if !prefer {
+			break
+		}
+		if ready, _ := cp.readyToMintLocked(slot); ready { // (the moment it would be is the park's to arm: readyVacantLocked)
+			target = slot
+			break
+		}
 	}
 
 	if target == -1 {
@@ -2730,11 +2816,16 @@ func (cp *credPool) mintTargetLocked(connIdx, ownSlot int) int {
 		// stands, 2026-11-01). Not "barred now": what a mint brought under a
 		// bar that stood already is the answer to that bar, and the next mint
 		// brings no better (mintMayHelpLocked).
+		unanswered := cp.unansweredRelaysLocked()
 		for _, slot := range candidatesOrdered() {
-			e := cp.pool[slot]
-			blocked := e.creds != nil && !cp.health.hasCandidate(cp.candidatesLocked(slot)) // every relay it names is marked: a fresh mint may bring others
-			benched := e.creds != nil && cp.mintMayHelpLocked(slot, cp.peekAddrLocked(slot, connIdx), now)
-			if e.creds != nil && (benched || blocked) && e.active == 0 && !e.fetching && !now.Before(e.cooldownUntil) {
+			if cp.configuredOffLocked(slot) {
+				// Switched off by the list: it may still hold a credential,
+				// names no relay — «every relay it names is marked» was true of
+				// it — and its mint is refused as «unfilled» (a review of
+				// b7a5584: four slots filled, then a fixed list of two).
+				continue
+			}
+			if cp.replaceableLocked(slot, func() []string { return []string{cp.peekAddrLocked(slot, connIdx)} }, unanswered, now) {
 				target = slot
 				break
 			}
@@ -3002,6 +3093,9 @@ func (cp *credPool) handOut(connIdx int, allowCaptchaBlock bool) (seatAddr strin
 	addr, creds, fetchErr := cp.fetch(allowCaptchaBlock, target)
 
 	cp.mu.Lock()
+	if fetchErr != nil {
+		cp.noteFetchFailedLocked(fetchErr) // VK may have answered in it all the same
+	}
 	// The slot may have changed hands during the fetch (a Resume reset the
 	// pool, invalidateEntry cleared it, a later claim took it): then what
 	// sits there is not ours to overwrite or to put on cooldown. A credential
@@ -3014,6 +3108,7 @@ func (cp *credPool) handOut(connIdx int, allowCaptchaBlock bool) (seatAddr strin
 	}
 	if fetchErr == nil {
 		got, why := target, ""
+		dialable := true // what landed names a relay a connection can dial (noteMintLocked) — false: the dead-mint pause's business, and no seat on it
 		if owns {
 			// The entry's count comes from the record of leases still out on
 			// this very (slot, credential) — see credPool.holders. For a NEW
@@ -3025,27 +3120,16 @@ func (cp *credPool) handOut(connIdx int, allowCaptchaBlock bool) (seatAddr strin
 			// park: those holders' releases announce the room.
 			held := cp.outstandingLocked(target, creds)
 			cp.placeLocked(target, credPoolEntry{addr: addr, addrs: cp.candidatesForSlot(target, creds), creds: creds, ts: time.Now(), minted: true, active: held, gen: gen})
-			cp.noteVKAnsweredLocked(fetchStart)
-			if !cp.noteMintLocked(target) {
-				wake := cp.slotAvailableCh
-				cp.mu.Unlock()
-				cp.saveToDisk()
-				return "", nil, -1, 0, &poolParkError{msg: fmt.Sprintf("credpool: the fresh credential in slot %d names only relays marked unreachable — parking", target), wake: wake}
-			}
+			cp.noteFetchAnsweredLocked(creds, fetchStart)
+			dialable = cp.noteMintLocked(target)
 			// The seat is taken below, after the address is picked — and
 			// judged against THAT relay's quota and the holders still out on
 			// it (roomOnLocked).
 		} else {
-			cp.noteVKAnsweredLocked(fetchStart)
-			if !cp.health.hasCandidate(cp.candidatesForSlot(-1, creds)) {
-				if got, why = cp.placeIntoEmptySlotLocked(addr, creds, 0); got >= 0 && !cp.noteMintLocked(got) {
-					wake := cp.slotAvailableCh
-					cp.mu.Unlock()
-					cp.saveToDisk()
-					return "", nil, -1, 0, &poolParkError{msg: fmt.Sprintf("credpool: the fresh credential in slot %d names only relays marked unreachable — parking", got), wake: wake}
-				}
-			} else {
-				got, why = cp.placeIntoEmptySlotLocked(addr, creds, 0) // the seat below, after the pick
+			cp.noteFetchAnsweredLocked(creds, fetchStart)
+			lame := !cp.health.hasCandidate(cp.candidatesForSlot(-1, creds)) // (asked before the placement, as ever)
+			if got, why = cp.placeIntoEmptySlotLocked(addr, creds, 0); got >= 0 && lame {
+				dialable = cp.noteMintLocked(got)
 			}
 		}
 		if got < 0 {
@@ -3056,46 +3140,99 @@ func (cp *credPool) handOut(connIdx int, allowCaptchaBlock bool) (seatAddr strin
 			log.Printf("credpool: conn %d: slot %d changed hands during the fetch — fetched cred dropped (%s)", connIdx, target, why)
 			fetchErr = fmt.Errorf("credpool: slot %d changed hands during the fetch, fetched cred dropped (%s)", target, why)
 		} else {
+			// A fresh credential sits in its slot: the tally of auth errors is ITS OWN
+			// from here — whatever becomes of this hand-out. 🚫 Cleared exit by exit
+			// it was missed at two: the park «nothing to dial» never cleared it, and
+			// the seat taken elsewhere (below) came without it (a review of 2269eb0).
+			cp.clearAuthErrors(got)
 			// The fresh credential sits in its slot now — and the slot has to
 			// be READY like any other before a seat is taken: in cookie mode
 			// its relay's seats may still be held by leases that ended a
 			// minute ago (the relay's clock made it pending at placement; the
 			// user's review of 451: handed out with fresh=false, active=1).
-			dial, ok := cp.pickAddrLocked(got, connIdx)
-			if !ok {
-				park := cp.relayParkLocked(connIdx, got)
-				cp.mu.Unlock()
-				cp.saveToDisk()
-				return "", nil, -1, 0, park
-			}
-			if until := cp.barredUntilLocked(got, dial); time.Now().Before(until) {
+			//
+			// 🚫 Judged on the address a pick WOULD name (peekAddrLocked), the pick
+			// itself — which reserves a marked relay's due re-try for this
+			// connection — taken behind the checks, as every other hand-out does
+			// (pickAcquireSlotLocked judges on a peek). Picked first, a relay due
+			// by its mark and still under its quota clock had its re-try claimed
+			// by a connection that then parked: nobody dialled it, the claim ran
+			// out, and the re-try was booked as FAILED — the next one two minutes
+			// off, with the clock long out by then (traced in a start that was
+			// given up: two relays so, the seventh attempt spent on a re-mint).
+			//
+			// 🚫 And every way this ends WITHOUT a seat on the minted credential is a
+			// `park` — taken to ONE place below, which asks the pool once more first.
+			var park *poolParkError
+			say := func() {} // the park's own line, said only where the connection does park
+			dial := ""
+			if left := time.Until(cp.pauseAcquireUntil); left > 0 {
+				// 🚫 A path change INSIDE the fetch: the pause it began is asked again
+				// here, behind the fetch, before any seat — the first gate was passed
+				// a second ago, on the network that has since gone. The credential
+				// stays where it landed; the pause's own timer wakes the parked at
+				// its end. (A seat was handed 0.4 s into a five-second pause: a
+				// review of 544efc1 — iOS between two interfaces, OnPathTransition.)
+				park = &poolParkError{msg: fmt.Sprintf("credpool: paused for path-change settle, begun inside the mint for slot %d (%s remaining)", got, left.Round(time.Millisecond)), wake: cp.slotAvailableCh}
+			} else if !dialable {
+				park = &poolParkError{msg: fmt.Sprintf("credpool: the fresh credential in slot %d names only relays marked unreachable — parking", got), wake: cp.slotAvailableCh}
+			} else if dial = cp.peekAddrLocked(got, connIdx); dial == "" {
+				park = cp.relayParkLocked(connIdx, got)
+			} else if until := cp.barredUntilLocked(got, dial); time.Now().Before(until) {
+				// (The clock's end is armed below, with every end a hand-out that seats
+				// nobody arms — whether this connection parks or is seated elsewhere.)
 				wait := time.Until(until).Round(time.Second)
-				cp.armHealthWakeLocked(until)
-				wake := cp.slotAvailableCh
-				cp.mu.Unlock()
-				if got < len(cp.authErrors) {
-					cp.authErrors[got].Store(0)
+				say = func() {
+					log.Printf("credpool: conn %d: the fresh credential in slot %d dials a relay whose seats may still be held — pending, usable in %s — parking", connIdx, got, wait)
 				}
-				cp.saveToDisk()
-				log.Printf("credpool: conn %d: the fresh credential in slot %d dials a relay whose seats may still be held — pending, usable in %s — parking", connIdx, got, wait)
-				return "", nil, -1, 0, &poolParkError{msg: fmt.Sprintf("credpool: slot %d's fresh credential is pending (its relay's seats may still be held) — parking, usable in %s", got, wait), wake: wake}
-			}
-			// A credential issued AGAIN into its slot (cookie mode after a
-			// Resume's invalidate()) starts with its previous holders still
-			// seated; with every seat on this relay out there is none for us
-			// — an eleventh lease on one credential is what earns a 486 — so
-			// the credential is kept and we park: those holders' releases
-			// announce the room.
-			if !cp.roomOnLocked(got, dial) {
+				park = &poolParkError{msg: fmt.Sprintf("credpool: slot %d's fresh credential is pending (its relay's seats may still be held) — parking, usable in %s", got, wait), wake: cp.slotAvailableCh}
+			} else if !cp.roomOnLocked(got, dial) {
+				// A credential issued AGAIN into its slot (cookie mode after a
+				// Resume's invalidate()) starts with its previous holders still
+				// seated; with every seat on this relay out there is none for us
+				// — an eleventh lease on one credential is what earns a 486 — so
+				// the credential is kept and we park: those holders' releases
+				// announce the room.
 				held := cp.seatsOnLocked(got, dial)
-				wake := cp.slotAvailableCh
-				cp.mu.Unlock()
-				if got < len(cp.authErrors) {
-					cp.authErrors[got].Store(0)
+				say = func() {
+					log.Printf("credpool: conn %d: slot %d's credential was issued again with its %d previous holders still out — kept, no seat until they release", connIdx, got, held)
 				}
+				park = &poolParkError{msg: fmt.Sprintf("credpool: slot %d's credential was issued again with its %d previous holders still out — parking until they release", got, held), wake: cp.slotAvailableCh}
+			} else if picked, ok := cp.pickAddrLocked(got, connIdx); !ok || (picked != dial && !cp.seatableOnLocked(got, picked)) {
+				// (The pick names another address than the one judged, and that
+				// one has no seat — the looks are a moment apart: parked, as
+				// with nothing to dial.)
+				park = cp.relayParkLocked(connIdx, got)
+			} else {
+				dial = picked
+			}
+			if park != nil {
+				// 🚫 …but first the pool once more (seatElsewhereLocked): the mint ran
+				// with the lock let go, and a seat that came meanwhile was told to
+				// the connections that WAITED — this one was minting. ONE place for
+				// every park behind a successful mint: asked before two of them only
+				// (the relay under its clock; full), the connection whose mint landed
+				// a relay marked meanwhile — or refused the peer inside the mint —
+				// still slept its own timer out beside a free seat (a review of
+				// 2269eb0). The dead-mint pause such a mint begins stands: it holds
+				// mints, not seats.
+				// 🚫 And the ends this hand-out would arm had it seated nobody are armed
+				// HERE, before the look — a credential has landed, and where the look
+				// seats the connection the hand-out's own end arms nothing: seated at
+				// once on another slot's last seat, the connection left the one parked
+				// before its mint with no wake for the end of the minted relay's clock
+				// (30 s by its own timer for 5: a review of 544efc1).
+				cp.armNextEndsLocked(connIdx, asked)
+				if addr, cr, slot, hand, ok := cp.seatElsewhereLocked(connIdx, ownSlot); ok {
+					cp.mu.Unlock()
+					cp.saveToDisk()
+					log.Printf("credpool: conn %d minted slot %d and is not seated on it (%s) — seated on slot %d meanwhile (%s)", connIdx, got, park.msg, slot, addr)
+					return addr, cr, slot, hand, nil
+				}
+				cp.mu.Unlock()
 				cp.saveToDisk()
-				log.Printf("credpool: conn %d: slot %d's credential was issued again with its %d previous holders still out — kept, no seat until they release", connIdx, got, held)
-				return "", nil, -1, 0, &poolParkError{msg: fmt.Sprintf("credpool: slot %d's credential was issued again with its %d previous holders still out — parking until they release", got, held), wake: wake}
+				say()
+				return "", nil, -1, 0, park
 			}
 			cp.spendSilentRunLocked(connIdx, runSeen) // the credential this very ask minted: where its run of silent relays stood, that was the run's one refusal (credpool_relay.go)
 			hand := cp.handOutLocked(connIdx, got, dial)
@@ -3107,9 +3244,6 @@ func (cp *credPool) handOut(connIdx int, allowCaptchaBlock bool) (seatAddr strin
 			} else {
 				log.Printf("credpool: conn %d: slot %d changed hands during the fetch — fresh cred placed into slot %d (%d/%d slots filled)",
 					connIdx, target, got, filled, cp.size)
-			}
-			if got < len(cp.authErrors) {
-				cp.authErrors[got].Store(0)
 			}
 			cp.saveToDisk()
 			// Inline fetch placed a fresh cred into a previously empty/
@@ -3133,7 +3267,15 @@ func (cp *credPool) handOut(connIdx int, allowCaptchaBlock bool) (seatAddr strin
 	// filled a slot during our fetch window, prefer the most-active
 	// one. logSkips=false because Phase 1's initial scan already
 	// emitted any per-slot "VK-saturated" lines for these slots.
-	if slot, dial, kind, ok := cp.pickForHandOutLocked(connIdx, ownSlot, false); slot >= 0 { // the same choice as every hand-out: the override's, the health's
+	// 🚫 …but not inside the path-change pause — one that began during the fetch
+	// included: no seat is handed then (handOut's first gate, asked again behind
+	// the fetch). The mint's failure is returned as it is; the pause's own timer
+	// wakes whoever waits.
+	slot, dial, kind, ok := -1, "", "", false
+	if !time.Now().Before(cp.pauseAcquireUntil) {
+		slot, dial, kind, ok = cp.pickForHandOutLocked(connIdx, ownSlot, false) // the same choice as every hand-out: the override's, the health's
+	}
+	if slot >= 0 {
 		if !ok {
 			park := cp.relayParkLocked(connIdx, slot)
 			cp.mu.Unlock()
@@ -3319,8 +3461,38 @@ func (cp *credPool) release(slot int, creds *TURNCreds, addr string) {
 			}
 		}
 	}
+	// …or the slot has become a mint's TARGET: this was the last lease of a
+	// credential the mint's second pass replaces once NOBODY holds it — one
+	// with no relay to dial, or under a bench a mint may answer
+	// (replaceableLocked) — and that moment is this release. 🚫 Unannounced, a
+	// connection parked on «no slot to mint for» came back on its own timer:
+	// two to seven seconds, or a dormancy of thirty to sixty. A phone,
+	// 2026-12-29 (build 524): twenty sessions on two relays that could no
+	// longer reach the server ended one behind another; the first release took
+	// the relay off its cap and woke everyone while the slot's other leases
+	// were still out, the last one woke nobody, and the pair the minter held
+	// was handed two seconds later by the luck of one connection's timer.
+	// 🚫 Announced only where a hand-out asked this moment would REACH that
+	// pass (lastLeaseOpensMintLocked: the hand-out's own gates): a wake is not
+	// free — the bootstrap makes one attempt ahead of its schedule an interval
+	// for it, and inside the dead-mint pause, which holds a re-mint, that
+	// attempt was refused and gone when the relay beside came due five seconds
+	// later (a review of 6accf87: up at the 60th second for the 36th).
+	// 🚫 A LOOK: nothing of it is kept (relayHealth.look) — the session ending
+	// here still stands in the tables a relay's voice is read from.
+	// 🚫 Asked of EVERY relay the credential names, not of the one this lease
+	// was on: the pass asks of the relay the connection that asks would dial,
+	// and where a credential names several (anonymous mode, a WorkSpace
+	// guest) the last lease may end on another relay than the one refused —
+	// the waiter whose cursor stood on the refused one slept its own timer
+	// out, thirty seconds, with the slot a mint's target for it (a review of
+	// f95965c). The price, said: with no waiter's cursor on such a relay the
+	// wake brings asks that are refused.
+	mintTarget := cp.health.look(func() bool {
+		return cp.lastLeaseOpensMintLocked(slot, now)
+	})
 	cp.mu.Unlock()
-	if slotBecomesUsable {
+	if slotBecomesUsable || mintTarget {
 		cp.broadcastSlotAvailable()
 	}
 }
@@ -3998,6 +4170,14 @@ func (cp *credPool) tryFill(slot int, allowCaptchaBlock bool, abortIfAvailableGT
 	addr, creds, err := cp.fetch(allowCaptchaBlock, slot)
 
 	cp.mu.Lock()
+	if err != nil {
+		cp.noteFetchFailedLocked(err) // VK may have answered in it all the same
+	} else {
+		// 🚫 Before the slot is asked whose it is now: a fill whose slot changed hands while VK
+		// was asked (a Resume) told nothing of VK's answer — and a fetch that FAILED behind
+		// the same answer did (a review of a3fac4f).
+		cp.noteFetchAnsweredLocked(creds, fetchStart)
+	}
 	if !cp.ownsLocked(slot, gen) {
 		// The slot changed hands while we fetched — a Resume reset the pool
 		// (invalidate), invalidateEntry cleared it, or a later claim took it.
@@ -4035,7 +4215,6 @@ func (cp *credPool) tryFill(slot int, allowCaptchaBlock bool, abortIfAvailableGT
 		// counted under THEIR key and their releases never reach this entry —
 		// and the previous holders when the same credential is issued again.
 		cp.placeLocked(slot, credPoolEntry{addr: addr, addrs: cp.candidatesForSlot(slot, creds), creds: creds, ts: time.Now(), minted: true, active: cp.outstandingLocked(slot, creds), gen: gen})
-		cp.noteVKAnsweredLocked(fetchStart)
 		_ = cp.noteMintLocked(slot)
 		filled := cp.countFreshLocked()
 		cp.mu.Unlock()

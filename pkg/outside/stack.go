@@ -162,7 +162,8 @@ func (t *Stack) tcp(r *tcp.ForwarderRequest) {
 	var wg sync.WaitGroup
 	pipe := func(to, from net.Conn) {
 		defer wg.Done()
-		_, err := io.Copy(to, from)
+		// the wrappers keep io.Copy from taking 32 KB each way for as long as the connection is open
+		_, err := io.CopyBuffer(struct{ io.Writer }{to}, struct{ io.Reader }{from}, make([]byte, 8<<10))
 		if c, ok := to.(interface{ CloseWrite() error }); ok && err == nil {
 			_ = c.CloseWrite()
 			return

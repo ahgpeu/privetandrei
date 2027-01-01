@@ -46,6 +46,7 @@ type backupServer struct {
 	DNSServers              *string `json:"dnsServers"`
 	NumConnections          *int    `json:"numConnections"`
 	DIONLink                *string `json:"dionLink"` // this server's room
+	HomeCall                *string `json:"homeCall"` // the server is a PC at home, met in this call (pkg/proxy/home.go)
 	DIONConnections         *int    `json:"dionConnections"`
 	CredPoolCooldownSeconds *int    `json:"credPoolCooldownSeconds"`
 	TurnServerOverride      *string `json:"turnServerOverride"`
@@ -121,6 +122,7 @@ type settings struct {
 	VKLinks                                 []string // PrepareCalls; [0] is the one minted from; none = VK is off, or has no call for now
 	DIONOn                                  bool
 	DIONLink                                string // the room the settings link gave
+	HomeCall                                string
 	dionRoom                                string // the room to use: the server's own word goes first (pkg/proxy/room.go); "" = none is known, or DION is off
 	UplinkPaceKiB                           int
 	MTU                                     int
@@ -160,6 +162,7 @@ func (b *backupFile) selectSettings(name, roomDir string) (settings, error) {
 		PeerPublicKey:      strings.TrimSpace(or(s.PeerPublicKey, "")),
 		PresharedKey:       strings.TrimSpace(or(s.PresharedKey, "")),
 		TunnelAddress:      strings.TrimSpace(or(s.TunnelAddress, "192.168.102.3/24")),
+		HomeCall:           strings.TrimSpace(or(s.HomeCall, "")),
 		PeerAddress:        strings.TrimSpace(or(s.PeerAddress, "")),
 		DNSServers:         splitDNS(or(s.DNSServers, "1.1.1.1")),
 		NumConns:           or(s.NumConnections, vkConns),

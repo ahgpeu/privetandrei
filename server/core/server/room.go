@@ -1,4 +1,4 @@
-package main
+package server
 
 // The DION room of the apps' second way to this server. It is kept here alone:
 // an app asks for it inside the VPN, so only a client whose WireGuard key this

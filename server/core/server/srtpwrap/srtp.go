@@ -206,7 +206,7 @@ func Client(ctx context.Context, underlay net.PacketConn, remote net.Addr) (net.
 // Server listens on a UDP socket and yields one wrapped conn per new
 // source address.
 type Server struct {
-	raw    *net.UDPConn
+	raw    net.PacketConn
 	out    chan net.Conn
 	errCh  chan error
 	closed chan struct{}
@@ -417,6 +417,11 @@ func Listen(addr *net.UDPAddr) (*Server, error) {
 	if err := raw.SetReadBuffer(4 << 20); err != nil {
 		log.Printf("srtpwrap: receive buffer left at the OS default: %v", err)
 	}
+	return ListenOn(raw)
+}
+
+// ListenOn is Listen on a socket that is there already.
+func ListenOn(raw net.PacketConn) (*Server, error) {
 	cert, err := selfsign.GenerateSelfSigned()
 	if err != nil {
 		_ = raw.Close()
@@ -512,7 +517,7 @@ func (s *Server) shut() bool {
 func (s *Server) demux() {
 	buf := make([]byte, 2048)
 	for {
-		n, src, err := s.raw.ReadFromUDP(buf)
+		n, src, err := s.raw.ReadFrom(buf)
 		if err != nil {
 			select {
 			case <-s.closed:

@@ -80,6 +80,7 @@ func (cfg Config) overDION(base int) Config {
 	}
 	cfg.CredPoolSize = 2 // one credential seats them all, one in reserve
 	cfg.VKLink, cfg.CredCachePath, cfg.SeededTURN = "", cfg.DIONCachePath, nil
+	cfg.HomeCall = "" // VK relays do not reach DION's, nor does a PC at home (home.go)
 	cfg.TurnServer, cfg.TurnPort, cfg.TurnServers = "", "", nil
 	return cfg
 }

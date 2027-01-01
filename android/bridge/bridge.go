@@ -104,6 +104,7 @@ func Start(backupJSON, serverName, dataDir string) (string, error) {
 		PeerAddr:         st.PeerAddress,
 		TurnServers:      st.TurnServers,
 		VKLink:           st.vkLink(),
+		HomeCall:         st.HomeCall,
 		DIONLink:         st.DIONLink,
 		DIONRoomDir:      roomDir,
 		DIONConns:        st.DIONConns,

@@ -157,6 +157,9 @@ type Config struct {
 	// whatever this says: the relays are a finite set.
 	CredPoolSize int
 
+	// HomeCall is a WorkSpace call's link: the server is a PC at home, met
+	// there (home.go). SRTP over VK only; PeerAddr is where the PC was last.
+	HomeCall string
 	// DIONLink is a DION room's link: the second transport (dion.go), beside
 	// VK's when VKLink is set and alone when it is not. SRTP only.
 	// DIONCachePath is where its credentials outlive the process ("" = nowhere):
@@ -207,6 +210,7 @@ type Proxy struct {
 	peer   *net.UDPAddr
 	linkID string
 
+	home      *homeFinder           // the server is a PC at home (home.go); nil = it has an address
 	side      atomic.Pointer[Proxy] // the connections through DION, beside VK's (dion.go); nil = none
 	sideMu    sync.Mutex            // room.go changes the side while the tunnel runs
 	sideRoom  string                // the side's room; under sideMu
@@ -761,6 +765,9 @@ func NewProxy(cfg Config) *Proxy {
 		} else {
 			log.Printf("NewProxy: SeededTURN address %q is not host:port (%v) — ignoring", cfg.SeededTURN.Address, err)
 		}
+	}
+	if cfg.HomeCall != "" {
+		p.home = &homeFinder{link: cfg.HomeCall}
 	}
 	if !cfg.dion && (cfg.DIONLink != "" || cfg.DIONRoomDir != "") {
 		if p.sideRoom = cfg.DIONLink; p.sideRoom != "" {
@@ -6685,6 +6692,18 @@ func (p *Proxy) setupSRTPSession(ctx context.Context, turnAddr string, creds *TU
 	log.Printf("proxy: [conn %d] TURN relay allocated: %s (RTT %dms, local=%s)",
 		connIdx, relayConn.LocalAddr(), allocDur.Milliseconds(), ctlConn.LocalAddr())
 
+	var peer net.Addr = p.peer
+	if p.home != nil {
+		if a, err := p.homePeer(ctx, tc, relayConn); err == nil {
+			peer = a
+		} else if ctx.Err() != nil {
+			abortSetup()
+			return nil, err
+		} else { // a port may be open at home: the address of the link then does
+			log.Printf("proxy: [conn %d] %s; trying the address of the link", connIdx, homeFailureForLog(err))
+		}
+	}
+
 	timeout := p.srtpHandshakeTimeout
 	if timeout == 0 {
 		timeout = srtpwrap.HandshakeTimeout
@@ -6694,7 +6713,7 @@ func (p *Proxy) setupSRTPSession(ctx context.Context, turnAddr string, creds *TU
 	srtpConn, err, observation := observePeerHandshake(ctx, timeout, p.snapshotPeerTraffic, func(hsCtx context.Context, noteSend func()) (net.Conn, error) {
 		observed.observer.Store(&noteSend)
 		defer observed.observer.Store(nil)
-		return srtpwrap.Client(hsCtx, observed, p.peer, &p.rtpChPeak)
+		return srtpwrap.Client(hsCtx, observed, peer, &p.rtpChPeak)
 	})
 	observation.suspended = observation.suspended || p.wakeEpoch.Load() != wakeEpoch
 	p.notePeerHandshake(ctx, connIdx, generation, turnAddr, observation, err)

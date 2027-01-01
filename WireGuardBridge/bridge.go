@@ -155,6 +155,7 @@ func decodeWrapKey(useWrap bool, hexStr string) ([]byte, error) {
 type ProxyConfig struct {
 	VKLink      string   `json:"vk_link"`
 	DION        bool     `json:"dion,omitempty"`           // the second transport is on: the server is asked for its room (proxy.Config.DIONRoomDir)
+	HomeCall    string   `json:"home_call,omitempty"`      // the server is a PC at home (proxy.Config.HomeCall)
 	DIONLink    string   `json:"dion_link,omitempty"`      // the room the settings link gave (proxy.Config.DIONLink)
 	DIONConns   int      `json:"dion_num_conns,omitempty"` // 0 = the default
 	PeerAddr    string   `json:"peer_addr"`
@@ -400,6 +401,7 @@ func wgStartVKBootstrap(proxyConfigJSON *C.char) C.int32_t {
 		TurnPort:         pcfg.TurnPort,
 		TurnServers:      pcfg.TurnServers,
 		VKLink:           pcfg.VKLink,
+		HomeCall:         pcfg.HomeCall,
 		DIONLink:         pcfg.DIONLink,
 		DIONConns:        pcfg.DIONConns,
 		DIONCachePath:    dionCachePath,

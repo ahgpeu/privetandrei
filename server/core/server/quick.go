@@ -1,4 +1,4 @@
-package main
+package server
 
 // The quick relays first. A phone may hold connections of two services at once:
 // thirty over VK's relays, each policed to a few hundred KiB/s, and eight over

@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 modules() { go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}}	{{.Dir}}{{end}}{{end}}' "$@"; }
 {
 	echo "Библиотеки внутри программ privet@ndrei и их лицензии."
-	{ (cd server/core && GOOS=linux modules ./server); (cd android/bridge && GOOS=android GOARCH=arm64 CGO_ENABLED=1 modules .)
+	{ (cd server/core && GOOS=linux modules ./cmd/server); (cd android/bridge && GOOS=android GOARCH=arm64 CGO_ENABLED=1 modules .)
 		(cd WireGuardBridge && GOOS=ios GOARCH=arm64 CGO_ENABLED=1 modules -tags ios .)
 		(cd windows && GOOS=windows CGO_ENABLED=0 modules -e .); } | # -e: wintun.dll is there only after build.sh
 		sort -u -k1,1 | grep -v "^github.com/cacggghp/vk-turn-proxy" | while IFS='	' read -r path dir; do

@@ -314,8 +314,8 @@ func TestTheCancelHooksSetThePastDeadlineBeforeTheClose(t *testing.T) {
 	if b < 0 || r < 0 || b > r {
 		t.Error("setupSRTPSession's abortSetup does not re-arm a live write budget before the deallocate — after a cancel the hook's past deadline would fail it")
 	}
-	if n := strings.Count(code[strings.Index(code, "abortSetup := func() {"):], "abortSetup()"); n != 2 {
-		t.Errorf("abortSetup() is called %d times after its definition, want 2 (the permission's and the handshake's error paths)", n)
+	if n := strings.Count(code[strings.Index(code, "abortSetup := func() {"):], "abortSetup()"); n != 3 {
+		t.Errorf("abortSetup() is called %d times after its definition, want 3 (the permission's, the home PC's and the handshake's error paths)", n)
 	}
 }
 

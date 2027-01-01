@@ -8,11 +8,13 @@
 package bridge
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
 	"net"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
@@ -23,6 +25,7 @@ import (
 	"golang.zx2c4.com/wireguard/device"
 	"golang.zx2c4.com/wireguard/tun"
 
+	"github.com/cacggghp/vk-turn-proxy/pkg/outside"
 	"github.com/cacggghp/vk-turn-proxy/pkg/proxy"
 	"github.com/cacggghp/vk-turn-proxy/pkg/turnbind"
 )
@@ -41,6 +44,8 @@ type tunnel struct {
 	p    *proxy.Proxy
 	dev  *device.Device
 	prov *proxy.WrapAProvision // WRAP-A: what the server minted (Provision)
+
+	sites *outside.Sites // what goes past the VPN by its name; nil = nothing
 }
 
 // SetLogFile appends the core's log to path (the app shows its tail).
@@ -76,7 +81,8 @@ func Servers(backupJSON string) (string, error) {
 // carries when name is "") with its files in dataDir, and returns
 // {"server","mode"} as JSON; the network settings come from Provision.
 // The backup's call list is what PrepareCalls made; the first link is used.
-func Start(backupJSON, serverName, dataDir string) (string, error) {
+// sites is the list Sites returned.
+func Start(backupJSON, serverName, dataDir, sites string) (string, error) {
 	b, err := parseBackup(backupJSON)
 	if err != nil {
 		return "", err
@@ -122,7 +128,9 @@ func Start(backupJSON, serverName, dataDir string) (string, error) {
 		GOMAXPROCS:       -1,
 		CredPoolSize:     poolSize(st.NumConns),
 	})
-	cur = &tunnel{st: st, p: p}
+	cur = &tunnel{st: st, p: p, sites: outside.New(strings.Fields(sites), func(ctx context.Context, name string) ([]netip.Addr, error) {
+		return proxy.LookupOutside(ctx, name, true)
+	})}
 	netUp = true
 	log.Printf("app: server %q at %s, %d connections over %s, %d call(s), DION %v", st.ServerName, st.PeerAddress, st.NumConns,
 		map[bool]string{true: "udp", false: "tcp"}[st.UseUDP], len(st.VKLinks), st.dionRoom != "")
@@ -183,6 +191,7 @@ func Provision(timeoutMs int) (string, error) {
 		mu.Unlock()
 		log.Printf("app: WRAP-A provisioned: address %s, dns %v, mtu %d", prov.Address, dns, mtu)
 	}
+	out["dns"] = t.sites.Servers(out["dns"].([]string))
 	raw, _ := json.Marshal(out)
 	return string(raw), nil
 }
@@ -254,6 +263,12 @@ func attach(open func() (tun.Device, error)) error {
 	if err != nil {
 		return fmt.Errorf("tun: %w", err)
 	}
+	wrapped, err := cur.sites.Wrap(tdev)
+	if err != nil {
+		tdev.Close()
+		return fmt.Errorf("tun: %w", err)
+	}
+	tdev = wrapped
 	logger := &device.Logger{
 		Verbosef: device.DiscardLogf,
 		Errorf:   func(f string, a ...any) { log.Printf("(wireguard) ERROR: "+f, a...) },

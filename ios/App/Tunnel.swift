@@ -104,6 +104,14 @@ final class Tunnel: ObservableObject {
         restart()
     }
 
+    /// The sites that go past the VPN; a tunnel that is up starts again with the new list.
+    func setSites(_ text: String) throws {
+        let new = try Core.sites(text)
+        guard new != store.sites else { return }
+        store.sites = new
+        restart()
+    }
+
     /// A setting the tunnel reads at its start has changed: one that is up starts again.
     func restart() {
         guard running else { return }
@@ -157,7 +165,7 @@ final class Tunnel: ObservableObject {
         let ready = try await Core.prepareCalls(before, target.name)
         try Task.checkCancellation()
         if store.backup == before { try store.save(ready.backup) } // edited meanwhile: the edit wins, the call is found again next time
-        let config = try Core.tunnelConfig(ready.backup, server: target.name, dataDir: Store.directory.path)
+        let config = try Core.tunnelConfig(ready.backup, server: target.name, dataDir: Store.directory.path, sites: store.sites)
         forgetRelayCredentials()
 
         let proto = NETunnelProviderProtocol()

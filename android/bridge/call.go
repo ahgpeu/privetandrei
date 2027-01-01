@@ -10,6 +10,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+
+	"github.com/cacggghp/vk-turn-proxy/pkg/outside"
 )
 
 // Call runs the named function on its string arguments (a JSON array) and
@@ -45,7 +47,8 @@ func dispatch(method, argsJSON string) (string, error) {
 		"setTransport": {5, func() (string, error) { return SetTransport(a[0], a[1], a[2], a[3], a[4]) }},
 		"publicKey":    {1, func() (string, error) { return PublicKey(a[0]) }},
 		"prepareCalls": {3, func() (string, error) { return PrepareCalls(a[0], a[1], a[2]) }},
-		"tunnelConfig": {4, func() (string, error) { return TunnelConfig(a[0], a[1], a[2], a[3]) }},
+		"tunnelConfig": {5, func() (string, error) { return TunnelConfig(a[0], a[1], a[2], a[3], a[4]) }},
+		"sites":        {1, func() (string, error) { return Sites(a[0]) }},
 	}[method]
 	if !ok {
 		return "", fmt.Errorf("unknown method %q", method)
@@ -56,11 +59,18 @@ func dispatch(method, argsJSON string) (string, error) {
 	return fn.run()
 }
 
+// Sites checks the user's list of sites that go past the VPN and returns it as it is kept, one per line.
+func Sites(text string) (string, error) {
+	names, err := outside.Names(text)
+	return strings.Join(names, "\n"), err
+}
+
 // TunnelConfig is what the iOS tunnel extension starts the named server with:
 // the providerConfiguration PacketTunnelProvider.startTunnel reads, as JSON.
 // The same settings as Start; dataDir keeps this install's WRAP-A device id,
-// roomDir is the one the extension keeps the servers' DION rooms in.
-func TunnelConfig(backupJSON, serverName, dataDir, roomDir string) (string, error) {
+// roomDir is the one the extension keeps the servers' DION rooms in; sites is
+// the list that goes past the VPN, as Sites returned it.
+func TunnelConfig(backupJSON, serverName, dataDir, roomDir, sites string) (string, error) {
 	b, err := parseBackup(backupJSON)
 	if err != nil {
 		return "", err
@@ -87,11 +97,16 @@ func TunnelConfig(backupJSON, serverName, dataDir, roomDir string) (string, erro
 		"uplink_pace_kib":            st.UplinkPaceKiB,
 		"uplink_pace_burst_kib":      16,
 	}
+	dns := st.DNSServers
+	if list := outside.New(strings.Fields(sites), nil); list != nil {
+		core["sites"], core["sites_dns"] = strings.Fields(sites), dns
+		dns = list.Servers(dns)
+	}
 	out := map[string]any{
 		"server_name":    st.ServerName,
 		"peer_address":   st.PeerAddress,
 		"tunnel_address": st.TunnelAddress,
-		"dns_servers":    strings.Join(st.DNSServers, ","),
+		"dns_servers":    strings.Join(dns, ","),
 		"mtu":            fmt.Sprint(st.MTU), // the extension reads a string
 		"mtu_explicit":   st.MTUExplicit,
 		"use_wrap_a":     st.UseWrapA,

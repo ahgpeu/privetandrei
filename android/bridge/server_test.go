@@ -109,7 +109,7 @@ func TestFreshInstallPath(t *testing.T) {
 	}
 	var r struct{ Backup string }
 	_ = json.Unmarshal([]byte(out), &r)
-	if _, err := Start(r.Backup, "", t.TempDir()); err == nil || !strings.Contains(err.Error(), "call link") {
+	if _, err := Start(r.Backup, "", t.TempDir(), ""); err == nil || !strings.Contains(err.Error(), "call link") {
 		t.Fatalf("started without a call: %v", err)
 	}
 	fakeCalls(t, nil)

@@ -35,6 +35,9 @@ struct SettingsView: View {
                 Header("Главный экран")
                 option("Расширенный режим", "Пути VK и DION видны на главном экране, там же их можно выключить.", $advanced)
 
+                Header("Мимо VPN")
+                NavigationLink("Сайты мимо VPN: " + (siteCount == 0 ? "нет" : "\(siteCount)")) { SitesView() }.buttonStyle(AppButton())
+
                 Header("Импорт")
                 Button("Сканировать QR-код", action: scan).buttonStyle(AppButton())
                 Button("Вставить ссылку из буфера\nprivetandrei:// или vkturnproxy://", action: paste).buttonStyle(AppButton())
@@ -88,6 +91,8 @@ struct SettingsView: View {
         .padding(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 4))
         .card()
     }
+
+    private var siteCount: Int { store.sites.split(separator: "\n").count }
 
     private var ways: Core.Transports { Core.transports(store.backup, store.selected?.name ?? "") }
 

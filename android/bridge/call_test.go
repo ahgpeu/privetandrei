@@ -4,6 +4,7 @@ package bridge
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -31,7 +32,7 @@ func TestCall(t *testing.T) {
 	if list, _ := call(t, "servers", saved.Backup); !strings.Contains(list, `"SRTP-WRAP-A"`) {
 		t.Fatalf("servers: %s", list)
 	}
-	for _, c := range [][]string{{"nope"}, {"servers"}, {"servers", "{"}, {"tunnelConfig", saved.Backup, "A", t.TempDir(), ""}} {
+	for _, c := range [][]string{{"nope"}, {"servers"}, {"servers", "{"}, {"tunnelConfig", saved.Backup, "A", t.TempDir(), "", ""}} {
 		if _, fail := call(t, c[0], c[1:]...); fail == "" {
 			t.Errorf("%v: no error", c[0]) // the last one: no call prepared yet
 		}
@@ -48,9 +49,9 @@ func TestTunnelConfig(t *testing.T) {
 	backup := `{"version":1,"settings":{"vkLink":"https://calls.myteam.mail.ru/join/x","servers":[
 		{"serverName":"W","peerAddress":"203.0.113.5:56000","useWrapA":true,"wrapAPassword":"pa\"ss"},
 		{"serverName":"S","peerAddress":"203.0.113.6:56001","privateKey":"` + key + `","peerPublicKey":"` + key + `","tunnelAddress":"10.0.0.2/24","dnsServers":"1.1.1.1, 8.8.8.8","numConnections":20}]}}`
-	dir := t.TempDir()
+	dir, sites := t.TempDir(), ""
 	read := func(name string) (out, core map[string]any) {
-		raw, fail := call(t, "tunnelConfig", backup, name, dir, "")
+		raw, fail := call(t, "tunnelConfig", backup, name, dir, "", sites)
 		if fail != "" {
 			t.Fatal(fail)
 		}
@@ -84,6 +85,19 @@ func TestTunnelConfig(t *testing.T) {
 	}
 	if _, ok := core["use_wrap_a"]; ok {
 		t.Error("SRTP: WRAP-A keys leaked in")
+	}
+	if _, ok := core["sites"]; ok {
+		t.Error("an empty list of sites reached the tunnel")
+	}
+	sites, _ = call(t, "sites", "https://www.gosuslugi.ru/, sberbank.ru")
+	if out, core := read("S"); out["dns_servers"] != "198.18.0.53" || fmt.Sprint(core["sites"], core["sites_dns"]) != "[gosuslugi.ru sberbank.ru] [1.1.1.1 8.8.8.8]" {
+		t.Errorf("sites: dns %v, %v %v", out["dns_servers"], core["sites"], core["sites_dns"])
+	} else {
+		for _, k := range []string{"sites", "sites_dns"} {
+			if !strings.Contains(bridgeSrc, `json:"`+k+`,`) {
+				t.Errorf("ProxyConfig has no %q", k)
+			}
+		}
 	}
 	provider := source(t, "../../VKTurnProxy/PacketTunnel/PacketTunnelProvider.swift")
 	for k := range out {

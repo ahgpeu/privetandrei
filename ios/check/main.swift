@@ -33,9 +33,9 @@ func check(_ ok: Bool, _ what: String) { print(ok ? "ok   \(what)" : "FAIL \(wha
   let list = try Core.servers(e.backup)
   check(list == [Server(name: f.serverName, mode: "SRTP-WRAP-A", address: f.peerAddress)] && list[0].supported, "servers: \(list[0].subtitle)")
   check(try Core.fields(e.backup, f.serverName).wrapAPassword == f.wrapAPassword, "the password survives the round trip")
-  do { _ = try Core.tunnelConfig(e.backup, server: f.serverName, dataDir: NSTemporaryDirectory()); check(false, "no call") } catch { check(true, "without a call: \(error.localizedDescription)") }
+  do { _ = try Core.tunnelConfig(e.backup, server: f.serverName, dataDir: NSTemporaryDirectory(), sites: ""); check(false, "no call") } catch { check(true, "without a call: \(error.localizedDescription)") }
   let withCall = e.backup.replacingOccurrences(of: "\"settings\":{", with: "\"settings\":{\"vkLink\":\"https://calls.myteam.mail.ru/join/abc\",")
-  let c = try Core.tunnelConfig(withCall, server: f.serverName, dataDir: NSTemporaryDirectory())
+  let c = try Core.tunnelConfig(withCall, server: f.serverName, dataDir: NSTemporaryDirectory(), sites: "")
   check(c["use_wrap_a"] as? Bool == true && c["mtu"] as? String == "1280" && c["wg_config"] as? String == "", "tunnelConfig: \(c.keys.sorted())")
   let link = "privetandrei://import?data=" + Data(#"{"version":1,"type":"connection","settings":{"serverName":"L","peerAddress":"203.0.113.9:1","useWrapA":true,"useSrtp":false,"wrapAPassword":"x"}}"#.utf8).base64EncodedString()
   do { let l = try Core.applyLink(e.backup, link); check(try Core.servers(l.backup).count == 2, "link: \(l.summary)") } catch { check(false, "link: \(error.localizedDescription)") }

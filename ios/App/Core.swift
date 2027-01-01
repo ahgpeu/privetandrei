@@ -56,6 +56,9 @@ enum Core {
         try decode(Edit.self, call("setTransport", backup, server, name, on ? "on" : "off", rooms))
     }
 
+    /// The sites that go past the VPN, checked, one per line.
+    static func sites(_ text: String) throws -> String { try call("sites", text) }
+
     /// What is wrong with the editor's fields: field name -> words; empty when they would save.
     static func problems(_ fields: ServerFields) -> [String: String] {
         (try? decode([String: String].self, call("checkServer", fields.json()))) ?? [:]
@@ -69,8 +72,8 @@ enum Core {
     }
 
     /// The extension's providerConfiguration (PacketTunnelProvider.startTunnel reads it).
-    static func tunnelConfig(_ backup: String, server: String, dataDir: String) throws -> [String: Any] {
-        let raw = try call("tunnelConfig", backup, server, dataDir, rooms)
+    static func tunnelConfig(_ backup: String, server: String, dataDir: String, sites: String) throws -> [String: Any] {
+        let raw = try call("tunnelConfig", backup, server, dataDir, rooms, sites)
         guard let config = try JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [String: Any] else {
             throw Failure(message: "настройки туннеля не прочитаны")
         }

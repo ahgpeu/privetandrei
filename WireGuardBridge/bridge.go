@@ -67,6 +67,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"runtime/debug"
@@ -78,6 +79,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
+	"github.com/cacggghp/vk-turn-proxy/pkg/outside"
 	"github.com/cacggghp/vk-turn-proxy/pkg/proxy"
 	speedtestpkg "github.com/cacggghp/vk-turn-proxy/pkg/speedtest"
 	"github.com/cacggghp/vk-turn-proxy/pkg/turnbind"
@@ -91,6 +93,7 @@ import (
 type tunnelEntry struct {
 	device *device.Device // guarded by tunnelsMu; written once by the attach (the device owns its bind)
 	proxy  *proxy.Proxy   // set before the entry is registered; immutable after
+	sites  *outside.Sites // the same; nil = nothing goes past the VPN by its name
 }
 
 // deviceNow is the ONLY way to read an entry's device. The attach installs
@@ -159,6 +162,8 @@ type ProxyConfig struct {
 	DIONLink    string   `json:"dion_link,omitempty"`      // the room the settings link gave (proxy.Config.DIONLink)
 	DIONConns   int      `json:"dion_num_conns,omitempty"` // 0 = the default
 	PeerAddr    string   `json:"peer_addr"`
+	Sites       []string `json:"sites,omitempty"`     // they go past the VPN (pkg/outside)
+	SitesDNS    []string `json:"sites_dns,omitempty"` // the tunnel's DNS servers: the system is told another one then
 	TurnServer  string   `json:"turn_server,omitempty"`
 	TurnPort    string   `json:"turn_port,omitempty"`
 	TurnServers []string `json:"turn_servers,omitempty"` // the override as a LIST of host:port (2026-10-19); wins over the pair
@@ -447,11 +452,18 @@ func wgStartVKBootstrap(proxyConfigJSON *C.char) C.int32_t {
 		}
 	}()
 
+	// Not the system's resolver: inside the extension it would ask the tunnel.
+	sites := outside.New(pcfg.Sites, func(ctx context.Context, name string) ([]netip.Addr, error) {
+		return proxy.LookupOutside(ctx, name, false)
+	})
+	sites.Servers(pcfg.SitesDNS)
+
 	tunnelsMu.Lock()
 	id := nextID
 	nextID++
 	tunnels[id] = &tunnelEntry{
 		proxy: p,
+		sites: sites,
 		// device and bind stay nil until wgAttachWireGuard.
 	}
 	tunnelsMu.Unlock()
@@ -582,6 +594,13 @@ func wgAttachWireGuardImpl(id int32, goSettings string, tunFd int) int32 {
 		log.Printf("wgAttachWireGuard: CreateTUNFromFile failed: %s", err)
 		return -4
 	}
+	wrapped, err := entry.sites.Wrap(tunDev)
+	if err != nil {
+		log.Printf("wgAttachWireGuard: sites: %s", err)
+		tunDev.Close()
+		return -4
+	}
+	tunDev = wrapped
 	// Time the uplink read loop — see pkg/proxy/tunstats.go. Transparent
 	// wrapper: only Read is intercepted, and only to measure where the loop's
 	// time goes. It answers "is wireguard-go starved or slow?", which is the
@@ -812,6 +831,10 @@ func wgWaitWrapAProvision(tunnelHandle C.int32_t, timeoutMs C.int32_t) *C.char {
 		return C.CString("")
 	}
 
+	dns := prov.DNS
+	if entry.sites != nil && dns != "" {
+		dns = strings.Join(entry.sites.Servers(strings.Split(dns, ",")), ",")
+	}
 	out := struct {
 		PrivateKeyHex    string `json:"private_key_hex"`
 		PeerPublicKeyHex string `json:"peer_public_key_hex"`
@@ -824,7 +847,7 @@ func wgWaitWrapAProvision(tunnelHandle C.int32_t, timeoutMs C.int32_t) *C.char {
 		PrivateKeyHex:    prov.PrivateKeyHex,
 		PeerPublicKeyHex: prov.PeerPublicKeyHex,
 		Address:          prov.Address,
-		DNS:              prov.DNS,
+		DNS:              dns,
 		MTU:              prov.MTU,
 		KeepaliveSec:     prov.KeepaliveSec,
 		UAPI:             prov.UAPIConfig(),

@@ -36,7 +36,7 @@ class TunnelService : VpnService() {
         @Volatile var since = 0L // when it connected (elapsedRealtime)
         @Volatile var networkDown = false
         @Volatile var server = ""
-        @Volatile var bypass: Set<String>? = null // the apps the interface was brought up without; null while there is none
+        @Volatile var bypass: Pair<Set<String>, String>? = null // the apps and the sites the interface was brought up without; null while there is none
 
         fun backupFile(dir: File) = File(dir, "backup.json")
         fun logFile(dir: File) = File(dir, "core.log")
@@ -97,7 +97,8 @@ class TunnelService : VpnService() {
             val backup = prepareCalls(server)
             if (stopping) return
             detail = "Запускаем"
-            val started = JSONObject(Bridge.start(backup, server, filesDir.path))
+            val sites = Store(this).sites
+            val started = JSONObject(Bridge.start(backup, server, filesDir.path, sites))
             if (stopping) { Bridge.stop(); return } // a stop that ran before the core had started
             watchNetwork() // from the start, as the console's monitor: a change while the first session is awaited counts too
             var waited = 0
@@ -124,7 +125,7 @@ class TunnelService : VpnService() {
             for (app in apps) try { builder.addDisallowedApplication(app) } catch (e: PackageManager.NameNotFoundException) {} // uninstalled since
             val pfd = builder.establish() ?: throw IllegalStateException("VPN не разрешён (establish вернул null)")
             Bridge.attach(pfd.detachFd().toLong()) // the core owns the descriptor from here
-            bypass = apps
+            bypass = apps to sites
             since = android.os.SystemClock.elapsedRealtime()
             connected = true
             status = "Подключено"

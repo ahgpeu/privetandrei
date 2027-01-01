@@ -5,6 +5,8 @@ import Foundation
 final class Store: ObservableObject {
     @Published private(set) var backup = ""
     @Published private(set) var servers: [Server] = []
+    /// Sites that go past the VPN, one per line: this phone's, so not in the backup.
+    @Published var sites = UserDefaults.standard.string(forKey: "sites") ?? "" { didSet { UserDefaults.standard.set(sites, forKey: "sites") } }
     @Published private var chosen: String? = UserDefaults.standard.string(forKey: "server")
 
     /// App-private, readable after the first unlock, out of iCloud and computer backups: it holds the servers' passwords and keys.

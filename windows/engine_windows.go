@@ -126,7 +126,7 @@ func (e *engine) session(ctx context.Context, server string) (again bool, err er
 		}
 	}()
 	e.detail("Запускаем")
-	raw, err := bridge.Start(backup, server, e.dir)
+	raw, err := bridge.Start(backup, server, e.dir, "")
 	if err != nil {
 		return false, err
 	}

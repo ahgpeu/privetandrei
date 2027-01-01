@@ -81,12 +81,17 @@ class Store(private val ctx: Context) {
         get() = prefs.getStringSet("bypass", null)?.toSet() ?: emptySet()
         set(v) = prefs.edit().putStringSet("bypass", v).apply()
 
-    /** Android takes the list only when the VPN comes up: a tunnel up with another one reconnects. */
+    /** Sites that go around the VPN, one per line, as Bridge.sites returned them. */
+    var sites: String
+        get() = prefs.getString("sites", "") ?: ""
+        set(v) = prefs.edit().putString("sites", v).apply()
+
+    /** Both lists are taken only when the VPN comes up: a tunnel up with another one reconnects. */
     fun applyBypass() {
         val current = TunnelService.bypass ?: return
-        if (!TunnelService.running || current == bypass) return
+        if (!TunnelService.running || current == bypass to sites) return
         TunnelService.bypass = null // once
-        Toast.makeText(ctx, "Список приложений изменился: переподключаемся", Toast.LENGTH_LONG).show()
+        Toast.makeText(ctx, "Список изменился: переподключаемся", Toast.LENGTH_LONG).show()
         TunnelService.switchTo(ctx, TunnelService.server)
     }
 

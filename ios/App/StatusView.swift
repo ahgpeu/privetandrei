@@ -17,7 +17,8 @@ struct StatusView: View {
                 serverCard
                 powerButton.padding(.top, 24)
                 Text(headline).font(.title2).foregroundStyle(headlineColor).padding(.top, 20)
-                if let detail { Text(detail).font(.subheadline).foregroundStyle(Palette.colorOnSurfaceVariant).padding(.top, 4) }
+                // its line stays when there is nothing to say: the card below must not jump as the tunnel comes up
+                Text(detail ?? " ").font(.subheadline).foregroundStyle(Palette.colorOnSurfaceVariant).padding(.top, 4).accessibilityHidden(detail == nil)
                 if store.servers.isEmpty { hint.padding(.top, 28) } else if tunnel.running || advanced { numbers.padding(.top, 28) }
             }
             .multilineTextAlignment(.center)
@@ -102,11 +103,11 @@ struct StatusView: View {
             : "Если интернет есть, отключите и подключите снова."
     }
 
-    /// The numbers while the VPN is on. Simple: a tap opens the two ways' counts; advanced: the ways are always there, with switches.
+    /// The numbers. Simple: while the VPN is on, a tap opens the two ways' counts; advanced: always there, the ways with switches.
     private var numbers: some View {
         let ways = Core.transports(store.backup, shown?.name ?? ""), dion = tunnel.stats.dionConns ?? 0
         return VStack(spacing: 14) {
-            if tunnel.running { grid }
+            grid // in the advanced mode also while off: the switches must not jump when the button is pressed
             if advanced || expanded {
                 way("vk", "VK", ways.vk, tunnel.stats.activeConns - dion)
                 way("dion", "DION", ways.dion, dion, !ways.room ? "Сервер не настроен под DION"

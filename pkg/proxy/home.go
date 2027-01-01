@@ -257,7 +257,27 @@ func (h *Home) Run(ctx context.Context) error {
 
 func (h *Home) stay(ctx context.Context, c *callGuest) error {
 	defer context.AfterFunc(ctx, func() { _ = c.ws.Close() })()
-	var said netip.AddrPort
+	// to everybody, as soon as it is known or has changed: the call may be silent by then
+	left := make(chan struct{})
+	defer close(left)
+	go func() {
+		t := time.NewTicker(time.Second)
+		defer t.Stop()
+		var said netip.AddrPort
+		for {
+			if a, ok := h.Addr(); ok && a != said {
+				if c.tell(0, "privetHome", a) != nil {
+					return // the call is broken: hear says so too
+				}
+				said = a
+			}
+			select {
+			case <-left:
+				return
+			case <-t.C:
+			}
+		}
+	}()
 	for {
 		e, err := c.hear()
 		if err != nil {
@@ -266,12 +286,10 @@ func (h *Home) stay(ctx context.Context, c *callGuest) error {
 		if a, ok := openAddr(e.Data.Phone); ok {
 			h.Knock(a)
 		}
-		// to everybody: when it is new, and when somebody has come
-		if a, ok := h.Addr(); ok && (a != said || e.Notification == "participant-joined" || e.Notification == "registered-peer") {
+		if a, ok := h.Addr(); ok && (e.Notification == "participant-joined" || e.Notification == "registered-peer") {
 			if err := c.tell(0, "privetHome", a); err != nil {
 				return bareNetError(err)
 			}
-			said = a
 		}
 	}
 }

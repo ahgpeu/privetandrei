@@ -82,7 +82,7 @@ type sessionDialer struct {
 // timeout, from localAddr if the client was given one.
 func newSessionDialer(timeout time.Duration, localAddr *net.TCPAddr) *sessionDialer {
 	named, each := sessionDialers(timeout, localAddr)
-	return &sessionDialer{known: resolvedVKHostIPs, byName: named.DialContext, byAddress: each.DialContext, addresses: sessionDialAddressesShare(timeout)}
+	return &sessionDialer{known: resolvedVKHostIPs, byName: namedOrSpare(named), byAddress: each.DialContext, addresses: sessionDialAddressesShare(timeout)}
 }
 
 // sessionDialAddressesShare is the ceiling on how long a host's pre-resolved

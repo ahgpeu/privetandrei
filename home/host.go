@@ -156,36 +156,8 @@ func (h *host) admit(p person) error {
 	return h.dev.IpcSet("public_key=" + hexKey(public(p.Key)) + "\nreplace_allowed_ips=true\nallowed_ip=" + p.IP + "/32\n")
 }
 
-// otherDNS looks VK's names up at public servers, where the PC's own does not know them.
-func otherDNS(ctx context.Context) {
-	if ips, err := net.DefaultResolver.LookupNetIP(ctx, "ip4", "calls.okcdn.ru"); err == nil && len(ips) > 0 && ips[0].Unmap().IsGlobalUnicast() {
-		return
-	}
-	found := map[string][]string{}
-	for _, name := range []string{"calls.okcdn.ru", "calls.myteam.mail.ru"} {
-		for _, server := range []string{"77.88.8.8:53", "1.1.1.1:53"} {
-			r := &net.Resolver{PreferGo: true, Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
-				return (&net.Dialer{Timeout: 3 * time.Second}).DialContext(ctx, network, server)
-			}}
-			ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
-			ips, err := r.LookupNetIP(ctx, "ip4", name)
-			cancel()
-			if err == nil && len(ips) > 0 {
-				for _, ip := range ips {
-					found[name] = append(found[name], ip.Unmap().String())
-				}
-				break
-			}
-		}
-	}
-	if len(found) > 0 {
-		proxy.SetVKHostIPs(found)
-	}
-}
-
 // meet keeps the PC in its call; a call that is gone is replaced, and the links with it.
 func (h *host) meet(ctx context.Context) {
-	otherDNS(ctx)
 	for wait := time.Second; ctx.Err() == nil; {
 		h.mu.Lock()
 		call := h.s.Call

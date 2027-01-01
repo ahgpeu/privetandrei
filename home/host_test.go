@@ -17,7 +17,6 @@ import (
 
 	"golang.zx2c4.com/wireguard/device"
 	"golang.zx2c4.com/wireguard/tun/netstack"
-	"gvisor.dev/gvisor/pkg/tcpip"
 
 	"github.com/cacggghp/vk-turn-proxy/pkg/proxy"
 	"github.com/cacggghp/vk-turn-proxy/pkg/turnbind"
@@ -38,7 +37,7 @@ func TestAllowed(t *testing.T) {
 	} {
 		for i, lan := range []bool{false, true} {
 			n.lan.Store(lan)
-			if got := n.allowed(tcpip.AddrFromSlice(net.ParseIP(ip).To4())); got != want[i] {
+			if got := n.allowed(netip.AddrPortFrom(netip.MustParseAddr(ip), 80)); got != want[i] {
 				t.Errorf("%s, home network open %v: %v", ip, lan, got)
 			}
 		}
@@ -101,7 +100,6 @@ func phone(t *testing.T, h *host, p person, conns int) (*http.Client, *proxy.Pro
 	if err := json.Unmarshal(raw, &l); err != nil {
 		t.Fatal(err)
 	}
-	otherDNS(context.Background())
 	own, err := proxy.CreateWorkspaceCall()
 	if err != nil {
 		t.Fatal(err)

@@ -254,11 +254,11 @@ func dionCreds(ctx context.Context, raw json.RawMessage, udp bool) (*TURNCreds, 
 			if err != nil {
 				host, port = addr, "3478"
 			}
-			ips, err := net.DefaultResolver.LookupNetIP(ctx, "ip4", host)
-			if err != nil || len(ips) == 0 {
+			ips, err := LookupOutside(ctx, host, true)
+			if err != nil {
 				return nil, fmt.Errorf("dion: the relay's name: %w", err)
 			}
-			at := net.JoinHostPort(ips[0].Unmap().String(), port)
+			at := net.JoinHostPort(ips[0].String(), port)
 			return &TURNCreds{Username: s.Username, Password: s.Credential, Address: at, Addresses: []string{at}}, nil
 		}
 	}

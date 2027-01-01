@@ -46,7 +46,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var powerLabel: TextView
     private lateinit var headline: TextView
     private lateinit var detail: TextView
-    private lateinit var stats: View
     private lateinit var ways: View
     private lateinit var connsTitle: TextView
     private var expanded = false // the simple mode's counts, opened by a tap
@@ -174,10 +173,9 @@ class MainActivity : AppCompatActivity() {
                 }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             })
         }
-        stats = grid
         vk = Way("vk", "VK")
         dion = Way("dion", "DION")
-        ways = card(vertical().apply { addView(stats); addView(vk.row); addView(dion.row) })
+        ways = card(vertical().apply { addView(grid); addView(vk.row); addView(dion.row) })
             .apply { setOnClickListener { expanded = !expanded; showStatus() } }
             .also { col.addView(it); (it.layoutParams as LinearLayout.LayoutParams).topMargin = dp(4) }
 
@@ -299,9 +297,7 @@ class MainActivity : AppCompatActivity() {
         headline.text = if (lost) "Связи нет" else TunnelService.status
         headline.setTextColor(color(if (TunnelService.failed && !running) A.attr.colorError else if (on && !lost) A.attr.colorPrimary else M.attr.colorOnSurface))
         detail.text = if (lost) "Туннель восстановится сам. Если это надолго, проверьте интернет." else TunnelService.detail
-        detail.visibility = if (detail.text.isEmpty()) View.GONE else View.VISIBLE
 
-        stats.visibility = if (running) View.VISIBLE else View.GONE
         val advanced = store.advanced
         ways.visibility = if (running || advanced && current != null) View.VISIBLE else View.GONE
         ways.isClickable = !advanced
@@ -314,12 +310,11 @@ class MainActivity : AppCompatActivity() {
             on && s.optString("dion_error").isNotEmpty() -> "Не отвечает"
             else -> ""
         })
-        if (running) {
-            statValues[0].text = "${s.optInt("active_conns")}" // total_conns counts every one opened so far, not the goal
-            statValues[1].text = if (on) duration((now - TunnelService.since) / 1000) else "—"
-            statValues[2].text = bytes(s.optLong("tx_bytes"))
-            statValues[3].text = bytes(s.optLong("rx_bytes"))
-        }
+        // zeros while off, in the advanced mode: the switches below must not jump when the button is pressed
+        statValues[0].text = "${s.optInt("active_conns")}" // total_conns counts every one opened so far, not the goal
+        statValues[1].text = if (on) duration((now - TunnelService.since) / 1000) else "—"
+        statValues[2].text = bytes(s.optLong("tx_bytes"))
+        statValues[3].text = bytes(s.optLong("rx_bytes"))
 
         val newer = Updater.available(this)
         update.visibility = if (newer != null) View.VISIBLE else View.GONE

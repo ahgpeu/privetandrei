@@ -411,6 +411,12 @@ func Listen(addr *net.UDPAddr) (*Server, error) {
 	if err != nil {
 		return nil, fmt.Errorf("srtpwrap: listen %s: %w", addr, err)
 	}
+	// Every client's packets come through this one socket. The default, some 200
+	// of them, overflowed whenever the one CPU was busy with a fast download: 5-10%
+	// of a phone's packets were lost here (lv02, 2027-01-01). debian/net raises the cap.
+	if err := raw.SetReadBuffer(4 << 20); err != nil {
+		log.Printf("srtpwrap: receive buffer left at the OS default: %v", err)
+	}
 	cert, err := selfsign.GenerateSelfSigned()
 	if err != nil {
 		_ = raw.Close()

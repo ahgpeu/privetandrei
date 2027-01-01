@@ -182,7 +182,10 @@ type downlinkHub struct {
 	// smallCh carries the ACK-sized packets when -downlink-small-conns is set.
 	// Always allocated so the routing code needs no nil check on a hot path.
 	smallCh chan dlPacket
-	reseq   *resequencer // nil unless -uplink-reseq is set
+	// quickCh is the first choice while quickServing members serve it (quick.go).
+	quickCh      chan dlPacket
+	quickServing atomic.Int64
+	reseq        *resequencer // nil unless -uplink-reseq is set
 	// clock is the group's inbound clock as ONE value (groupClock): when ANY
 	// member was last heard from — stamped by every member's inbound pump beside
 	// its own (heard) — and when the group last WOKE (the inbound that ended a
@@ -280,6 +283,7 @@ func newDownlinkHub(ctx context.Context, connect, label string) (*downlinkHub, e
 		wg:      c,
 		ch:      make(chan dlPacket, dlQueueSize),
 		smallCh: make(chan dlPacket, dlQueueSize),
+		quickCh: make(chan dlPacket, quickDepth),
 	}
 	now := time.Now().UnixNano()
 	h.clock.Store(&groupClock{lastInbound: now, awakeSince: now})
@@ -327,7 +331,7 @@ func (h *downlinkHub) readLoop(ctx context.Context) {
 			}
 			return
 		}
-		if h.enqueueSmall(dlPacket{buf: p, n: n}) {
+		if h.enqueueSmall(dlPacket{buf: p, n: n}) || h.enqueueQuick(dlPacket{buf: p, n: n}) {
 			continue
 		}
 		select {
@@ -372,9 +376,19 @@ func (h *downlinkHub) serveConn(ctx context.Context, conn net.Conn, st *connStat
 	defer h.serving.Add(-1)
 	st.heardPkt.Store(h.upPkts.Load()) // a member is not deaf before its first turn
 	st.heardNs.Store(time.Now().UnixNano())
+	quick := false
+	defer h.setQuick(&quick, false)
 	for {
+		if h.stalled(st) || h.asideNow.Load().names(st) {
+			h.setQuick(&quick, false)
+		}
 		if !h.waitHeard(ctx, st) || !h.waitAside(ctx, st) {
 			return
+		}
+		h.setQuick(&quick, st.quick())
+		var quickCh chan dlPacket // nil, which never delivers, for the others
+		if quick {
+			quickCh = h.quickCh
 		}
 		if st.paceGen.Load() != paceSeen {
 			rebuild()
@@ -406,6 +420,7 @@ func (h *downlinkHub) serveConn(ctx context.Context, conn net.Conn, st *connStat
 					return
 				case <-st.kick:
 				case p = <-h.smallCh:
+				case p = <-quickCh:
 				case p = <-h.ch:
 				}
 			}
@@ -417,6 +432,7 @@ func (h *downlinkHub) serveConn(ctx context.Context, conn net.Conn, st *connStat
 				}
 				return
 			case <-st.kick:
+			case p = <-quickCh:
 			case p = <-h.ch:
 			}
 		}

@@ -67,6 +67,27 @@ func TestSettingsKept(t *testing.T) {
 	}
 }
 
+func TestNames(t *testing.T) {
+	h, err := openHost(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.s.People = []person{{"Мама", newKey(), "10.77.0.2"}, {"Папа", newKey(), "10.77.0.3"}}
+	if h.rename("10.77.0.3", " мама ") == nil || h.rename("10.77.0.3", " \n ") == nil {
+		t.Error("a taken or an empty name went through")
+	}
+	if err := h.rename("10.77.0.2", "  Мамин\nтелефон  "); err != nil {
+		t.Fatal(err)
+	}
+	again, err := openHost(filepath.Dir(h.file))
+	if err != nil || again.s.People[0].Name != "Мамин телефон" || again.s.People[0].Key != h.s.People[0].Key || again.s.People[1].Name != "Папа" {
+		t.Errorf("%v %+v", err, again.s.People)
+	}
+	if n := len([]rune(tidy(strings.Repeat("я", 99)))); n != 40 {
+		t.Errorf("a name of %d letters", n)
+	}
+}
+
 // phone is the app's transport with WireGuard in this process.
 func phone(t *testing.T, h *host, p person, conns int) (*http.Client, *proxy.Proxy) {
 	link, err := h.link(p)

@@ -12,6 +12,7 @@ require (
 	github.com/cacggghp/vk-turn-proxy v0.0.0-00010101000000-000000000000
 	github.com/cacggghp/vk-turn-proxy/server/core v0.0.0-00010101000000-000000000000
 	github.com/lxn/walk v0.0.0-20210112085537-c389da54e794
+	github.com/lxn/win v0.0.0-20210218163916-a377121e959e
 	github.com/pion/stun/v3 v3.1.1
 	golang.org/x/crypto v0.48.0
 	golang.org/x/sys v0.41.0
@@ -33,7 +34,6 @@ require (
 	github.com/google/btree v1.1.2 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/klauspost/compress v1.20.5 // indirect
-	github.com/lxn/win v0.0.0-20210218163916-a377121e959e // indirect
 	github.com/pion/dtls/v3 v3.0.10 // indirect
 	github.com/pion/logging v0.2.4 // indirect
 	github.com/pion/randutil v0.1.0 // indirect

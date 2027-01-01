@@ -18,6 +18,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -260,14 +261,48 @@ func (h *host) add(name string) (person, error) {
 		if taken[ip] {
 			continue
 		}
-		if name == "" {
+		if name = tidy(name); name == "" {
 			name = "Устройство " + strconv.Itoa(i-1)
+		}
+		if h.named(name, "") {
+			return person{}, errTaken
 		}
 		p := person{Name: name, Key: newKey(), IP: ip}
 		h.s.People = append(h.s.People, p)
 		return p, errors.Join(h.save(), h.admit(p))
 	}
 	return person{}, errors.New("свободных адресов не осталось")
+}
+
+var errTaken = errors.New("Устройство с таким именем уже есть. Выберите другое имя.")
+
+// tidy makes a name of what was typed: one line, 40 letters at most.
+func tidy(name string) string {
+	r := []rune(strings.Join(strings.Fields(name), " "))
+	return strings.TrimSpace(string(r[:min(len(r), 40)]))
+}
+
+// named tells whether another device has the name. Under mu.
+func (h *host) named(name, butIP string) bool {
+	return slices.ContainsFunc(h.s.People, func(p person) bool { return p.IP != butIP && strings.EqualFold(p.Name, name) })
+}
+
+// rename changes the name alone: the code and the connection stay.
+func (h *host) rename(ip, name string) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if name = tidy(name); name == "" {
+		return errors.New("Введите имя.")
+	}
+	if h.named(name, ip) {
+		return errTaken
+	}
+	for i := range h.s.People {
+		if h.s.People[i].IP == ip {
+			h.s.People[i].Name = name
+		}
+	}
+	return h.save()
 }
 
 func (h *host) remove(ip string) error {

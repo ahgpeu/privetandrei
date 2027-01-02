@@ -2,7 +2,7 @@
 
 ## Сборка и выпуск
 
-GitHub собирает пакеты и APK на каждый push, кроме правок одних `.md` ([build.yml](.github/workflows/build.yml)). Пробная сборка для iPhone там запускается только вручную: Actions > build > Run workflow. Тег `vX.Y` выпускает релиз. Перед тегом увеличьте `versionCode` и `versionName` в [android/app/build.gradle.kts](android/app/build.gradle.kts).
+GitHub собирает пакеты и APK на каждый push, кроме правок одних `.md` ([build.yml](.github/workflows/build.yml)). Пробная сборка для iPhone там запускается только вручную: Actions > build > Run workflow. Тег `vX.Y` выпускает релиз: пакеты, APK, обе программы для Windows, а следом, когда у GitHub найдётся Mac, и домашний сервер для Mac. Описание выпуска — верхний раздел [CHANGES.md](CHANGES.md). Перед тегом увеличьте `versionCode` и `versionName` в [android/app/build.gradle.kts](android/app/build.gradle.kts).
 
 APK подписывается ключом из секрета `ANDROID_KEYSTORE_B64`. Ключ должен оставаться одним и тем же, иначе обновления не встанут поверх установленных приложений.
 
@@ -29,13 +29,26 @@ git subtree pull --prefix=server/core --squash https://github.com/anton48/vk-tur
 
 ## Windows
 
-Пробная версия, Windows 10 и 11, x86-64 ([windows/](windows)). Логика подключения общая с Android (`android/bridge`), своё только окно, сетевой адаптер Wintun, маршруты и защита от утечек. Собирается на любой системе в `windows/build/privetandrei.exe`:
+Клиент для Windows 10 и 11, x86-64 ([windows/](windows)). Логика подключения общая с Android (`android/bridge`), своё только окно, сетевой адаптер Wintun, маршруты и защита от утечек. Собирается на любой системе в `windows/build/privetandrei.exe`:
 
 ```bash
 ./windows/build.sh 0.3
 ```
 
 Сетевая часть проверяется на настоящей Windows, без сервера ([windows.yml](.github/workflows/windows.yml)). Программа выходит в общем выпуске по тегу `vX.Y`. Отдельный тег для неё не годится: по номеру последнего выпуска обновляются приложения для Android.
+
+## Домашний сервер
+
+Программа «privet@ndrei дома» ([home/](home)): принимающий сервер, WireGuard и выход в сеть обычными сокетами (`pkg/outside`) в одном процессе, без прав администратора и без сетевого адаптера. Телефон и компьютер встречаются в звонке VK ([home.go](pkg/proxy/home.go)): компьютер сообщает свой внешний адрес и первым пишет на адреса телефона у VK, поэтому порт в роутере не нужен. Поле ссылки: `homeCall`. Окно для Windows: `home/main_windows.go`, для Mac: `home/mac/Home.swift`.
+
+```bash
+./home/build.sh 1.0
+```
+```bash
+./home/mac/build.sh 1.0
+```
+
+Вторая команда только на Mac с Xcode. Без подписи Developer ID macOS просит разрешить запуск в системных настройках.
 
 ## Сервер
 

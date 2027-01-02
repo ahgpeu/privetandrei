@@ -14,11 +14,11 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.AppCompatCheckBox
 import androidx.core.widget.doAfterTextChanged
 import app.privetandrei.bridge.Bridge
 import com.google.android.material.R as M
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
@@ -49,7 +49,7 @@ class ExclusionsActivity : AppCompatActivity() {
     private fun render() {
         body.removeAllViews()
         body.addView(card(vertical().apply {
-            for (s in store.services) addView(MaterialCheckBox(context).apply {
+            for (s in store.services) addView(AppCompatCheckBox(context).apply {
                 text = SpannableStringBuilder(s.name).apply {
                     if (s.note.isEmpty()) return@apply
                     val from = length
@@ -73,7 +73,7 @@ class ExclusionsActivity : AppCompatActivity() {
             body.addView(header("Добавлено вами"))
             body.addView(card(vertical().apply { for (site in own) addView(ownRow(site)) }))
         }
-        body.addView(button("Добавить сайт", tonal = true, ::addSite).apply { setIconResource(R.drawable.ic_add) })
+        body.addView(button("Добавить сайт", tonal = true, ::addSite).apply { setIconResource(R.drawable.ic_add); iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START })
         body.addView(note("Если в настройках телефона задан свой «Персональный DNS-сервер» или в браузере свой «Безопасный DNS», набор на них не действует."))
     }
 

@@ -88,7 +88,7 @@ class SettingsActivity : AppCompatActivity() {
         }
         if (servers.isEmpty()) body.addView(note("Серверов пока нет. Отсканируйте QR-код или вставьте ссылку, которые вам прислали."))
         else body.addView(fold("servers", "Серверы: ${servers.size}", "Выбран ${active ?: "никакой"}", list))
-        body.addView(button("Добавить сервер", tonal = true, ::addServer).apply { setIconResource(R.drawable.ic_add) })
+        body.addView(button("Добавить сервер", tonal = true, ::addServer).apply { setIconResource(R.drawable.ic_add); iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START })
 
         val ways = store.transports()
         val room = ways.getBoolean("room")

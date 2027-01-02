@@ -150,6 +150,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6 # CHANGES.md, for the notes
       - uses: actions/download-artifact@v4
         with: { path: dist, merge-multiple: true }
       - name: publish
@@ -157,9 +158,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           rm -f dist/window.png # the picture from the Windows check
+          awk '/^## /{n++; next} n==1' CHANGES.md > notes.md
+          printf '\nКак установить: https://github.com/%s#readme\n\nИсходный код этой версии: https://github.com/%s/tree/%s\n' "$GITHUB_REPOSITORY" "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" >> notes.md
           cd dist && sha256sum ./* > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" ./* -R "$GITHUB_REPOSITORY" --title "privet@ndrei ${GITHUB_REF_NAME#v}" \
-            --notes "Исходный код этой версии: https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_REF_NAME"
+            --notes-file ../notes.md
 
   # After the release, not before it: GitHub often has no free Mac, and the others must not wait for one.
   home-mac:

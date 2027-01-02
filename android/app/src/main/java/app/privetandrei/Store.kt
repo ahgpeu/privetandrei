@@ -89,7 +89,7 @@ class Store(private val ctx: Context) {
     /** Throws what is wrong with the address, to be shown. */
     fun addSite(text: String) {
         require(text.isNotBlank()) { "Введите адрес сайта" }
-        ownSites = Bridge.sites((ownSites + text).joinToString("\n")).lines()
+        ownSites = (ownSites + Bridge.sites(text).lines()).distinct()
     }
 
     class Service(val id: String, val name: String, val note: String)

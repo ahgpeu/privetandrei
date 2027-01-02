@@ -26,7 +26,8 @@ func check(_ ok: Bool, _ what: String) { print(ok ? "ok   \(what)" : "FAIL \(wha
   var f = try Core.fields("", "")
   f.useWrapA = true
   check(!Core.problems(f).isEmpty, "a new server's empty fields have problems: \(Core.problems(f).keys.sorted())")
-  let store = Store(); store.ownSites = []; store.servicesOff = []
+  let store = Store(); store.ownSites = ["ru"]; store.servicesOff = []
+  try store.addSite("rbc.ru"); check(store.ownSites == ["ru", "rbc.ru"], "a word an older build took is not in the way"); store.ownSites = []
   let all = Core.services.count
   check(all > 5 && store.excluded.count == all && store.around.isEmpty, "the set: \(all) services, and it is off")
   store.exclusions = true; store.servicesOff = ["ozon"]

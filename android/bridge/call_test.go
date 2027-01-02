@@ -8,7 +8,6 @@ import (
 	"os"
 	"strings"
 	"testing"
-
 )
 
 func call(t *testing.T, method string, args ...string) (result, failure string) {

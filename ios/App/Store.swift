@@ -66,6 +66,6 @@ final class Store: ObservableObject {
     /// Throws what is wrong with the address, to be shown.
     func addSite(_ text: String) throws {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw Core.Failure(message: "Введите адрес сайта") }
-        ownSites = try Core.sites((ownSites + [text]).joined(separator: "\n")).split(separator: "\n").map(String.init)
+        ownSites += try Core.sites(text).split(separator: "\n").map(String.init).filter { !ownSites.contains($0) }
     }
 }

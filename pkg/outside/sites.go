@@ -90,6 +90,7 @@ func hostname(s string) bool {
 // Sites is one tunnel's list. A nil one, for an empty list, changes nothing.
 type Sites struct {
 	names  nameSet
+	listed int
 	lookup func(ctx context.Context, name string) ([]netip.Addr, error)
 	server tcpip.Address // the real DNS server
 
@@ -109,20 +110,17 @@ type Sites struct {
 	tcpPast            [1 << 16]atomic.Bool // the ports whose connection, by its last SYN, goes past the tunnel: it stays where it began
 }
 
-// New takes what Names returned, and Whitelist when that is on; lookup finds IPv4 addresses past the tunnel.
+// New takes what Names returned and the services that are on, "@" with the ID; lookup finds IPv4 addresses past the tunnel.
 func New(names []string, lookup func(ctx context.Context, name string) ([]netip.Addr, error)) *Sites {
-	s := &Sites{names: nameSet{}, lookup: lookup, direct: map[tcpip.Address]bool{}, away: map[tcpip.Address]time.Time{}, failed: map[string]time.Time{}}
-	for _, n := range names {
-		if n == Whitelist {
-			for _, n := range whitelisted() {
-				s.names[n] = true
-			}
-		} else if ascii, err := idna.Lookup.ToASCII(n); err == nil && ascii != "" {
-			s.names[ascii] = true
-		}
-	}
-	if len(s.names) == 0 {
+	s := &Sites{names: nameSet{}, listed: len(names), lookup: lookup, direct: map[tcpip.Address]bool{}, away: map[tcpip.Address]time.Time{}, failed: map[string]time.Time{}}
+	if len(names) == 0 {
 		return nil
+	}
+	s.names.services(names)
+	for _, n := range names {
+		if ascii, err := idna.Lookup.ToASCII(n); err == nil && ascii != "" && n[0] != '@' {
+			s.names[ascii] = true // the user's own word is the last
+		}
 	}
 	s.server = tcpip.AddrFrom4([4]byte{1, 1, 1, 1})
 	s.ctx, s.cancel = context.WithCancel(context.Background())
@@ -160,7 +158,7 @@ func (s *Sites) Wrap(d tun.Device) (tun.Device, error) {
 	}
 	s.Device = d
 	go s.back(mtu)
-	log.Printf("sites: %d go past the VPN", len(s.names))
+	log.Printf("sites: %d entries of the list go past the VPN", s.listed)
 	return s, nil
 }
 

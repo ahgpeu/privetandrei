@@ -81,18 +81,42 @@ class Store(private val ctx: Context) {
         get() = prefs.getStringSet("bypass", null)?.toSet() ?: emptySet()
         set(v) = prefs.edit().putStringSet("bypass", v).apply()
 
-    /** Sites that go around the VPN, one per line, as Bridge.sites returned them. */
-    var sites: String
-        get() = prefs.getString("sites", "") ?: ""
-        set(v) = prefs.edit().putString("sites", v).apply()
+    /** The user's own sites that go around the VPN, as Bridge.sites returned them. */
+    var ownSites: List<String>
+        get() = (prefs.getString("sites", "") ?: "").lines().filter { it.isNotBlank() }
+        set(v) = prefs.edit().putString("sites", v.joinToString("\n")).apply()
 
-    /** What stays open under the operators' white lists goes around the VPN; the names are the core's. */
-    var whitelist: Boolean
-        get() = prefs.getBoolean("whitelist", false)
-        set(v) = prefs.edit().putBoolean("whitelist", v).apply()
+    /** Throws what is wrong with the address, to be shown. */
+    fun addSite(text: String) {
+        require(text.isNotBlank()) { "Введите адрес сайта" }
+        ownSites = Bridge.sites((ownSites + text).joinToString("\n")).lines()
+    }
 
-    /** [whitelist] and [sites] as the core takes them; the word is pkg/outside's Whitelist. */
-    val around: String get() = if (whitelist) "@whitelist\n$sites" else sites
+    class Service(val id: String, val name: String, val note: String)
+
+    /** The ready exclusions; the list and their addresses are the core's (pkg/outside/services.go). */
+    val services: List<Service> by lazy {
+        val all = JSONArray(Bridge.services())
+        (0 until all.length()).map { all.getJSONObject(it) }.map { Service(it.getString("id"), it.getString("name"), it.getString("note")) }
+    }
+
+    /** The ids the user has switched off: a service a new version brings is on. */
+    var servicesOff: Set<String>
+        get() = prefs.getStringSet("servicesOff", null)?.toSet() ?: emptySet()
+        set(v) = prefs.edit().putStringSet("servicesOff", v).apply()
+
+    /** The whole set: [services] and [ownSites]. */
+    var exclusions: Boolean
+        get() = prefs.getBoolean("exclusions", false)
+        set(v) = prefs.edit().putBoolean("exclusions", v).apply()
+
+    /** How many entries the set has, whether it is on or not. */
+    val excluded: Int get() = entries().size
+
+    private fun entries() = services.filter { it.id !in servicesOff }.map { "@" + it.id } + ownSites
+
+    /** The set as the core takes it, nothing when it is off. */
+    val around: String get() = if (exclusions) entries().joinToString("\n") else ""
 
     /** All of it is taken only when the VPN comes up: a tunnel up with something else reconnects. */
     fun applyBypass() {

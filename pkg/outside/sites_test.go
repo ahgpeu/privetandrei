@@ -27,7 +27,7 @@ func TestNames(t *testing.T) {
 	if err != nil || strings.Join(got, " ") != "gosuslugi.ru sberbank.ru ru госуслуги.рф" {
 		t.Errorf("%q %v", got, err)
 	}
-	for _, bad := range []string{"10.0.0.1", "a b..c", "http://", "a_b?c.ru", Whitelist, strings.Repeat("a", 64) + ".ru"} {
+	for _, bad := range []string{"10.0.0.1", "a b..c", "http://", "a_b?c.ru", "@vk", strings.Repeat("a", 64) + ".ru"} {
 		if got, err := Names(bad); err == nil {
 			t.Errorf("%q is taken as %q", bad, got)
 		}
@@ -245,17 +245,48 @@ func answerFrom(ip header.IPv4, u header.UDP, raw []byte) []byte {
 	return b
 }
 
-func TestWhitelist(t *testing.T) {
-	s := New([]string{Whitelist, "example.com"}, nil)
-	for name, want := range map[string]bool{"online.sberbank.ru": true, "sun9-1.userapi.com": true, "www.gosuslugi.ru": true, "example.com": true, "ru": false, "youtube.com": false, "com": false, "notvk.com": false, "api.ipify.org": false} {
-		if s.names.has(name) != want {
-			t.Errorf("%s: listed %v", name, !want)
+func TestServices(t *testing.T) {
+	var all []string
+	ids := map[string]bool{}
+	for _, v := range Services {
+		if ids[v.ID] || v.Name == "" || v.names == "" || strings.ContainsAny(v.ID, " \n,") {
+			t.Errorf("%+v", v)
+		}
+		ids[v.ID] = true
+		all = append(all, "@"+v.ID)
+	}
+	but := func(off string) (on []string) {
+		for _, n := range all {
+			if n != off {
+				on = append(on, n)
+			}
+		}
+		return on
+	}
+	for _, c := range []struct {
+		list []string
+		want map[string]bool
+	}{
+		{all, map[string]bool{"lk.gosuslugi.ru": true, "lknpd.nalog.ru": true, "www.nalog.gov.ru": true, "sun9-1.userapi.com": true, "www.ozon.ru": true, "rbc.ru": false, "online.sberbank.ru": false, "youtube.com": false, "ru": false, "gov.ru": false, "notvk.com": false}},
+		{but("@npd"), map[string]bool{"lknpd.nalog.ru": false, "lkfl2.nalog.ru": true}},
+		{but("@nalog"), map[string]bool{"lknpd.nalog.ru": true, "lkfl2.nalog.ru": false}},
+		{but("@vk"), map[string]bool{"vk.com": false, "i.okcdn.ru": true}},
+		{append(but("@yandex"), "yandex.ru"), map[string]bool{"mail.yandex.ru": true, "yandex.net": false}},
+		{[]string{"rbc.ru"}, map[string]bool{"www.rbc.ru": true, "vk.com": false}},
+		{[]string{"@gone"}, map[string]bool{"vk.com": false, "gone": false}}, // from another version: the tunnel still needs our DNS
+	} {
+		s := New(c.list, nil)
+		for name, want := range c.want {
+			if s.names.has(name) != want {
+				t.Errorf("%v: %s goes past the VPN: %v", c.list, name, !want)
+			}
 		}
 	}
-	if only := New([]string{"example.com"}, nil); only.names.has("vk.com") {
-		t.Error("the switch is on by itself")
+	if New(nil, nil) != nil {
+		t.Error("an empty list changes something")
 	}
 
+	s := New([]string{"@vk"}, nil)
 	answer := func(name string, a [4]byte) []byte {
 		n := dnsmessage.MustNewName(name + ".")
 		m := dnsmessage.Message{Header: dnsmessage.Header{Response: true}, Questions: []dnsmessage.Question{{Name: n, Type: dnsmessage.TypeA, Class: dnsmessage.ClassINET}}, Answers: []dnsmessage.Resource{

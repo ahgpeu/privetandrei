@@ -56,6 +56,10 @@ enum Core {
         try decode(Edit.self, call("setTransport", backup, server, name, on ? "on" : "off", rooms))
     }
 
+    struct Service: Decodable, Identifiable { let id, name, note: String }
+    /// The ready exclusions; in the list of sites "@" and the id stand for one.
+    static let services: [Service] = (try? decode([Service].self, call("services"))) ?? []
+
     /// The sites that go past the VPN, checked, one per line.
     static func sites(_ text: String) throws -> String { try call("sites", text) }
 

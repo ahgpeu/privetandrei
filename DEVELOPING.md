@@ -23,9 +23,9 @@ git subtree pull --prefix=server/core --squash https://github.com/anton48/vk-tur
 
 После смены зависимостей обновите [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt): `tools/licenses.sh`.
 
-## Список для «Белые списки напрямую»
+## Набор исключений
 
-Перед выпуском обновите имена: `tools/whitelist.py`. Они из hxehex/russia-mobile-internet-whitelist и hydraponique/roscomvpn-geosite. Что напрямую не отвечает, приложение само пускает через VPN.
+Готовые службы и их адреса: `pkg/outside/services.go`, общий для Android и iPhone. Новая служба у всех появится включённой, выключенные пользователем останутся выключенными. Что напрямую не отвечает, приложение само пускает через VPN.
 
 ## Windows
 

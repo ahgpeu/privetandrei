@@ -100,13 +100,12 @@ class SettingsActivity : AppCompatActivity() {
             if (room) ({ askConns("dion", "DION", ways.getInt("dionConns"), "От 1 до 32, обычно 8") }) else null) { store.setTransport("dion", it, ::render) })
 
         body.addView(header("Мимо VPN"))
-        body.addView(option("Белые списки напрямую", "Сбер, Госуслуги, Ozon, Яндекс, VK и другие, что открываются при белых списках, идут мимо VPN. Остальное — через VPN.", store.whitelist) { store.whitelist = it; store.applyBypass() })
-        val bypass = store.bypass.count { runCatching { packageManager.getApplicationInfo(it, 0) }.isSuccess } // without the uninstalled
-        val sites = store.sites.lines().count { it.isNotBlank() }
         body.addView(card(vertical().apply {
-            addView(row("Свои приложения", if (bypass == 0) "нет" else "$bypass") { startActivity(Intent(context, AppsActivity::class.java)) })
-            addView(row("Свои сайты", if (sites == 0) "нет" else "$sites") { startActivity(Intent(context, SitesActivity::class.java)) })
+            addView(toggle("Набор исключений", "Идёт напрямую. Остальное через VPN.", store.exclusions) { store.exclusions = it; store.applyBypass() })
+            addView(row("Что в наборе", "${store.excluded}") { startActivity(Intent(context, ExclusionsActivity::class.java)) })
         }))
+        val bypass = store.bypass.count { runCatching { packageManager.getApplicationInfo(it, 0) }.isSuccess } // without the uninstalled
+        body.addView(card(row("Приложения", if (bypass == 0) "нет" else "$bypass") { startActivity(Intent(this, AppsActivity::class.java)) }))
 
         body.addView(header("Приложение"))
         body.addView(card(vertical().apply {
@@ -190,7 +189,9 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    private fun option(title: String, what: String, on: Boolean, edit: (() -> Unit)? = null, change: (Boolean) -> Unit) = card(LinearLayout(this).apply {
+    private fun option(title: String, what: String, on: Boolean, edit: (() -> Unit)? = null, change: (Boolean) -> Unit) = card(toggle(title, what, on, edit, change))
+
+    private fun toggle(title: String, what: String, on: Boolean, edit: (() -> Unit)? = null, change: (Boolean) -> Unit) = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(16), dp(10), dp(12), dp(10))
         addView(vertical().apply {
@@ -207,7 +208,7 @@ class SettingsActivity : AppCompatActivity() {
             contentDescription = title
             setOnCheckedChangeListener { _, now -> change(now) }
         })
-    })
+    }
 
     private fun askConns(name: String, title: String, now: Int, limits: String) {
         val box = TextInputLayout(this, null, M.attr.textInputOutlinedStyle).apply { hint = "Соединений"; helperText = limits }
@@ -237,13 +238,6 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun asset(name: String) = assets.open(name).bufferedReader().use { it.readText() }
-
-    private fun button(label: String, tonal: Boolean = false, click: () -> Unit) =
-        MaterialButton(this, null, if (tonal) M.attr.materialButtonTonalStyle else M.attr.materialButtonOutlinedStyle).apply {
-            text = label
-            setOnClickListener { click() }
-            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
-        }
 
     private fun editServer(name: String) = startActivity(Intent(this, ServerEditActivity::class.java).putExtra(ServerEditActivity.EXTRA_NAME, name))
 

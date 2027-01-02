@@ -104,17 +104,9 @@ final class Tunnel: ObservableObject {
         restart()
     }
 
-    /// The sites that go past the VPN; a tunnel that is up starts again with the new list.
-    func setSites(_ text: String) throws {
-        let new = try Core.sites(text)
-        guard new != store.sites else { return }
-        store.sites = new
-        restart()
-    }
-
-    /// What stays open under the operators' white lists, past the VPN.
-    func setWhitelist(_ on: Bool) {
-        store.whitelist = on
+    /// The set of exclusions as a whole; a tunnel that is up starts again with it or without.
+    func setExclusions(_ on: Bool) {
+        store.exclusions = on
         restart()
     }
 

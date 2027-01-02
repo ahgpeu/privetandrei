@@ -26,6 +26,16 @@ func check(_ ok: Bool, _ what: String) { print(ok ? "ok   \(what)" : "FAIL \(wha
   var f = try Core.fields("", "")
   f.useWrapA = true
   check(!Core.problems(f).isEmpty, "a new server's empty fields have problems: \(Core.problems(f).keys.sorted())")
+  let store = Store(); store.ownSites = []; store.servicesOff = []
+  let all = Core.services.count
+  check(all > 5 && store.excluded.count == all && store.around.isEmpty, "the set: \(all) services, and it is off")
+  store.exclusions = true; store.servicesOff = ["ozon"]
+  try store.addSite("https://www.rbc.ru/news"); try store.addSite("lenta.ru"); try store.addSite("rbc.ru")
+  check(store.ownSites == ["rbc.ru", "lenta.ru"] && store.around.hasSuffix("@wildberries\nrbc.ru\nlenta.ru"), "a service off, own sites added once")
+  for bad in ["", "не сайт", "@vk"] { do { try store.addSite(bad); check(false, "taken: \(bad)") } catch { check(store.ownSites.count == 2, "refused: \(error.localizedDescription)") } }
+  store.ownSites.removeAll { $0 == "rbc.ru" }
+  let again = Store(); check(again.ownSites == ["lenta.ru"] && again.servicesOff == ["ozon"] && again.exclusions, "a site deleted, and it is remembered")
+  store.exclusions = false; store.ownSites = []; store.servicesOff = []
   f.serverName = "Мой \"сервер\""; f.peerAddress = "203.0.113.5:56000"; f.wrapAPassword = "p\"\\я"
   check(Core.problems(f).isEmpty, "filled: none")
   let e = try Core.saveServer("", original: "", f)

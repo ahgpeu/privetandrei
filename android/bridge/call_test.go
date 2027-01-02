@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cacggghp/vk-turn-proxy/pkg/outside"
 )
 
 func call(t *testing.T, method string, args ...string) (result, failure string) {
@@ -101,14 +100,12 @@ func TestTunnelConfig(t *testing.T) {
 			}
 		}
 	}
-	sites = outside.Whitelist + "\n" // what the apps send with the switch on and no sites
-	if out, core := read("S"); out["dns_servers"] != "198.18.0.53" || fmt.Sprint(core["sites"]) != "[@whitelist]" {
-		t.Errorf("the switch: dns %v, %v", out["dns_servers"], core["sites"])
+	sites = "@yandex\n@npd\n" // two services and no sites of the user's own
+	if out, core := read("S"); out["dns_servers"] != "198.18.0.53" || fmt.Sprint(core["sites"]) != "[@yandex @npd]" {
+		t.Errorf("services: dns %v, %v", out["dns_servers"], core["sites"])
 	}
-	for _, app := range []string{"../app/src/main/java/app/privetandrei/Store.kt", "../../ios/App/Store.swift"} {
-		if !strings.Contains(source(t, app), `"`+outside.Whitelist+`\n`) {
-			t.Errorf("%s does not say %s", app, outside.Whitelist)
-		}
+	if list, _ := call(t, "services"); !strings.Contains(list, `{"id":"npd","name":"Мой налог","note":"Для самозанятых"}`) {
+		t.Errorf("services: %s", list)
 	}
 	provider := source(t, "../../VKTurnProxy/PacketTunnel/PacketTunnelProvider.swift")
 	for k := range out {

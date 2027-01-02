@@ -5,12 +5,18 @@ import Foundation
 final class Store: ObservableObject {
     @Published private(set) var backup = ""
     @Published private(set) var servers: [Server] = []
-    /// What stays open under the operators' white lists goes past the VPN; the names are the core's.
-    @Published var whitelist = UserDefaults.standard.bool(forKey: "whitelist") { didSet { UserDefaults.standard.set(whitelist, forKey: "whitelist") } }
-    /// Both as the core takes them; the word is pkg/outside's Whitelist.
-    var around: String { whitelist ? "@whitelist\n" + sites : sites }
-    /// Sites that go past the VPN, one per line: this phone's, so not in the backup.
-    @Published var sites = UserDefaults.standard.string(forKey: "sites") ?? "" { didSet { UserDefaults.standard.set(sites, forKey: "sites") } }
+    /// The set of exclusions, past the VPN: the core's ready services (pkg/outside/services.go) and the user's own sites.
+    @Published var exclusions = UserDefaults.standard.bool(forKey: "exclusions") { didSet { UserDefaults.standard.set(exclusions, forKey: "exclusions") } }
+    /// The ids the user has switched off: a service a new version brings is on.
+    @Published var servicesOff = Set(UserDefaults.standard.stringArray(forKey: "servicesOff") ?? []) { didSet { UserDefaults.standard.set(Array(servicesOff), forKey: "servicesOff") } }
+    /// As the core returned them. This phone's, so not in the backup.
+    @Published var ownSites = (UserDefaults.standard.string(forKey: "sites") ?? "").split(separator: "\n").map(String.init) {
+        didSet { UserDefaults.standard.set(ownSites.joined(separator: "\n"), forKey: "sites") }
+    }
+    /// What is in the set, whether it is on or not.
+    var excluded: [String] { Core.services.map(\.id).filter { !servicesOff.contains($0) }.map { "@" + $0 } + ownSites }
+    /// The set as the core takes it, nothing when it is off.
+    var around: String { exclusions ? excluded.joined(separator: "\n") : "" }
     @Published private var chosen: String? = UserDefaults.standard.string(forKey: "server")
 
     /// App-private, readable after the first unlock, out of iCloud and computer backups: it holds the servers' passwords and keys.
@@ -56,4 +62,10 @@ final class Store: ObservableObject {
     }
 
     func delete(_ name: String) throws { try save(Core.deleteServer(backup, name).backup) }
+
+    /// Throws what is wrong with the address, to be shown.
+    func addSite(_ text: String) throws {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw Core.Failure(message: "Введите адрес сайта") }
+        ownSites = try Core.sites((ownSites + [text]).joined(separator: "\n")).split(separator: "\n").map(String.init)
+    }
 }

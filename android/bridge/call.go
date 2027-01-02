@@ -49,6 +49,7 @@ func dispatch(method, argsJSON string) (string, error) {
 		"prepareCalls": {3, func() (string, error) { return PrepareCalls(a[0], a[1], a[2]) }},
 		"tunnelConfig": {5, func() (string, error) { return TunnelConfig(a[0], a[1], a[2], a[3], a[4]) }},
 		"sites":        {1, func() (string, error) { return Sites(a[0]) }},
+		"services":     {0, func() (string, error) { return Services(), nil }},
 	}[method]
 	if !ok {
 		return "", fmt.Errorf("unknown method %q", method)
@@ -65,11 +66,17 @@ func Sites(text string) (string, error) {
 	return strings.Join(names, "\n"), err
 }
 
+// Services are the ready exclusions, as JSON: [{"id","name","note"}]. In the list of sites "@" and the id stand for one.
+func Services() string {
+	raw, _ := json.Marshal(outside.Services)
+	return string(raw)
+}
+
 // TunnelConfig is what the iOS tunnel extension starts the named server with:
 // the providerConfiguration PacketTunnelProvider.startTunnel reads, as JSON.
 // The same settings as Start; dataDir keeps this install's WRAP-A device id,
 // roomDir is the one the extension keeps the servers' DION rooms in; sites is
-// the list that goes past the VPN, as Sites returned it.
+// the list that goes past the VPN: what Sites returned, and "@" with the id for a service.
 func TunnelConfig(backupJSON, serverName, dataDir, roomDir, sites string) (string, error) {
 	b, err := parseBackup(backupJSON)
 	if err != nil {

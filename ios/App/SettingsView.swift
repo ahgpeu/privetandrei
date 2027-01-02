@@ -33,9 +33,11 @@ struct SettingsView: View {
                        way("dion", ways.dion), edit: ways.room ? { askConns("dion", ways.dionConns) } : nil)
 
                 Header("Мимо VPN")
-                option("Белые списки напрямую", "Сбер, Госуслуги, Ozon, Яндекс, VK и другие, что открываются при белых списках, идут мимо VPN. Остальное — через VPN.",
-                       Binding(get: { store.whitelist }, set: { tunnel.setWhitelist($0) }))
-                NavigationLink { SitesView() } label: { line("Свои сайты", siteCount == 0 ? "нет" : "\(siteCount)") }.buttonStyle(.plain).card()
+                VStack(spacing: 0) {
+                    toggle("Набор исключений", "Идёт напрямую. Остальное через VPN.", Binding(get: { store.exclusions }, set: { tunnel.setExclusions($0) }))
+                    NavigationLink { ExclusionsView() } label: { line("Что в наборе", "\(store.excluded.count)") }.buttonStyle(.plain)
+                }
+                .card()
 
                 Header("Приложение")
                 fold("about", "О приложении", "Версия \(Self.version), сборка \(Self.build)") {
@@ -131,8 +133,6 @@ struct SettingsView: View {
         .contentShape(Rectangle())
     }
 
-    private var siteCount: Int { store.sites.split(separator: "\n").count }
-
     private var ways: Core.Transports { Core.transports(store.backup, store.selected?.name ?? "") }
 
     private func way(_ name: String, _ on: Bool) -> Binding<Bool> {
@@ -146,6 +146,10 @@ struct SettingsView: View {
     private func askConns(_ name: String, _ now: Int) { count = "\(now)"; counting = name }
 
     private func option(_ title: String, _ what: String, _ on: Binding<Bool>, edit: (() -> Void)? = nil) -> some View {
+        toggle(title, what, on, edit: edit).card()
+    }
+
+    private func toggle(_ title: String, _ what: String, _ on: Binding<Bool>, edit: (() -> Void)? = nil) -> some View {
         Toggle(isOn: on) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
@@ -158,7 +162,6 @@ struct SettingsView: View {
         }
         .tint(Palette.colorPrimary)
         .padding(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
-        .card()
     }
 
     private func icon(_ name: String) -> some View {

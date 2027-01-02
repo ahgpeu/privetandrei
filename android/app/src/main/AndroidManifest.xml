@@ -65,7 +65,7 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".SitesActivity"
+            android:name=".ExclusionsActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 

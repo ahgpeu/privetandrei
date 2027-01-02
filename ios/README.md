@@ -1,6 +1,6 @@
 # privet@ndrei для iPhone
 
-<p align="center"><img src="../docs/img/iphone.png" alt="Главный экран, добавление сервера, набор исключений" width="820"></p>
+<p align="center"><img src="../docs/img/iphone.png" alt="Главный экран, добавление сервера, набор исключений" width="620"></p>
 
 Нужна iOS 16 или новее. Установка: поставьте из App Store приложение [TestFlight](https://apps.apple.com/app/testflight/id899247664), затем откройте на iPhone ссылку [установить privet@ndrei](https://testflight.apple.com/join/yZdjHuJW), нажмите «Принять» и «Установить».
 

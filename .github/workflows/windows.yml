@@ -1,11 +1,11 @@
-# The Windows trial on a real Windows: the network part (no server needed) and a look at the window.
-# build.yml runs it for a tag vX.Y and publishes the program beside Android and the server.
+# The Windows programs on a real Windows: the client (its network part, no server needed, and a look
+# at the window) and the server at home. build.yml runs it for a tag vX.Y and publishes both.
 name: windows
 
 on:
   push:
     branches: [main]
-    paths: ["windows/**", "android/bridge/**", "pkg/**", ".github/workflows/windows.yml"]
+    paths: ["windows/**", "home/**", "server/core/**", "android/bridge/**", "pkg/**", ".github/workflows/windows.yml"]
   workflow_dispatch:
   workflow_call:
 
@@ -21,16 +21,19 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version: "1.27.x"
-          cache-dependency-path: windows/go.sum
+          cache-dependency-path: |
+            windows/go.sum
+            home/go.sum
       - name: build
         shell: bash
         run: |
           case $GITHUB_REF in refs/tags/v*) v=${GITHUB_REF_NAME#v} ;; *) v=git-${GITHUB_SHA::7} ;; esac
           ./windows/build.sh "$v" 2>&1 | tee -a out.log
-          cp THIRD_PARTY_LICENSES.txt windows/build/
+          ./home/build.sh "$v" 2>&1 | tee -a out.log
+          cp THIRD_PARTY_LICENSES.txt home/build/privetandrei-home.exe windows/build/
       - name: test
         shell: bash
-        run: cd windows && { go vet . && go test -count=1 .; } 2>&1 | tee -a ../out.log
+        run: for d in windows home; do (cd $d && go vet . && go test -count=1 .) 2>&1 | tee -a out.log; done
       - name: the network part
         shell: bash
         env: { PRIVET_NET_TEST: 1 }
@@ -60,5 +63,6 @@ jobs:
           name: windows
           path: |
             windows/build/privetandrei.exe
+            windows/build/privetandrei-home.exe
             windows/build/THIRD_PARTY_LICENSES.txt
           if-no-files-found: error

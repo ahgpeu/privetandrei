@@ -1,10 +1,10 @@
 #!/bin/sh
-# Builds ../build/privetandrei-home.app on a Mac with Xcode: mac/build.sh [version] [signing identity]
-# Without an identity the program runs on this Mac only.
+# Builds the program for the Mac and its zip for a release, on a Mac with Xcode: mac/build.sh [version] [signing identity]
+# Without an identity it is signed for nobody: macOS lets it run once it is allowed in System Settings.
 set -eu
 cd "$(dirname "$0")/.."
-A=build/privetandrei-home.app/Contents
-rm -rf build/privetandrei-home.app build/mac && mkdir -p $A/MacOS $A/Resources build/mac/icon.iconset
+app="build/privet@ndrei дома.app" A=build/mac/app/Contents
+rm -rf "$app" build/mac && mkdir -p $A/MacOS $A/Resources build/mac/icon.iconset
 export MACOSX_DEPLOYMENT_TARGET=14.0
 for arch in arm64 amd64; do
   clang=arm64; [ $arch = arm64 ] || clang=x86_64
@@ -23,4 +23,6 @@ done
 iconutil -c icns build/mac/icon.iconset -o $A/Resources/icon.icns
 cp mac/Info.plist $A/Info.plist
 plutil -replace CFBundleShortVersionString -string "${1:-dev}" $A/Info.plist
-codesign --force --options runtime --sign "${2:--}" build/privetandrei-home.app
+mv build/mac/app "$app"
+codesign --force --options runtime --sign "${2:--}" "$app"
+ditto -c -k --keepParent "$app" build/privetandrei-home-mac.zip

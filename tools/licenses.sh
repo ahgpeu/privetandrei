@@ -9,6 +9,7 @@ modules() { go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}}	{{.Dir}}
 	echo "Библиотеки внутри программ privet@ndrei и их лицензии."
 	{ (cd server/core && GOOS=linux modules ./cmd/server); (cd android/bridge && GOOS=android GOARCH=arm64 CGO_ENABLED=1 modules .)
 		(cd WireGuardBridge && GOOS=ios GOARCH=arm64 CGO_ENABLED=1 modules -tags ios .)
+		(cd home && GOOS=windows CGO_ENABLED=0 modules . && GOOS=darwin CGO_ENABLED=1 modules .)
 		(cd windows && GOOS=windows CGO_ENABLED=0 modules -e .); } | # -e: wintun.dll is there only after build.sh
 		sort -u -k1,1 | grep -v "^github.com/cacggghp/vk-turn-proxy" | while IFS='	' read -r path dir; do
 		printf '\n===== %s\n\n' "$path"
@@ -19,7 +20,7 @@ modules() { go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}}	{{.Dir}}
 		fi
 	done
 	printf '\n===== AndroidX, Material Components for Android, Kotlin, ZXing, ZXing Android Embedded (Android app)\n\nApache License 2.0, the same text as under github.com/cbeuw/connutil.\n'
-	printf '\n===== Wintun, the network driver (Windows app)\n\n'
+	printf '\n===== Wintun, the network driver (Windows client)\n\n'
 	cat windows/wintun-LICENSE.txt
 	printf '\n===== Go: runtime and standard library\n\n'
 	cat "$(go env GOROOT)/LICENSE"

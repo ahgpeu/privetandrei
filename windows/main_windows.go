@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// privet@ndrei for Windows, a trial: one window with the server, the button and the log.
+// privet@ndrei for Windows: one window with the server, the button and the log.
 package main
 
 import (

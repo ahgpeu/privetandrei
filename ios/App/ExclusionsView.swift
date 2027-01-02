@@ -44,16 +44,14 @@ struct ExclusionsView: View {
                     if !service.note.isEmpty { Text(service.note).font(.footnote).foregroundStyle(Palette.colorOnSurfaceVariant) }
                 }
                 Spacer(minLength: 0)
-                Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(on ? Palette.colorPrimary : Palette.colorOutline)
+                Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(on ? Palette.colorPrimary : Palette.colorOutline).accessibilityHidden(true)
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 50)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(service.note.isEmpty ? service.name : "\(service.name), \(service.note)")
-        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private func own(_ name: String) -> some View {

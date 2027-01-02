@@ -43,7 +43,7 @@
 
 <p align="center"><img src="docs/img/android.png" alt="Приложение для Android" width="580"></p>
 
-Нужен Android 7 или новее.
+Нужен Android 8 или новее.
 
 1. Скачайте на телефон приложение: [privetandrei.apk](https://github.com/ahgpeu/privetandrei/releases/latest/download/privetandrei.apk).
 2. Откройте скачанный файл. Телефон предупредит, что приложение не из магазина, и попросит разрешить установку. Разрешите. Если Google предложит проверить приложение, согласитесь.

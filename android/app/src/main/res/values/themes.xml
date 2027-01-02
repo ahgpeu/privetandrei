@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Always dark: black and greys, mandarin orange for what is on or can be pressed -->
 <resources>
+    <color name="background">#101012</color>
     <style name="Theme.App" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">#FF8C1A</item>
         <item name="colorOnPrimary">#1F1000</item>
@@ -15,6 +16,8 @@
         <item name="colorError">#FF6B5E</item>
         <item name="colorOnError">#2D0200</item>
         <item name="android:colorBackground">#101012</item>
+        <!-- by name: Android 9 and older do not paint a window whose background is a bare number -->
+        <item name="android:windowBackground">@color/background</item>
         <item name="colorOnBackground">#ECEAE7</item>
         <item name="colorSurface">#101012</item>
         <item name="colorOnSurface">#ECEAE7</item>

@@ -64,7 +64,7 @@ func Names(text string) ([]string, error) {
 		name, _, _ = strings.Cut(name, ":")
 		name = strings.TrimPrefix(strings.Trim(strings.ToLower(strings.TrimPrefix(name, "*.")), "."), "www.")
 		ascii, err := idna.Lookup.ToASCII(name)
-		if _, isIP := netip.ParseAddr(name); err != nil || ascii == "" || isIP == nil || !hostname(ascii) {
+		if _, isIP := netip.ParseAddr(name); err != nil || !strings.Contains(ascii, ".") || isIP == nil || !hostname(ascii) {
 			return nil, fmt.Errorf("«%s» не похоже на адрес сайта. Пример: gosuslugi.ru", f)
 		}
 		if !seen[ascii] {

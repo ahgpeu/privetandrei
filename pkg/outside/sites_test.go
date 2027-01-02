@@ -23,11 +23,11 @@ import (
 )
 
 func TestNames(t *testing.T) {
-	got, err := Names("https://www.Gosuslugi.ru/help?a=b\n*.sberbank.ru, ru;  госуслуги.рф\ngosuslugi.ru.\n")
-	if err != nil || strings.Join(got, " ") != "gosuslugi.ru sberbank.ru ru госуслуги.рф" {
+	got, err := Names("https://www.Gosuslugi.ru/help?a=b\n*.sberbank.ru,  госуслуги.рф\ngosuslugi.ru.\n")
+	if err != nil || strings.Join(got, " ") != "gosuslugi.ru sberbank.ru госуслуги.рф" {
 		t.Errorf("%q %v", got, err)
 	}
-	for _, bad := range []string{"10.0.0.1", "a b..c", "http://", "a_b?c.ru", "@vk", strings.Repeat("a", 64) + ".ru"} {
+	for _, bad := range []string{"10.0.0.1", "a b..c", "http://", "a_b?c.ru", "@vk", "ru", "не сайт", strings.Repeat("a", 64) + ".ru"} {
 		if got, err := Names(bad); err == nil {
 			t.Errorf("%q is taken as %q", bad, got)
 		}

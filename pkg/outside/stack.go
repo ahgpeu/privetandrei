@@ -154,7 +154,8 @@ func (t *Stack) tcp(r *tcp.ForwarderRequest) {
 	if err != nil {
 		var ne net.Error
 		// not when the phone itself has no network: that says nothing about the address
-		silent := t.o.Silent != nil && (errors.As(err, &ne) && ne.Timeout() || errors.Is(err, syscall.ECONNREFUSED) || errors.Is(err, syscall.ECONNRESET))
+		silent := t.o.Silent != nil && (errors.As(err, &ne) && ne.Timeout() || errors.Is(err, syscall.ECONNREFUSED) ||
+			errors.Is(err, syscall.ECONNRESET) || errors.Is(err, syscall.EHOSTUNREACH)) // the last is also what a filter's ICMP makes
 		if silent {
 			t.o.Silent(netip.AddrFrom4(id.LocalAddress.As4()))
 		}

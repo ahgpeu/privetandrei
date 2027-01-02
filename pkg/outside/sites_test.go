@@ -12,6 +12,7 @@ import (
 	"os"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -159,19 +160,26 @@ func TestSitesGoPastTheTunnel(t *testing.T) {
 	}
 
 	// An address that does not answer past the tunnel is reached through it, by the same connection.
-	dial = func(network, to string, _ time.Duration) (net.Conn, error) {
-		return nil, &net.OpError{Op: "dial", Err: os.ErrDeadlineExceeded}
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
-	defer cancel()
-	if gone, err := apps.DialContextTCPAddrPort(ctx, netip.AddrPortFrom(here, 9)); err == nil {
-		t.Error("nobody is there")
-		gone.Close()
+	for _, no := range []error{os.ErrDeadlineExceeded, syscall.ECONNREFUSED, syscall.EHOSTUNREACH} {
+		dial = func(string, string, time.Duration) (net.Conn, error) {
+			return nil, &net.OpError{Op: "dial", Err: no}
+		}
+		s.mu.Lock()
+		clear(s.away)
+		s.mu.Unlock()
+		toSite.Store(0)
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		if gone, err := apps.DialContextTCPAddrPort(ctx, netip.AddrPortFrom(here, 9)); err == nil {
+			t.Error("nobody is there")
+			gone.Close()
+		}
+		cancel()
+		if toSite.Load() == 0 {
+			t.Errorf("%v: the connection did not go into the tunnel", no)
+		}
 	}
 	dial = net.DialTimeout
-	if toSite.Load() == 0 {
-		t.Error("the connection that got no answer did not go into the tunnel")
-	}
+
 	s.mu.Lock()
 	clear(s.away)
 	s.mu.Unlock()

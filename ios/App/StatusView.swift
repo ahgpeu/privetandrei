@@ -26,6 +26,10 @@ struct StatusView: View {
         }
         .screen("privet@ndrei")
         .toolbar {
+            Button { advanced.toggle() } label: {
+                Image(systemName: "slider.horizontal.3").foregroundStyle(advanced ? Palette.colorPrimary : Palette.colorOnSurfaceVariant)
+                    .accessibilityLabel("Расширенный режим").accessibilityValue(advanced ? "Включён" : "Выключен")
+            }
             Button { settings = true } label: { Image(systemName: "gearshape.fill").foregroundStyle(Palette.colorOnSurfaceVariant).accessibilityLabel("Настройки") }
         }
         .navigationDestination(isPresented: $settings) { SettingsView() }

@@ -5,10 +5,10 @@ import Foundation
 final class Store: ObservableObject {
     @Published private(set) var backup = ""
     @Published private(set) var servers: [Server] = []
-    /// Russian apps and sites go past the VPN, known by where they go.
-    @Published var russia = UserDefaults.standard.bool(forKey: "russia") { didSet { UserDefaults.standard.set(russia, forKey: "russia") } }
-    /// Both as the core takes them; the word is pkg/outside's Russia.
-    var around: String { russia ? "@russia\n" + sites : sites }
+    /// What stays open under the operators' white lists goes past the VPN; the names are the core's.
+    @Published var whitelist = UserDefaults.standard.bool(forKey: "whitelist") { didSet { UserDefaults.standard.set(whitelist, forKey: "whitelist") } }
+    /// Both as the core takes them; the word is pkg/outside's Whitelist.
+    var around: String { whitelist ? "@whitelist\n" + sites : sites }
     /// Sites that go past the VPN, one per line: this phone's, so not in the backup.
     @Published var sites = UserDefaults.standard.string(forKey: "sites") ?? "" { didSet { UserDefaults.standard.set(sites, forKey: "sites") } }
     @Published private var chosen: String? = UserDefaults.standard.string(forKey: "server")

@@ -9,6 +9,7 @@ package outside
 // that go past the VPN do (sites.go).
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -18,6 +19,7 @@ import (
 	"os"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	"golang.zx2c4.com/wireguard/tun"
@@ -39,6 +41,8 @@ type Options struct {
 	TCPBuffer int                       // the most a connection holds each way
 	UDPBuffer int                       // the longest datagram
 	Allowed   func(netip.AddrPort) bool // where connections may go; anything else is refused
+	DialFor   time.Duration             // how long a connection is tried; 0 = 15 seconds
+	Silent    func(netip.Addr)          // told of an address that does not let a connection in, which is then left unanswered; nil = it is refused
 }
 
 // Stack is a network device whose other end is this process's own sockets.
@@ -138,15 +142,23 @@ func hostPort(a tcpip.Address, port uint16) string {
 	return net.JoinHostPort(a.String(), fmt.Sprint(port))
 }
 
+var dial = net.DialTimeout // a test's own
+
 func (t *Stack) tcp(r *tcp.ForwarderRequest) {
 	id := r.ID()
 	if !t.allowed(id) {
 		r.Complete(true)
 		return
 	}
-	out, err := net.DialTimeout("tcp4", hostPort(id.LocalAddress, id.LocalPort), 15*time.Second)
+	out, err := dial("tcp4", hostPort(id.LocalAddress, id.LocalPort), cmp.Or(t.o.DialFor, 15*time.Second))
 	if err != nil {
-		r.Complete(true)
+		var ne net.Error
+		// not when the phone itself has no network: that says nothing about the address
+		silent := t.o.Silent != nil && (errors.As(err, &ne) && ne.Timeout() || errors.Is(err, syscall.ECONNREFUSED) || errors.Is(err, syscall.ECONNRESET))
+		if silent {
+			t.o.Silent(netip.AddrFrom4(id.LocalAddress.As4()))
+		}
+		r.Complete(!silent)
 		return
 	}
 	var wq waiter.Queue

@@ -34,7 +34,7 @@ struct SitesView: View {
             }
             .padding(16)
         }
-        .screen("Сайты мимо VPN")
+        .screen("Свои сайты мимо VPN")
         .onAppear { text = store.sites }
     }
 }

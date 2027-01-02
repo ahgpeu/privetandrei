@@ -26,7 +26,7 @@ func TestNames(t *testing.T) {
 	if err != nil || strings.Join(got, " ") != "gosuslugi.ru sberbank.ru ru госуслуги.рф" {
 		t.Errorf("%q %v", got, err)
 	}
-	for _, bad := range []string{"10.0.0.1", "a b..c", "http://", "a_b?c.ru", Russia, strings.Repeat("a", 64) + ".ru"} {
+	for _, bad := range []string{"10.0.0.1", "a b..c", "http://", "a_b?c.ru", Whitelist, strings.Repeat("a", 64) + ".ru"} {
 		if got, err := Names(bad); err == nil {
 			t.Errorf("%q is taken as %q", bad, got)
 		}
@@ -158,33 +158,26 @@ func TestSitesGoPastTheTunnel(t *testing.T) {
 		t.Errorf("the tunnel carried %d packets and %d questions of the site's", n, dnsAsked.Load())
 	}
 
-	// An address of a network goes past the tunnel without any name, except one that a name kept in the VPN has.
-	byAddress := func() (past bool) {
-		before := toSite.Load()
-		c := &http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{DialContext: apps.DialContext, DisableKeepAlives: true}}
-		res, err := c.Get("http://" + net.JoinHostPort(here.String(), port))
-		if err == nil {
-			res.Body.Close()
-		}
-		if (err == nil) == (toSite.Load() != before) {
-			t.Errorf("by the address: %v, and the tunnel carried %d", err, toSite.Load()-before)
-		}
-		return err == nil
+	// An address that does not answer past the tunnel is reached through it, by the same connection.
+	dial = func(network, to string, _ time.Duration) (net.Conn, error) {
+		return nil, &net.OpError{Op: "dial", Err: os.ErrDeadlineExceeded}
 	}
-	at := tcpip.AddrFrom4(here.As4())
-	set := func(direct, kept bool) {
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		s.direct[at], s.kept[at], s.nets = direct, kept, ranges{{number(here.As4()), number(here.As4())}}
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	if gone, err := apps.DialContextTCPAddrPort(ctx, netip.AddrPortFrom(here, 9)); err == nil {
+		t.Error("nobody is there")
+		gone.Close()
 	}
-	if set(false, false); !byAddress() {
-		t.Error("a Russian address went into the tunnel")
+	dial = net.DialTimeout
+	if toSite.Load() == 0 {
+		t.Error("the connection that got no answer did not go into the tunnel")
 	}
-	if set(false, true); byAddress() {
-		t.Error("an address kept in the VPN went past it")
+	s.mu.Lock()
+	clear(s.away)
+	s.mu.Unlock()
+	if _, err := get("site.test"); err != nil {
+		t.Errorf("after that: %v", err)
 	}
-	toSite.Store(0)
-	set(true, false)
 
 	// A name that only ends alike, and one that is not found past the tunnel, go through it.
 	for _, host := range []string{"notsite.test", "dead.test"} {
@@ -244,25 +237,14 @@ func answerFrom(ip header.IPv4, u header.UDP, raw []byte) []byte {
 	return b
 }
 
-func TestRussia(t *testing.T) {
-	s := New([]string{Russia, "example.com"}, nil)
-	for name, want := range map[string]bool{"online.sberbank.ru": true, "sun9-1.userapi.com": true, "yandex.net": true, "example.com": true, "youtube.com": false, "com": false, "notvk.com": false} {
+func TestWhitelist(t *testing.T) {
+	s := New([]string{Whitelist, "example.com"}, nil)
+	for name, want := range map[string]bool{"online.sberbank.ru": true, "sun9-1.userapi.com": true, "www.gosuslugi.ru": true, "example.com": true, "ru": false, "youtube.com": false, "com": false, "notvk.com": false, "api.ipify.org": false} {
 		if s.names.has(name) != want {
 			t.Errorf("%s: listed %v", name, !want)
 		}
 	}
-	addr := func(a string) tcpip.Address { return tcpip.AddrFrom4(netip.MustParseAddr(a).As4()) }
-	for a, want := range map[string]bool{"77.88.8.8": true, "213.180.193.243": true, "87.240.132.78": true, "1.1.1.1": false, "8.8.8.8": false, "149.154.167.50": false, "192.168.1.1": false, "10.66.66.1": false, "198.18.0.53": false, "0.0.0.0": false, "255.255.255.255": false} {
-		if s.nets.has(addr(a)) != want {
-			t.Errorf("%s: Russian %v", a, !want)
-		}
-	}
-	for i := 1; i < len(s.nets); i++ {
-		if s.nets[i][0] <= s.nets[i-1][1] {
-			t.Fatalf("the networks are out of order at %d", i)
-		}
-	}
-	if only := New([]string{"example.com"}, nil); only.nets != nil || only.names.has("vk.com") || len(only.inside) != 0 {
+	if only := New([]string{"example.com"}, nil); only.names.has("vk.com") {
 		t.Error("the switch is on by itself")
 	}
 
@@ -278,10 +260,10 @@ func TestRussia(t *testing.T) {
 		}
 		return raw
 	}
-	s.keep(answer("rr1---sn-abc.googlevideo.com", [4]byte{77, 88, 8, 8}))
-	s.keep(answer("some.site.test", [4]byte{77, 88, 8, 1}))
-	s.keep([]byte("not an answer"))
-	if !s.kept[addr("77.88.8.8")] || len(s.kept) != 1 {
-		t.Errorf("kept in the VPN: %v", s.kept)
+	s.learn(answer("login.vk.com", [4]byte{203, 0, 113, 1}))
+	s.learn(answer("some.site.test", [4]byte{203, 0, 113, 2}))
+	s.learn([]byte("not an answer"))
+	if !s.direct[tcpip.AddrFrom4([4]byte{203, 0, 113, 1})] || len(s.direct) != 1 {
+		t.Errorf("learnt: %v", s.direct)
 	}
 }

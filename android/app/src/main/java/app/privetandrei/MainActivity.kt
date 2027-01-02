@@ -38,6 +38,7 @@ class MainActivity : AppCompatActivity() {
     private val store by lazy { Store(this) }
     private val ui = Handler(Looper.getMainLooper())
 
+    private lateinit var mode: android.view.MenuItem
     private lateinit var statusPage: View
     private lateinit var logPage: View
     private lateinit var serverName: TextView
@@ -71,8 +72,13 @@ class MainActivity : AppCompatActivity() {
         material()
         super.onCreate(savedInstanceState)
         val bar = toolbar("privet@ndrei", back = false).apply {
-            menu.add("Настройки").setIcon(R.drawable.ic_settings).setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
-            setOnMenuItemClickListener { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)); true }
+            mode = menu.add(0, 1, 0, "Расширенный режим").setIcon(R.drawable.ic_tune).apply { setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS) }
+            menu.add(0, 2, 1, "Настройки").setIcon(R.drawable.ic_settings).setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
+            setOnMenuItemClickListener {
+                if (it.itemId == 1) { store.advanced = !store.advanced; showStatus() }
+                else startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
+                true
+            }
         }
         statusPage = buildStatusPage()
         logPage = buildLogPage().apply { visibility = View.GONE }
@@ -299,6 +305,8 @@ class MainActivity : AppCompatActivity() {
         detail.text = if (lost) "Туннель восстановится сам. Если это надолго, проверьте интернет." else TunnelService.detail
 
         val advanced = store.advanced
+        mode.title = if (advanced) "Простой режим" else "Расширенный режим"
+        androidx.core.view.MenuItemCompat.setIconTintList(mode, ColorStateList.valueOf(color(if (advanced) A.attr.colorPrimary else M.attr.colorOnSurfaceVariant)))
         ways.visibility = if (running || advanced && current != null) View.VISIBLE else View.GONE
         ways.isClickable = !advanced
         connsTitle.text = if (advanced) "Соединения" else if (expanded) "Соединения ▴" else "Соединения ▾"

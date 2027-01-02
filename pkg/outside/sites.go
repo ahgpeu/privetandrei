@@ -14,6 +14,9 @@ package outside
 //
 // shortcut: a site is known by its addresses, so another one on the same address (a CDN's)
 // goes past the VPN with it; telling them apart would mean reading the TLS greeting.
+//
+// An address that does not answer past the VPN is reached through it: the connection is left
+// unanswered, and the system's next SYN, a second or two later, goes into the tunnel.
 
 import (
 	"context"
@@ -38,10 +41,12 @@ import (
 var DNS = netip.MustParseAddr("198.18.0.53")
 
 const (
-	siteTTL   = 60              // seconds an answer of ours is kept by the system
-	lookupFor = 8 * time.Second // a lookup past the tunnel takes at most
-	failedFor = time.Minute     // after one that failed the name goes through the tunnel
-	writeHead = 16              // room the devices want before a packet
+	siteTTL   = 60                      // seconds an answer of ours is kept by the system
+	lookupFor = 4 * time.Second         // a lookup past the tunnel takes at most; the system asks again after five
+	dialFor   = 2500 * time.Millisecond // a connection past it: the system's SYNs go out after 0, 1 and 3 seconds
+	awayFor   = 5 * time.Minute         // an address that has not answered is reached through the tunnel
+	failedFor = time.Minute             // after one that failed the name goes through the tunnel
+	writeHead = 16                      // room the devices want before a packet
 	maxSites  = 200
 )
 
@@ -85,8 +90,6 @@ func hostname(s string) bool {
 // Sites is one tunnel's list. A nil one, for an empty list, changes nothing.
 type Sites struct {
 	names  nameSet
-	nets   ranges  // past the VPN by the address alone; empty unless Russia is on
-	inside nameSet // never by it
 	lookup func(ctx context.Context, name string) ([]netip.Addr, error)
 	server tcpip.Address // the real DNS server
 
@@ -97,25 +100,23 @@ type Sites struct {
 
 	mu     sync.RWMutex
 	direct map[tcpip.Address]bool
-	kept   map[tcpip.Address]bool // what the names of inside have resolved to
+	away   map[tcpip.Address]time.Time
 	failed map[string]time.Time
 
 	// The ports that asked DNS and not the real server by its own address: the answer's
 	// source is set back for these alone.
 	udpAsked, tcpAsked [1 << 16]atomic.Bool
+	tcpPast            [1 << 16]atomic.Bool // the ports whose connection, by its last SYN, goes past the tunnel: it stays where it began
 }
 
-// New takes what Names returned, and Russia when that is on; lookup finds IPv4 addresses past the tunnel.
+// New takes what Names returned, and Whitelist when that is on; lookup finds IPv4 addresses past the tunnel.
 func New(names []string, lookup func(ctx context.Context, name string) ([]netip.Addr, error)) *Sites {
-	s := &Sites{names: nameSet{}, lookup: lookup, direct: map[tcpip.Address]bool{}, kept: map[tcpip.Address]bool{}, failed: map[string]time.Time{}}
+	s := &Sites{names: nameSet{}, lookup: lookup, direct: map[tcpip.Address]bool{}, away: map[tcpip.Address]time.Time{}, failed: map[string]time.Time{}}
 	for _, n := range names {
-		if n == Russia {
-			var services nameSet
-			s.nets, services = russia()
-			for n := range services {
+		if n == Whitelist {
+			for _, n := range whitelisted() {
 				s.names[n] = true
 			}
-			s.inside = newNameSet(viaVPN)
 		} else if ascii, err := idna.Lookup.ToASCII(n); err == nil && ascii != "" {
 			s.names[ascii] = true
 		}
@@ -152,13 +153,14 @@ func (s *Sites) Wrap(d tun.Device) (tun.Device, error) {
 		return nil, err
 	}
 	// The stack talks to an app in the same phone: small buffers are enough, and iOS gives the tunnel 50 MB for everything.
-	s.out, err = NewStack(Options{MTU: mtu, TCPBuffer: 128 << 10, UDPBuffer: 4096, Allowed: func(to netip.AddrPort) bool { return to.Addr() != DNS }})
+	s.out, err = NewStack(Options{MTU: mtu, TCPBuffer: 128 << 10, UDPBuffer: 4096, Allowed: func(to netip.AddrPort) bool { return to.Addr() != DNS },
+		DialFor: dialFor, Silent: s.silent})
 	if err != nil {
 		return nil, err
 	}
 	s.Device = d
 	go s.back(mtu)
-	log.Printf("sites: %d names and %d networks go past the VPN", len(s.names), len(s.nets))
+	log.Printf("sites: %d go past the VPN", len(s.names))
 	return s, nil
 }
 
@@ -210,18 +212,44 @@ func (s *Sites) take(pkt []byte) bool {
 		return false
 	}
 	if to != dns { // another port of it: refused by the stack, and the system asks plainly
-		if p := ip.TransportProtocol(); p != header.TCPProtocolNumber && p != header.UDPProtocolNumber {
-			return false // a ping: the stack would answer it itself
-		}
-		s.mu.RLock()
-		direct := s.direct[to] || !s.kept[to] && s.nets.has(to)
-		s.mu.RUnlock()
-		if !direct {
+		if !s.past(ip, to) {
 			return false
 		}
 	}
 	_, _ = s.out.Write([][]byte{pkt}, 0)
 	return true
+}
+
+// past says whether a packet to an address that is not DNS's goes past the tunnel.
+func (s *Sites) past(ip header.IPv4, to tcpip.Address) bool {
+	s.mu.RLock()
+	direct, silent := s.direct[to], time.Since(s.away[to]) < awayFor
+	s.mu.RUnlock()
+	if !direct {
+		return false
+	}
+	switch ip.TransportProtocol() {
+	case header.UDPProtocolNumber:
+		return !silent
+	case header.TCPProtocolNumber:
+		t := header.TCP(ip.Payload())
+		if ip.FragmentOffset() != 0 || len(t) < header.TCPMinimumSize {
+			return !silent
+		}
+		if t.Flags()&(header.TCPFlagSyn|header.TCPFlagAck) == header.TCPFlagSyn {
+			s.tcpPast[t.SourcePort()].Store(!silent)
+		}
+		return s.tcpPast[t.SourcePort()].Load()
+	}
+	return false // a ping: the stack would answer it itself
+}
+
+// silent is told of an address that has not answered past the tunnel.
+func (s *Sites) silent(to netip.Addr) {
+	s.mu.Lock()
+	s.away[tcpip.AddrFrom4(to.As4())] = time.Now()
+	s.mu.Unlock()
+	log.Printf("sites: an address does not answer past the VPN: through it for now")
 }
 
 // asks returns where the packet's port is marked when it is one to or from port 53, and its transport part.
@@ -268,8 +296,8 @@ func (s *Sites) Write(bufs [][]byte, offset int) (int, error) {
 			continue
 		}
 		if asked, body := s.asks(ip); asked != nil && header.UDP(body).SourcePort() == 53 {
-			if len(s.inside) > 0 && ip.TransportProtocol() == header.UDPProtocolNumber {
-				s.keep(header.UDP(body).Payload())
+			if ip.TransportProtocol() == header.UDPProtocolNumber {
+				s.learn(header.UDP(body).Payload())
 			}
 			if asked[header.UDP(body).DestinationPort()].Load() {
 				readdress(ip, s.server, tcpip.AddrFrom4(DNS.As4()), ip.SetSourceAddressWithChecksumUpdate)
@@ -279,14 +307,15 @@ func (s *Sites) Write(bufs [][]byte, offset int) (int, error) {
 	return s.Device.Write(bufs, offset)
 }
 
-// keep remembers the addresses in a DNS answer about a name that stays in the VPN.
-func (s *Sites) keep(answer []byte) {
+// learn remembers the addresses in the tunnel's answer about a name of the list: one that
+// could not be looked up past it may still be reached there.
+func (s *Sites) learn(answer []byte) {
 	var p dnsmessage.Parser
 	if _, err := p.Start(answer); err != nil {
 		return
 	}
 	q, err := p.Question()
-	if err != nil || q.Type != dnsmessage.TypeA || !s.inside.has(plain(q.Name)) || p.SkipAllQuestions() != nil {
+	if err != nil || q.Type != dnsmessage.TypeA || !s.names.has(plain(q.Name)) || p.SkipAllQuestions() != nil {
 		return
 	}
 	for {
@@ -304,11 +333,9 @@ func (s *Sites) keep(answer []byte) {
 		if err != nil {
 			return
 		}
-		if to := tcpip.AddrFrom4(a.A); s.nets.has(to) {
-			s.mu.Lock()
-			s.kept[to] = true
-			s.mu.Unlock()
-		}
+		s.mu.Lock()
+		s.direct[tcpip.AddrFrom4(a.A)] = true
+		s.mu.Unlock()
 	}
 }
 

@@ -56,16 +56,13 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun render() {
         body.removeAllViews()
-        val running = TunnelService.running
-
-        body.addView(header("Серверы"))
         val servers = store.servers()
-        if (servers.isEmpty()) body.addView(note("Серверов пока нет. Добавьте сервер: нужны адрес с портом и пароль сервера. Или вставьте ссылку либо отсканируйте QR-код, которые вам прислали."))
         val active = store.selected
+        val list = vertical()
         for (s in servers) {
             val row = LinearLayout(this).apply {
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(16), dp(10), dp(4), dp(10))
+                setPadding(dp(16), dp(4), dp(4), dp(4))
                 addView(ImageView(context).apply {
                     setImageResource(R.drawable.ic_check)
                     visibility = if (s.name == active) View.VISIBLE else View.INVISIBLE
@@ -85,64 +82,112 @@ class SettingsActivity : AppCompatActivity() {
                     contentDescription = "Удалить ${s.name}"
                     setOnClickListener { deleteServer(s.name) }
                 })
+                tappable { store.use(s); render() }
             }
-            body.addView(card(row).apply { setOnClickListener { store.use(s); render() } })
+            list.addView(row)
         }
-        body.addView(button("Добавить сервер", tonal = true) { editServer("") }.apply { setIconResource(R.drawable.ic_add) })
-        if (servers.isNotEmpty()) body.addView(note("Нажмите на сервер, чтобы подключаться через него. Карандаш — изменить, корзина — удалить."))
+        if (servers.isEmpty()) body.addView(note("Серверов пока нет. Отсканируйте QR-код или вставьте ссылку, которые вам прислали."))
+        else body.addView(fold("servers", "Серверы: ${servers.size}", "Выбран ${active ?: "никакой"}", list))
+        body.addView(button("Добавить сервер", tonal = true, ::addServer).apply { setIconResource(R.drawable.ic_add) })
 
         val ways = store.transports()
         val room = ways.getBoolean("room")
         body.addView(header("Пути к серверу"))
         val known = servers.isNotEmpty() // the numbers are the chosen server's
-        body.addView(option("VK", if (known) "Соединений: ${ways.getInt("vkConns")}" else "Через звонки VK. Настраивать ничего не нужно.", ways.getBoolean("vk"),
+        body.addView(option("VK", if (known) "Соединений: ${ways.getInt("vkConns")}" else "Через звонки VK", ways.getBoolean("vk"),
             if (known) ({ askConns("vk", "VK", ways.getInt("vkConns"), "От 1 до 120, обычно 30") }) else null) { store.setTransport("vk", it, ::render) })
-        body.addView(option("DION", if (room) "Соединений: ${ways.getInt("dionConns")}" else "Сервер не настроен под DION.", ways.getBoolean("dion"),
+        body.addView(option("DION", if (room) "Соединений: ${ways.getInt("dionConns")}" else "Сервер не настроен под DION", ways.getBoolean("dion"),
             if (room) ({ askConns("dion", "DION", ways.getInt("dionConns"), "От 1 до 32, обычно 8") }) else null) { store.setTransport("dion", it, ::render) })
-        body.addView(note("Включённые пути работают одновременно: данные идут там, где быстрее. Карандаш меняет число соединений у выбранного сервера. DION настраивает владелец сервера, приложение получает настройку само."))
-
-        body.addView(header("Главный экран"))
-        body.addView(option("Расширенный режим", "Пути VK и DION видны на главном экране, там же их можно выключить.", store.advanced) { store.advanced = it })
 
         body.addView(header("Мимо VPN"))
-        body.addView(option("Российские приложения", "Банки, Госуслуги, магазины, Яндекс, VK и другие идут напрямую, с вашим обычным адресом. Остальное — через VPN.", store.russia) { store.russia = it; store.applyBypass() })
+        body.addView(option("Белые списки напрямую", "Сбер, Госуслуги, Ozon, Яндекс, VK и другие, что открываются при белых списках, идут мимо VPN. Остальное — через VPN.", store.whitelist) { store.whitelist = it; store.applyBypass() })
         val bypass = store.bypass.count { runCatching { packageManager.getApplicationInfo(it, 0) }.isSuccess } // without the uninstalled
-        body.addView(button("Приложения мимо VPN: " + if (bypass == 0) "нет" else "$bypass") { startActivity(Intent(this, AppsActivity::class.java)) })
         val sites = store.sites.lines().count { it.isNotBlank() }
-        body.addView(button("Сайты мимо VPN: " + if (sites == 0) "нет" else "$sites") { startActivity(Intent(this, SitesActivity::class.java)) })
-        body.addView(note("Приложение всё равно может заметить, что VPN включён. Если какое-то не открывается, впишите адрес его сайта в «Сайты мимо VPN»."))
+        body.addView(card(vertical().apply {
+            addView(row("Свои приложения", if (bypass == 0) "нет" else "$bypass") { startActivity(Intent(context, AppsActivity::class.java)) })
+            addView(row("Свои сайты", if (sites == 0) "нет" else "$sites") { startActivity(Intent(context, SitesActivity::class.java)) })
+        }))
 
-        body.addView(header("Быстрое включение"))
-        body.addView(button("Добавить кнопку в шторку") { addTile() })
+        body.addView(header("Приложение"))
+        body.addView(card(vertical().apply {
+            addView(row("Кнопка в шторке", "добавить") { addTile() })
+            addView(row("Обновления", "проверить", ::checkUpdates))
+        }))
+        body.addView(fold("about", "О приложении", "Версия ${BuildConfig.VERSION_NAME}, сборка ${BuildConfig.VERSION_CODE}", vertical().apply {
+            addView(note("Свободная программа, GPL-3.0, на основе vk-turn-proxy-ios (anton48) и vk-turn-proxy (cacggghp).").apply { setPadding(dp(16), 0, dp(16), dp(4)) })
+            addView(row("Авторы и лицензия") { alert("Авторы и лицензия", listOf("NOTICE", "LICENSE", "THIRD_PARTY_LICENSES.txt").joinToString("\n\n") { asset(it) }) })
+            if (BuildConfig.SOURCE_URL.isNotEmpty()) addView(row("Исходный код") {
+                runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.SOURCE_URL))) } // a phone without a browser
+            })
+        }))
+    }
 
-        body.addView(header("Импорт"))
-        body.addView(button("Сканировать QR-код") {
-            scan.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Наведите камеру на QR-код").setBeepEnabled(false).setOrientationLocked(false))
+    private val open = mutableSetOf<String>() // the folds the user has opened on this screen
+
+    /** A card that opens and closes at a tap. */
+    private fun fold(key: String, title: String, what: String, content: View) = card(vertical().apply {
+        val arrow = ImageView(context).apply { setImageResource(R.drawable.ic_drop) }
+        val show = {
+            content.visibility = if (key in open) View.VISIBLE else View.GONE
+            arrow.rotation = if (key in open) 180f else 0f
+            arrow.contentDescription = if (key in open) "Свернуть" else "Развернуть"
+        }
+        addView(LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            addView(vertical().apply {
+                addView(text(title, M.attr.textAppearanceTitleMedium))
+                addView(text(what, M.attr.textAppearanceBodySmall, M.attr.colorOnSurfaceVariant))
+            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(arrow)
+            tappable { if (!open.remove(key)) open += key; show() }
         })
-        body.addView(button("Вставить ссылку из буфера\nprivetandrei:// или vkturnproxy://") {
-            val clip = getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
-            if (clip.isNullOrBlank()) Toast.makeText(this, "В буфере обмена ничего нет", Toast.LENGTH_SHORT).show() else store.applyLink(clip, ::render)
-        })
-        body.addView(header("О приложении"))
-        body.addView(note("privet@ndrei ${BuildConfig.VERSION_NAME}, сборка ${BuildConfig.VERSION_CODE}. Свободная программа, GPL-3.0, на основе vk-turn-proxy-ios (anton48) и vk-turn-proxy (cacggghp)."))
-        body.addView(button("Проверить обновления") {
-            Updater.check(this) { answered ->
-                runOnUiThread {
-                    if (isDestroyed) return@runOnUiThread
-                    if (Updater.available(this) != null) finish() // the main screen offers it
-                    else if (answered) Toast.makeText(this, "У вас последняя версия", Toast.LENGTH_SHORT).show()
-                    else MaterialAlertDialogBuilder(this).setTitle("Не удалось проверить")
-                        .setMessage("Попробуйте позже. Или включите VPN и скачайте последнюю версию через браузер. Сейчас у вас ${BuildConfig.VERSION_NAME}.")
-                        .setPositiveButton("Скачать через браузер") { _, _ -> Updater.browser(this) }
-                        .setNegativeButton("Закрыть", null).show()
+        addView(content)
+        show()
+    })
+
+    /** A line of a card: what it opens, and how things stand there. */
+    private fun row(title: String, value: String = "", click: () -> Unit) = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(48)
+        setPadding(dp(16), dp(8), dp(16), dp(8))
+        addView(text(title, M.attr.textAppearanceTitleMedium), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        addView(text(value, M.attr.textAppearanceBodyMedium, M.attr.colorOnSurfaceVariant))
+        tappable(click)
+    }
+
+    private fun View.tappable(click: () -> Unit) {
+        val ripple = android.util.TypedValue()
+        context.theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
+        setBackgroundResource(ripple.resourceId)
+        setOnClickListener { click() }
+    }
+
+    private fun addServer() {
+        MaterialAlertDialogBuilder(this).setTitle("Добавить сервер")
+            .setItems(arrayOf("Сканировать QR-код", "Вставить ссылку из буфера", "Ввести адрес и пароль")) { _, i ->
+                when (i) {
+                    0 -> scan.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Наведите камеру на QR-код").setBeepEnabled(false).setOrientationLocked(false))
+                    1 -> {
+                        val clip = getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
+                        if (clip.isNullOrBlank()) Toast.makeText(this, "В буфере обмена ничего нет", Toast.LENGTH_SHORT).show() else store.applyLink(clip, ::render)
+                    }
+                    else -> editServer("")
                 }
             }
-        })
-        body.addView(button("Авторы и лицензия") { alert("Авторы и лицензия", listOf("NOTICE", "LICENSE", "THIRD_PARTY_LICENSES.txt").joinToString("\n\n") { asset(it) }) })
-        if (BuildConfig.SOURCE_URL.isNotEmpty()) body.addView(button("Исходный код") {
-            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.SOURCE_URL))) } // a phone without a browser
-        })
-        if (running) body.addView(note("Туннель подключён: изменения начнут действовать после переподключения."))
+            .setNegativeButton("Отмена", null).show()
+    }
+
+    private fun checkUpdates() = Updater.check(this) { answered ->
+        runOnUiThread {
+            if (isDestroyed) return@runOnUiThread
+            if (Updater.available(this) != null) finish() // the main screen offers it
+            else if (answered) Toast.makeText(this, "У вас последняя версия", Toast.LENGTH_SHORT).show()
+            else MaterialAlertDialogBuilder(this).setTitle("Не удалось проверить")
+                .setMessage("Попробуйте позже. Или включите VPN и скачайте последнюю версию через браузер. Сейчас у вас ${BuildConfig.VERSION_NAME}.")
+                .setPositiveButton("Скачать через браузер") { _, _ -> Updater.browser(this) }
+                .setNegativeButton("Закрыть", null).show()
+        }
     }
 
     private fun option(title: String, what: String, on: Boolean, edit: (() -> Unit)? = null, change: (Boolean) -> Unit) = card(LinearLayout(this).apply {

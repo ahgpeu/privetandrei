@@ -86,13 +86,13 @@ class Store(private val ctx: Context) {
         get() = prefs.getString("sites", "") ?: ""
         set(v) = prefs.edit().putString("sites", v).apply()
 
-    /** Russian apps and sites go around the VPN, known by where they go. */
-    var russia: Boolean
-        get() = prefs.getBoolean("russia", false)
-        set(v) = prefs.edit().putBoolean("russia", v).apply()
+    /** What stays open under the operators' white lists goes around the VPN; the names are the core's. */
+    var whitelist: Boolean
+        get() = prefs.getBoolean("whitelist", false)
+        set(v) = prefs.edit().putBoolean("whitelist", v).apply()
 
-    /** [russia] and [sites] as the core takes them; the word is pkg/outside's Russia. */
-    val around: String get() = if (russia) "@russia\n$sites" else sites
+    /** [whitelist] and [sites] as the core takes them; the word is pkg/outside's Whitelist. */
+    val around: String get() = if (whitelist) "@whitelist\n$sites" else sites
 
     /** All of it is taken only when the VPN comes up: a tunnel up with something else reconnects. */
     fun applyBypass() {

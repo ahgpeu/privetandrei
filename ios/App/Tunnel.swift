@@ -112,9 +112,9 @@ final class Tunnel: ObservableObject {
         restart()
     }
 
-    /// Russian apps and sites past the VPN, known by where they go.
-    func setRussia(_ on: Bool) {
-        store.russia = on
+    /// What stays open under the operators' white lists, past the VPN.
+    func setWhitelist(_ on: Bool) {
+        store.whitelist = on
         restart()
     }
 

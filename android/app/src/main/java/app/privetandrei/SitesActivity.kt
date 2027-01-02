@@ -50,7 +50,7 @@ class SitesActivity : AppCompatActivity() {
             addView(note("Если в настройках телефона задан свой «Персональный DNS-сервер» или в браузере свой «Безопасный DNS», список на них не действует."))
         }
         val root = vertical().apply {
-            addView(toolbar("Сайты мимо VPN", back = true))
+            addView(toolbar("Свои сайты мимо VPN", back = true))
             addView(ScrollView(context).apply { addView(form) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         }
         padForBars(root)

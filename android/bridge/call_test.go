@@ -101,13 +101,13 @@ func TestTunnelConfig(t *testing.T) {
 			}
 		}
 	}
-	sites = outside.Russia + "\n" // what the apps send with the switch on and no sites
-	if out, core := read("S"); out["dns_servers"] != "198.18.0.53" || fmt.Sprint(core["sites"]) != "[@russia]" {
+	sites = outside.Whitelist + "\n" // what the apps send with the switch on and no sites
+	if out, core := read("S"); out["dns_servers"] != "198.18.0.53" || fmt.Sprint(core["sites"]) != "[@whitelist]" {
 		t.Errorf("the switch: dns %v, %v", out["dns_servers"], core["sites"])
 	}
 	for _, app := range []string{"../app/src/main/java/app/privetandrei/Store.kt", "../../ios/App/Store.swift"} {
-		if !strings.Contains(source(t, app), `"`+outside.Russia+`\n`) {
-			t.Errorf("%s does not say %s", app, outside.Russia)
+		if !strings.Contains(source(t, app), `"`+outside.Whitelist+`\n`) {
+			t.Errorf("%s does not say %s", app, outside.Whitelist)
 		}
 	}
 	provider := source(t, "../../VKTurnProxy/PacketTunnel/PacketTunnelProvider.swift")

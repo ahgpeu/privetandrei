@@ -10,49 +10,50 @@ struct SettingsView: View {
     @State private var scanning = false
     @State private var scanned: String?
     @State private var failure: String?
-    @AppStorage("advanced") private var advanced = false
+    @State private var adding = false
+    @State private var typing = false // a new server by hand
+    @State private var open: Set<String> = [] // the folds the user has opened on this screen
     @State private var counting: String? // the way whose number of connections is asked
     @State private var count = ""
 
     var body: some View {
         ScrollView {
             VStack(spacing: 8) {
-                Header("Серверы")
                 if store.servers.isEmpty {
-                    Note("Серверов пока нет. Добавьте сервер: нужны адрес с портом и пароль сервера. Или вставьте ссылку либо отсканируйте QR-код, которые вам прислали.")
+                    Note("Серверов пока нет. Отсканируйте QR-код или вставьте ссылку, которые вам прислали.")
+                } else {
+                    fold("servers", "Серверы: \(store.servers.count)", "Выбран \(store.selected?.name ?? "никакой")") { ForEach(store.servers, content: row) }
                 }
-                ForEach(store.servers, content: row)
-                NavigationLink { ServerEditView(original: "") } label: { Label("Добавить сервер", systemImage: "plus") }.buttonStyle(AppButton(kind: .tonal))
-                if !store.servers.isEmpty { Note("Нажмите на сервер, чтобы подключаться через него. Карандаш — изменить, корзина — удалить.") }
+                Button { adding = true } label: { Label("Добавить сервер", systemImage: "plus") }.buttonStyle(AppButton(kind: .tonal))
 
                 Header("Пути к серверу")
-                option("VK", known ? "Соединений: \(ways.vkConns)" : "Через звонки VK. Настраивать ничего не нужно.", way("vk", ways.vk),
+                option("VK", known ? "Соединений: \(ways.vkConns)" : "Через звонки VK", way("vk", ways.vk),
                        edit: known ? { askConns("vk", ways.vkConns) } : nil)
-                option("DION", ways.room ? "Соединений: \(ways.dionConns)" : "Сервер не настроен под DION.",
+                option("DION", ways.room ? "Соединений: \(ways.dionConns)" : "Сервер не настроен под DION",
                        way("dion", ways.dion), edit: ways.room ? { askConns("dion", ways.dionConns) } : nil)
-                Note("Включённые пути работают одновременно: данные идут там, где быстрее. Карандаш меняет число соединений у выбранного сервера. DION настраивает владелец сервера, приложение получает настройку само.")
-
-                Header("Главный экран")
-                option("Расширенный режим", "Пути VK и DION видны на главном экране, там же их можно выключить.", $advanced)
 
                 Header("Мимо VPN")
-                option("Российские приложения", "Банки, Госуслуги, магазины, Яндекс, VK и другие идут напрямую, с вашим обычным адресом. Остальное — через VPN.",
-                       Binding(get: { store.russia }, set: { tunnel.setRussia($0) }))
-                NavigationLink("Сайты мимо VPN: " + (siteCount == 0 ? "нет" : "\(siteCount)")) { SitesView() }.buttonStyle(AppButton())
-                Note("Приложение всё равно может заметить, что VPN включён. Если какое-то не открывается, впишите адрес его сайта в «Сайты мимо VPN».")
+                option("Белые списки напрямую", "Сбер, Госуслуги, Ozon, Яндекс, VK и другие, что открываются при белых списках, идут мимо VPN. Остальное — через VPN.",
+                       Binding(get: { store.whitelist }, set: { tunnel.setWhitelist($0) }))
+                NavigationLink { SitesView() } label: { line("Свои сайты", siteCount == 0 ? "нет" : "\(siteCount)") }.buttonStyle(.plain).card()
 
-                Header("Импорт")
-                Button("Сканировать QR-код", action: scan).buttonStyle(AppButton())
-                Button("Вставить ссылку из буфера\nprivetandrei:// или vkturnproxy://", action: paste).buttonStyle(AppButton())
-
-                Header("О приложении")
-                Note("privet@ndrei \(Self.version), сборка \(Self.build). Свободная программа, GPL-3.0, на основе vk-turn-proxy-ios (anton48) и vk-turn-proxy (cacggghp).")
-                NavigationLink("Авторы и лицензия") { LicenseView() }.buttonStyle(AppButton())
-                if let source = Self.source { Link("Исходный код", destination: source).buttonStyle(AppButton()) }
+                Header("Приложение")
+                fold("about", "О приложении", "Версия \(Self.version), сборка \(Self.build)") {
+                    Note("Свободная программа, GPL-3.0, на основе vk-turn-proxy-ios (anton48) и vk-turn-proxy (cacggghp).").padding(.horizontal, 12)
+                    NavigationLink { LicenseView() } label: { line("Авторы и лицензия") }.buttonStyle(.plain)
+                    if let source = Self.source { Link(destination: source) { line("Исходный код") }.buttonStyle(.plain) }
+                }
             }
             .padding(16)
         }
         .screen("Настройки")
+        .confirmationDialog("Добавить сервер", isPresented: $adding, titleVisibility: .visible) {
+            Button("Сканировать QR-код", action: scan)
+            Button("Вставить ссылку из буфера", action: paste)
+            Button("Ввести адрес и пароль") { typing = true }
+            Button("Отмена", role: .cancel) {}
+        }
+        .navigationDestination(isPresented: $typing) { ServerEditView(original: "") }
         .sheet(isPresented: $scanning, onDismiss: { if let text = scanned { scanned = nil; apply(text) } }) { // an alert waits until the sheet is gone
             ScannerView { scanned = $0; scanning = false }
         }
@@ -91,8 +92,43 @@ struct SettingsView: View {
             Button { deleting = server.name } label: { icon("trash.fill").accessibilityLabel("Удалить \(server.name)") }
         }
         .buttonStyle(.plain)
-        .padding(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 4))
+        .padding(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 4))
+    }
+
+    /// A card that opens and closes at a tap.
+    private func fold(_ key: String, _ title: String, _ what: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(spacing: 0) {
+            Button { if open.remove(key) == nil { open.insert(key) } } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title).font(.headline)
+                        Text(what).font(.footnote).foregroundStyle(Palette.colorOnSurfaceVariant)
+                    }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    Image(systemName: open.contains(key) ? "chevron.up" : "chevron.down").foregroundStyle(Palette.colorOnSurfaceVariant)
+                }
+                .padding(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(open.contains(key) ? "Развёрнуто" : "Свёрнуто")
+            if open.contains(key) { content() }
+        }
         .card()
+    }
+
+    /// A line of a card: what it opens, and how things stand there.
+    private func line(_ title: String, _ value: String = "") -> some View {
+        HStack {
+            Text(title).font(.headline)
+            Spacer(minLength: 0)
+            Text(value).font(.subheadline).foregroundStyle(Palette.colorOnSurfaceVariant)
+            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Palette.colorOnSurfaceVariant).accessibilityHidden(true)
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 48)
+        .contentShape(Rectangle())
     }
 
     private var siteCount: Int { store.sites.split(separator: "\n").count }
